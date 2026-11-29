@@ -7,6 +7,38 @@
 
   function arr(d, k) { return Array.isArray(d && d[k]) ? d[k] : []; }
 
+  // O extrato fornece os valores. Os pagamentos vinculados identificam o serviço,
+  // inclusive nos registros antigos que só têm o vínculo no lado do pagamento.
+  CA.receitaPorTipo = function (M, inicio, fim) {
+    var grupos = { mensalidades: 0, tcc: 0, relatorios: 0, atividades: 0, outros: 0, consolidado: 0, semTipo: 0 };
+    var mensalidades = new Set(), porUid = new Map(), porLancamento = new Map();
+    M.rpay.forEach(function (p) { if (p.fin) mensalidades.add(p.fin); });
+    M.spay.forEach(function (p) {
+      if (p.uid) porUid.set(p.uid, p);
+      if (p.fin) porLancamento.set(p.fin, p);
+    });
+    M.fin.forEach(function (f) {
+      if (!(f.rec > 0) || f.data < inicio || f.data > fim) return;
+      var raw = String(f.r['Serviço'] || '').trim();
+      var pago = (f.link === 'servicePayments' && porUid.get(f.linkUid)) || (!f.link && porLancamento.get(f.uid));
+      var grupo;
+      if (f.tipo === 'mens' || (!f.link && mensalidades.has(f.uid))) grupo = 'mensalidades';
+      else if (!pago && !f.link && /consolidad/i.test(raw)) grupo = 'consolidado';
+      else {
+        var nome = normS((pago && pago.servico) || raw.replace(/^.*?·\s*SV-\d+\s*·\s*/i, '')).trim();
+        if (!f.link && !pago && /^(mensalidades?\b|pagamento recorrente\b)/.test(nome)) grupo = 'mensalidades';
+        else if (/\btccs?\b|\btrabalho de conclusao de curso\b/.test(nome)) grupo = 'tcc';
+        else if (/\brelatorios?\b/.test(nome)) grupo = 'relatorios';
+        else if (/\batividades?\b/.test(nome)) grupo = 'atividades';
+        else if (!nome || /^(servico|recebimento|receita|recebimento (eventual|extra de recorrente)( .*)?)$/.test(nome)) grupo = 'semTipo';
+        else grupo = 'outros';
+      }
+      grupos[grupo] += Math.round(f.rec * 100);
+    });
+    Object.keys(grupos).forEach(function (k) { grupos[k] /= 100; });
+    return grupos;
+  };
+
   CA.M = function () {
     if (memo && memo.hoje === CA.today()) return memo; // recalcula sozinho na virada do dia
     var d = CA.S.data || {}, hoje = CA.today();
