@@ -2219,15 +2219,13 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .drawer .ec-x .aq-t > * { padding: 8px 0; }
 
 /* ===== Análise de receita v3.8.0: 5 quadros (modelo enviado) ===== */
-:root { --aq-1: #BFD7F6; --aq-2: #8DB8F0; --aq-3: #E3B5D2; --aq-4: #3A86E0; --ac-1: #1B6FAE; --ac-2: #2F9BE3; --ac-3: #6FBDF0; --ac-4: #A9D6F6; --ac-5: #CFE7FA; --ap-pk: #DDB0CF; --ap-hd: #CDE6FA; --ap-hd-pk: #F1D7E8; --ap-bg: #F3F9FE; --ap-bd: #9CC6EA; }
-[data-theme="dark"] { --aq-1: #35557E; --aq-2: #4F7FB8; --aq-3: #9A5E85; --aq-4: #5BA4F5; --ac-1: #2B8BD3; --ac-2: #4AA9EC; --ac-3: #6FBDF0; --ac-4: #8BCBF3; --ac-5: #AFDAF7; --ap-pk: #B77AA3; --ap-hd: #1C3552; --ap-hd-pk: #3E2638; --ap-bg: #111C2C; --ap-bd: #2C4A6E; }
+.ag { --aq-1: var(--c-sky); --aq-2: var(--c-green); --aq-3: var(--c-violet); --aq-4: var(--c-blue); --ap-hd: var(--surface-2); --ap-bg: var(--surface); --ap-bd: var(--line); }
 .ec-an { grid-column: 1 / -1 !important; }
 .ec-la, .ec-me, .ec-sv { grid-column: span 4 !important; }
 .ag { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 8px; }
 .ap { grid-column: span 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--ap-bd); border-radius: 4px; background: var(--ap-bg); overflow: hidden; }
 .ap.w { grid-column: span 3; }
 .ap-h { flex: none; display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 5px 10px; background: var(--ap-hd); border-bottom: 1px solid var(--ap-bd); }
-.ap.pk .ap-h { background: var(--ap-hd-pk); }
 .ap-h b { font-size: .78rem; font-weight: 750; color: var(--ink); letter-spacing: .01em; }
 .ap-h small { font-size: .64rem; color: var(--muted); font-weight: 600; }
 .ap-b { flex: 1 1 0; min-height: 90px; position: relative; margin: 6px 8px 4px; }
@@ -2242,8 +2240,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .apq .lv { fill: var(--ink); font-size: 10.5px; font-weight: 800; }
 .chart-box .apq .ll { fill: var(--muted); font-size: 9.5px; font-weight: 600; }
 .chart-box .agg .gt { fill: none; stroke: color-mix(in srgb, var(--aq-1) 55%, var(--ap-bg)); }
-.chart-box .agg .gf { fill: none; stroke: var(--aq-2); }
-[data-theme="dark"] .chart-box .agg .gf { stroke: var(--aq-4); }
+.chart-box .agg .gf { fill: none; stroke: var(--aq-4); }
 .chart-box .agg .gv { fill: var(--ink); font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
 .chart-box .agg .gs { fill: var(--muted); font-size: 9.5px; font-weight: 600; }
 .chart-box .agg .ge { fill: var(--ink-2); font-size: 10.5px; font-weight: 600; }
@@ -2255,7 +2252,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .acl.hov .col.on .hl, .chart-box.hov .ahb .hr.on .hl { fill: color-mix(in srgb, var(--aq-1) 30%, transparent); }
 .chart-box .ahb .ax { stroke: var(--line-strong); }
 .chart-box .ahb .hn { fill: var(--ink-2); font-size: 10px; font-weight: 600; }
-.chart-box .ahb .hb { fill: var(--ap-pk); }
+.chart-box .ahb .hb { fill: var(--c-blue); }
 .chart-box .ahb .hv { fill: var(--ink); font-size: 10px; font-weight: 700; }
 .chart-box .ahb .hr { cursor: default; }
 .drawer .ec-x .ag { grid-template-rows: 300px 300px; }
@@ -2276,3 +2273,15 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 /* expandir: iniciais centralizadas nas bolinhas */
 .ap-b { min-height: 70px; }
 .chart-box .agg .gs { font-size: 9px; }
+
+.ap-servicos .ap-b { display: grid; align-items: center; overflow-y: auto; }
+.ap-tipos { width: 100%; margin: auto 0; padding: 0; list-style: none; }
+.ap-tipos li { display: grid; grid-template-columns: 9.5em minmax(12px, 1fr) minmax(7.25em, max-content) 4em; gap: 8px; align-items: center; padding: 2px 0; font-size: .72rem; line-height: 1.25; color: var(--ink); }
+.ap-tipos b, .ap-tipos small { text-align: right; white-space: nowrap; }
+.ap-tipos small { font-size: inherit; color: var(--muted); }
+.ap-trilho { background: var(--surface-2); height: 5px; border-radius: 3px; overflow: hidden; }
+.ap-trilho i { display: block; height: 100%; border-radius: inherit; }
+.ap-servicos .ap-n { font-size: .67rem; }
+@media (min-width: 1280px) and (min-height: 600px) {
+  .erp { grid-template-rows: auto minmax(375px, 1fr) clamp(140px, 23vh, 220px) !important; }
+}
