@@ -2133,8 +2133,8 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .at-l { grid-column: 1 / -1; }
 .at b { font-size: 1.02rem; }
 .at-v { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis; }
-@media (min-width: 1280px) and (min-height: 600px) {
-  .erp { height: calc(100vh - var(--hdr-h) - 28px) !important; min-height: 0 !important; grid-template-rows: auto minmax(0, 1.5fr) minmax(0, 1fr) !important; align-items: stretch !important; gap: 10px; }
+@media (min-width: 1101px) and (min-height: 600px) {
+  .erp { height: calc(100dvh - var(--hdr-h) - 30px) !important; min-height: 0 !important; grid-template-rows: auto minmax(0, 1.5fr) minmax(0, 1fr) !important; align-items: stretch !important; gap: 10px; }
   .ec-an { grid-column: span 8 !important; } .ec-la { grid-column: span 4 !important; }
   .ec-me, .ec-sv, .ec-cl { grid-column: span 4 !important; }
   .ek { padding: 10px 14px 9px; }
@@ -2196,22 +2196,22 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .eh-x { width: auto; min-width: 24px; padding: 0 5px; gap: 3px; display: inline-flex; align-items: center; justify-content: center; }
 .eh-n { position: static; min-width: 0; height: auto; padding: 0; background: none; color: var(--action); font-size: .64rem; line-height: 1; order: -1; }
 .eh-x:has(.eh-n:not([hidden])) { margin-right: 0; background: color-mix(in srgb, var(--action) 9%, transparent); color: var(--action); }
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1101px) and (min-height: 600px) {
   .erp { grid-template-rows: auto minmax(0, 1fr) clamp(150px, 27vh, 232px) !important; }
   .ek-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
-@media (min-width: 1280px) and (max-width: 1500px) and (min-height: 600px) { .ek-i { display: none; } }
-@media (min-width: 1280px) and (min-height: 600px) and (max-height: 760px) {
+@media (min-width: 1101px) and (max-width: 1500px) and (min-height: 600px) { .ek-i { display: none; } }
+@media (min-width: 1101px) and (min-height: 600px) and (max-height: 760px) {
   .ek { padding: 8px 13px 7px; } .ek-t b { font-size: 1.1rem; line-height: 1.25; }
   .ec-an .at-row { margin: 5px 0 3px; }
   .at { padding: 5px 9px 4px; } .at b { font-size: .98rem; }
   .aq-t > * { padding: 3px 0; }
 }
 .at-l { flex-wrap: wrap; overflow: visible !important; row-gap: 2px; }
-@media (min-width: 1280px) and (min-height: 600px) { .ec-an .an-main .an-plot { min-height: 96px !important; } }
+@media (min-width: 1101px) and (min-height: 600px) { .ec-an .an-main .an-plot { min-height: 96px !important; } }
 .ec-an .aq-h { padding-bottom: 0 !important; }
 .ec-an .aq { gap: 2px !important; }
-@media (min-width: 1280px) and (min-height: 600px) and (max-height: 640px) { .erp { grid-template-rows: auto minmax(0, 1fr) 142px !important; } }
+@media (min-width: 1101px) and (min-height: 600px) and (max-height: 640px) { .erp { grid-template-rows: auto minmax(0, 1fr) 142px !important; } }
 .drawer .ec-x { overflow: visible; display: flex; flex-direction: column; }
 .drawer .ec-x .an-body { flex: none !important; }
 .drawer .ec-x .an-main .an-plot { flex: none !important; height: 400px !important; }
@@ -2261,10 +2261,10 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .ahb .hr { cursor: default; }
 .drawer .ec-x .ag { grid-template-rows: 300px 300px; }
 .drawer .ec-x .ap-b { min-height: 0; }
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1101px) and (min-height: 600px) {
   .erp { grid-template-rows: auto minmax(0, 1fr) clamp(140px, 23vh, 220px) !important; }
 }
-@media (max-width: 1279px), (max-height: 599px) {
+@media (max-width: 1100px), (max-height: 599px) {
   .ag { grid-template-rows: 200px 220px; }
 }
 @container (max-width: 760px) {
@@ -2272,13 +2272,13 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
   .ap, .ap.w { grid-column: auto; }
   .ap-b { flex: none; height: 190px; }
 }
-@media (max-width: 1279px) { .ec-la, .ec-me { grid-column: span 6 !important; } .ec-sv { grid-column: span 12 !important; } }
+@media (max-width: 1100px) { .ec-la, .ec-me { grid-column: span 6 !important; } .ec-sv { grid-column: span 12 !important; } }
 @media (max-width: 760px) { .ec-la, .ec-me, .ec-sv { grid-column: span 12 !important; } }
 /* expandir: iniciais centralizadas nas bolinhas */
 .ap-b { min-height: 70px; }
 .chart-box .agg .gs { font-size: 9px; }
 
 .ap-servicos .ap-n { font-size: .67rem; }
-@media (min-width: 1280px) and (min-height: 600px) {
-  .erp { grid-template-rows: auto minmax(375px, 1fr) clamp(140px, 23vh, 220px) !important; }
+@media (min-width: 1101px) and (min-height: 600px) {
+  .erp { grid-template-rows: auto minmax(0, 1fr) clamp(132px, 23vh, 220px) !important; }
 }
