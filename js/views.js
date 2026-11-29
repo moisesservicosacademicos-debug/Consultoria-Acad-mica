@@ -252,7 +252,7 @@
     var seg = '<div class="seg es" role="group" aria-label="Período">' + [[6, '6m'], [12, '12m']].map(function (o) { return '<button type="button" data-act="heroN" data-k="' + o[0] + '" aria-pressed="' + (nM === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     var tipA = function (i) { var m = sr[i], cur = m.ym === nowYm, pv = i ? sr[i - 1] : null, vr = pv && pv.rec ? (m.rec - pv.rec) / pv.rec * 100 : null; return CA.tipMonth(CA.ymLabel(m.ym) + (cur ? ' · em andamento' : ''), [['Receita', '<b>' + brl(m.rec) + '</b>', 'var(--c-blue)'], ['Despesas', brl(m.desp), 'var(--out)'], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--c-green)']].concat(cur ? [['Projeção do mês', brl(proj), 'var(--muted)']] : []).concat(m.rec ? [['Margem', (Math.round(m.res / m.rec * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']] : []), (media ? Math.round(m.rec / media * 100) + '% da média mensal' : '') + (vr != null && !cur ? ' · ' + (vr >= 0 ? '+' : '−') + Math.abs(Math.round(vr)) + '% sobre o mês anterior' : '')); };
     out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', seg)
-      + '<div class="an-plot">' + '<div class="an-top"><div class="an-sum"><div><span>Receita · ' + nM + ' meses</span><b class="num pv">' + brl(rec12) + '</b></div><div><span>Lucro líquido</span><b class="num pv ok">' + brl(rec12 - desp12) + '</b></div><div><span>Média mensal</span><b class="num pv">' + brl(media) + '</b></div></div><div class="an-leg"><span><i class="bx"></i>Receita</span><span><i class="ln"></i>Lucro líquido</span><span><i class="dsh"></i>Média</span></div></div>'
+      + '<div class="an-plot">' + '<div class="an-top"><div class="an-sum"><div><span>Receita · ' + nM + ' meses</span><b class="num pv">' + brl(rec12) + '</b></div><div><span>Lucro líquido</span><b class="num pv ok">' + brl(rec12 - desp12) + '</b></div><div><span>Média mensal</span><b class="num pv">' + brl(media) + '</b></div></div><div class="an-leg"><span><i class="bx"></i>Receita</span><span><i class="ln"></i>Lucro líquido</span><span><i class="dsh"></i>Média</span>' + (proj > (M.now.rec || 0) ? '<span><i class="pj"></i>Projeção do mês</span>' : '') + '</div></div>'
       + CA.chart('erpAn', { kind: 'receita', fill: true, padTop: 70, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita e lucro líquido por mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } }) + '</div></section>';
     // Últimos lançamentos
     var lan = M.fin.slice(0, 12).map(function (f) {
@@ -439,9 +439,9 @@
       return CA.tipMonth(nomeOf(p.k) + (p.parcial ? ' · até ' + dm : ''), rows, i === 0 ? 'Início da base' : pr && pr.acc ? 'Base cresceu ' + fmtP(pct1(p.acc, pr.acc)) + ' sobre o período anterior' : '');
     };
     var gseg = '<div class="seg es" role="group">' + [['mes', 'Mês'], ['trimestre', 'Trimestre'], ['ano', 'Ano']].map(function (o) { return '<button type="button" data-act="cliGran" data-v="' + o[0] + '" aria-pressed="' + (gran === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-    out += '<section class="panel c12 cli-ev"><div class="panel-h"><div><h2>Crescimento da base</h2><p class="muted">Colunas: clientes que entraram em cada período, por tipo (eixo à esquerda). Linha: total acumulado de clientes (eixo à direita).</p></div>' + gseg + '</div><div class="panel-b">'
+    out += '<section class="panel c12 cli-ev"><div class="panel-h"><div><h2>Crescimento da base</h2><p class="muted">Em cima, o total de clientes acumulado; embaixo, quantos entraram em cada período, por tipo.</p></div>' + gseg + '</div><div class="panel-b">'
       + '<div class="hero-leg">' + CLI_CATS.map(function (c) { return '<span><i class="sq" style="background:' + c[2] + '"></i>' + c[1] + '</span>'; }).join('') + '<span><i class="ln-acc"></i>Base acumulada</span></div>'
-      + CA.chart('cliBase', { kind: 'basecombo', height: 340, cats: CLI_CATS, periods: periods, tip: tip, aria: 'Clientes novos por período e base acumulada' }) + '</div></section>';
+      + CA.chart('cliBase', { kind: 'basecombo', height: 380, cats: CLI_CATS, periods: periods, tip: tip, aria: 'Clientes novos por período e base acumulada' }) + '</div></section>';
 
     /* ano a ano (linhas = anos) */
     var anos = []; for (var y = +inicio.slice(0, 4); y <= anoAt; y++) anos.push(y);
@@ -675,7 +675,6 @@
       + tile('kt-res', 'Lucro líquido ' + esc(perLabel), brl0(resP), 'o que sobrou depois das despesas')
       + tile('kt-mg', 'Margem líquida', margP + '%', plP > 0 && recP ? 'antes do pró-labore: ' + Math.round((resP + plP) / recP * 100) + '%' : 'lucro sobre a receita')
       + '</section>';
-    if (recP > 0 && despP / recP < 0.10 && per === 'tudo') out += '<div class="note c12"><b>Margem provavelmente acima da real.</b> As despesas somam só ' + (Math.round(despP / recP * 1000) / 10).toString().replace('.', ',') + '% da receita. Para prestador de serviço, o comum é algo entre 10% e 40%. Confira se impostos, taxas de pagamento, ferramentas, internet e o seu pró-labore estão lançados. ' + lbtn('Lançar despesa', 'newDesp') + '</div>';
     if (firstDesp && firstDesp.ym > start && per === 'tudo') out += '<div class="note info c12">As despesas passaram a ser lançadas em ' + esc(CA.ymLabel(firstDesp.ym).toLowerCase()) + '. Antes disso, o lucro de cada mês aparece igual à receita.</div>';
 
     // 2. receita x despesas mês a mês (clique seleciona o mês)
@@ -853,19 +852,52 @@
   /* ---------- CRM ---------- */
   var FUNIL = CA.FUNIL = ['Novo contato', 'Em negociação', 'Aguardando retorno', 'Convertido/Fechado', 'Perdido'];
   VIEWS['crm/funil'] = function (M) {
-    var cols = FUNIL.filter(function (f) { return f !== 'Convertido/Fechado' && f !== 'Perdido'; });
-    var open = M.crm.filter(function (c) { return cols.indexOf(c.status) >= 0 || FUNIL.indexOf(c.status) < 0; });
-    var fech = M.crm.filter(function (c) { return c.status === 'Convertido/Fechado'; });
-    var conv = M.crm.length ? Math.round(fech.length / M.crm.length * 100) : 0;
-    var out = head('Funil comercial', open.length + ' negociações abertas · ' + brl(open.reduce(function (t, c) { return t + c.valor; }, 0)) + ' em potencial · ' + conv + '% de conversão', btn(ic('plus') + 'Novo contato', 'newLead', 'primary'));
-    out += '<div class="board">' + cols.concat(['Convertido/Fechado']).map(function (col) {
-      var items = M.crm.filter(function (c) { return col === 'Novo contato' ? (c.status === col || FUNIL.indexOf(c.status) < 0) : c.status === col; });
-      var shown = col === 'Convertido/Fechado' ? items.slice(0, 6) : items;
-      return '<section class="col"><h3><span>' + esc(col === 'Convertido/Fechado' ? 'Fechados' : col) + '</span><span class="count">' + items.length + '</span></h3>'
-        + (shown.length ? shown.map(function (c) {
-          return '<button type="button" class="card-lead" data-act="lead" data-uid="' + esc(c.uid) + '"><b>' + esc(c.nome) + '</b><span>' + esc(c.servico || 'Interesse não informado') + (c.nivel ? ' · ' + esc(c.nivel.toLowerCase()) : '') + '</span>' + (c.follow ? '<span>Retornar em ' + dbr(c.follow) + '</span>' : '') + (c.valor ? '<div class="v num">' + brl(c.valor) + '</div>' : '') + '</button>';
-        }).join('') + (items.length > shown.length ? '<a class="btn-ghost sm" href="#/crm/contatos">Ver todos os ' + items.length + '</a>' : '') : '<div class="empty">Vazio</div>') + '</section>';
+    var hoje = M.hoje, abertos = ['Novo contato', 'Em negociação', 'Aguardando retorno'];
+    var etapa = function (c) { return FUNIL.indexOf(c.status) < 0 ? 'Novo contato' : c.status; };
+    var por = {}; FUNIL.forEach(function (f) { por[f] = []; }); M.crm.forEach(function (c) { por[etapa(c)].push(c); });
+    var soma = function (L) { return L.reduce(function (t, c) { return t + c.valor; }, 0); };
+    var open = abertos.reduce(function (a, f) { return a.concat(por[f]); }, []), fech = por['Convertido/Fechado'], perd = por['Perdido'];
+    var decid = fech.length + perd.length, conv = decid ? Math.round(fech.length / decid * 100) : null;
+    var atras = open.filter(function (c) { return c.follow && c.follow < hoje; }), hojeF = open.filter(function (c) { return c.follow === hoje; });
+    var TOM = { 'Novo contato': 'var(--c-sky)', 'Em negociação': 'var(--c-blue)', 'Aguardando retorno': 'var(--c-yellow)', 'Convertido/Fechado': 'var(--c-green)', 'Perdido': '#94A3B8' };
+    var NOME = { 'Convertido/Fechado': 'Fechados', 'Perdido': 'Perdidos' };
+    var out = head('Funil comercial', M.crm.length + (M.crm.length === 1 ? ' contato registrado' : ' contatos registrados'), btn(ic('plus') + 'Novo contato', 'newLead', 'primary'));
+    if (!M.crm.length) return out + '<div class="panel">' + empty('Nenhum contato no CRM', 'Registre o primeiro contato comercial para acompanhar o funil.') + '</div>';
+
+    /* indicadores */
+    var k = function (lb, vl, ft, tom) { return '<div class="fn-k' + (tom ? ' ' + tom : '') + '"><span>' + lb + '</span><b class="num">' + vl + '</b><small>' + ft + '</small></div>'; };
+    out += '<div class="fn-ks">'
+      + k('Negociações abertas', String(open.length), '<b class="num pv">' + brl(soma(open)) + '</b> em potencial')
+      + k('Fechados', String(fech.length), '<b class="num pv">' + brl(soma(fech)) + '</b> negociados', 'in')
+      + k('Taxa de conversão', conv == null ? '—' : conv + '%', decid ? fech.length + ' de ' + decid + ' negociações decididas' : 'nenhuma negociação decidida')
+      + k('Retornos atrasados', String(atras.length), atras.length ? 'contatos aguardando seu retorno' : hojeF.length ? hojeF.length + ' para hoje' : 'agenda de retornos em dia', atras.length ? 'out' : '')
+      + '</div>';
+
+    /* etapas do funil */
+    var etapas = abertos.concat(['Convertido/Fechado']), maxN = Math.max.apply(null, etapas.map(function (f) { return por[f].length; }).concat([1]));
+    out += '<section class="panel fn-pipe"><div class="fn-steps">' + etapas.map(function (f, i) {
+      var L = por[f], pct = M.crm.length ? Math.round(L.length / M.crm.length * 100) : 0;
+      return '<div class="fn-st" style="--t:' + TOM[f] + '"><div class="fn-st-h"><i>' + (i + 1) + '</i><span>' + esc(NOME[f] || f) + '</span></div><b class="num">' + L.length + '</b><small>' + (L.length ? brl(soma(L)) : 'sem contatos') + '</small><div class="fn-st-bar"><em style="width:' + Math.max(L.length ? 4 : 0, L.length / maxN * 100) + '%"></em></div><span class="fn-st-p">' + pct + '% do total</span></div>';
+    }).join('<span class="fn-arrow" aria-hidden="true">' + ic('chev') + '</span>') + '</div>'
+      + (perd.length ? '<p class="fn-lost">' + perd.length + (perd.length === 1 ? ' negociação perdida' : ' negociações perdidas') + ' · ' + brl(soma(perd)) + ' · <a href="#/crm/contatos">ver contatos</a></p>' : '') + '</section>';
+
+    /* quadro das negociações abertas + fechamentos recentes */
+    var card = function (c) {
+      var fl = c.follow ? (c.follow < hoje ? 'late' : c.follow === hoje ? 'today' : '') : '';
+      return '<button type="button" class="fn-card" data-act="lead" data-uid="' + esc(c.uid) + '"><span class="fn-card-h"><b>' + esc(c.nome) + '</b>' + (c.valor ? '<span class="num">' + brl(c.valor) + '</span>' : '') + '</span>'
+        + '<span class="fn-card-s">' + esc(c.servico || 'Interesse não informado') + '</span>'
+        + '<span class="fn-card-f">' + (c.nivel ? '<span class="fn-lv ' + esc(CA.normS(c.nivel).split(' ')[0]) + '">' + esc(c.nivel) + '</span>' : '<span></span>')
+        + (c.follow ? '<span class="fn-fu ' + fl + '">' + ic('cal') + (fl === 'late' ? 'atrasado · ' : fl === 'today' ? 'hoje · ' : '') + CA.dshort(c.follow) + '</span>' : c.contato ? '<span class="fn-fu">desde ' + CA.dshort(c.contato) + '</span>' : '') + '</span></button>';
+    };
+    out += '<div class="fn-wrap"><div class="fn-board">' + abertos.map(function (f) {
+      var L = por[f].slice().sort(function (a, b) { return (a.follow || '9999').localeCompare(b.follow || '9999'); });
+      return '<section class="fn-col" style="--t:' + TOM[f] + '"><header><span>' + esc(f) + '</span><em>' + L.length + '</em><small class="num">' + (L.length ? brl(soma(L)) : '') + '</small></header>'
+        + (L.length ? L.map(card).join('') : '<div class="fn-empty">Nenhum contato nesta etapa</div>') + '</section>';
     }).join('') + '</div>';
+    var rec = fech.slice().sort(function (a, b) { return String(b.r['Data de fechamento'] || b.contato || '').localeCompare(String(a.r['Data de fechamento'] || a.contato || '')); }).slice(0, 7);
+    out += '<section class="panel fn-rec"><div class="panel-h"><h2>Fechamentos recentes</h2><a class="btn-ghost sm" href="#/crm/contatos">Todos</a></div><div class="panel-b">'
+      + (rec.length ? rec.map(function (c) { var df = CA.normDate(c.r['Data de fechamento']) || c.contato; return '<button type="button" class="fn-ri" data-act="lead" data-uid="' + esc(c.uid) + '"><span class="m"><b>' + esc(c.nome) + '</b><small>' + esc(c.servico || '—') + (df ? ' · ' + CA.dshort(df) : '') + '</small></span><span class="num">' + (c.valor ? brl(c.valor) : '—') + '</span></button>'; }).join('') : '<div class="fn-empty">Nenhum fechamento ainda</div>')
+      + '</div></section></div>';
     return out;
   };
   VIEWS['crm/contatos'] = function (M) {

@@ -326,7 +326,6 @@
     var pts = ms.map(function (m, i) { return [cx(i), y(m.res)]; });
     if (n > 1) s += '<path class="res-a" d="' + smooth(pts) + 'L' + pts[last][0] + ',' + y(Math.max(0, nk.lo)) + 'L' + pts[0][0] + ',' + y(Math.max(0, nk.lo)) + 'Z" style="fill:url(#' + id + 'a)"/><path class="res" d="' + smooth(pts) + '"/>';
     pts.forEach(function (q, i) { s += '<circle class="res-d' + (i === last ? ' last' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === last ? 4 : 2.6) + '"/>'; });
-    if (part && cfg.proj > ms[last].rec && !mobile) s += '<text class="proj-t" x="' + cx(last) + '" y="' + (y(cfg.proj) - 6) + '" text-anchor="middle">projeção</text>';
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
   }
@@ -398,46 +397,44 @@
   /* Base de clientes: colunas empilhadas (entradas no período, eixo esquerdo) + linha da base acumulada (eixo direito)
      cfg = { kind:'basecombo', cats:[[chave, rótulo, cor]], periods:[{ v:{chave:n}, acc, tick, parcial }], tip(i), onPick(i) } */
   function drawBaseCombo(box, cfg) {
-    var W = Math.max(280, box.clientWidth), H = Math.max(220, box.clientHeight || cfg.height || 320), mobile = W < 560;
+    /* Dois painéis no mesmo eixo de tempo: em cima a base acumulada (linha), embaixo os clientes novos (colunas).
+       Assim a linha nunca passa por cima dos números das colunas. */
+    var W = Math.max(280, box.clientWidth), H = Math.max(240, box.clientHeight || cfg.height || 340), mobile = W < 560;
     var P = cfg.periods, n = P.length, cats = cfg.cats;
     var tot = P.map(function (p) { return cats.reduce(function (t, c) { return t + (p.v[c[0]] || 0); }, 0); });
-    var nkL = nice(Math.max.apply(null, tot.concat([1])) * 1.15, 0), mxR = Math.max.apply(null, P.map(function (p) { return p.acc; }).concat([1])) * 1.08;
-    if (nkL.step < 1) nkL = { step: 1, lo: 0, hi: Math.max(1, Math.ceil(nkL.hi)) };
-    var nkR = nice(mxR, 0); if (nkR.step < 1) nkR = { step: 1, lo: 0, hi: Math.max(1, Math.ceil(nkR.hi)) };
-    var L = 30, R = 38, T = 22, B = 28;
-    var yL = function (v) { return T + (H - T - B) * (1 - v / nkL.hi); }, yR = function (v) { return T + (H - T - B) * (1 - v / nkR.hi); };
+    var L = 34, R = 14, T = 18, B = 26, GAP = 26;
+    var topH = Math.round((H - T - B - GAP) * .38), t0 = T, t1 = T + topH, b0 = t1 + GAP, b1 = H - B;
+    var mxR = Math.max.apply(null, P.map(function (p) { return p.acc; }).concat([1])), nkR = nice(mxR * 1.18, 0);
+    var nkL = nice(Math.max.apply(null, tot.concat([1])) * 1.25, 0); if (nkL.step < 1) nkL = { step: 1, lo: 0, hi: Math.max(1, Math.ceil(nkL.hi)) };
+    var yR = function (v) { return t1 - (t1 - t0 - 14) * (v / nkR.hi); }, yL = function (v) { return b1 - (b1 - b0 - 16) * (v / nkL.hi); };
     var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(3, Math.min(st * .58, 30));
     var s = '<svg class="bcmb" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || '') + '">';
-    s += '<defs><linearGradient id="bcmbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--c-violet)" stop-opacity=".16"/><stop offset="1" stop-color="var(--c-violet)" stop-opacity="0"/></linearGradient></defs>';
-    var ticks = Math.round(nkL.hi / nkL.step);
-    for (var k = 0; k <= ticks; k++) {
-      var vL = nkL.step * k, y = yL(vL);
-      s += '<line class="gl' + (k === 0 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>'
-        + '<text class="yt" x="' + (L - 7) + '" y="' + (y + 4) + '" text-anchor="end">' + vL + '</text>';
-    }
-    for (var vR = 0; vR <= nkR.hi + 1e-9; vR += nkR.step) s += '<text class="yt yr" x="' + (W - R + 7) + '" y="' + (yR(vR) + 4) + '">' + vR + '</text>';
-    s += '<text class="ax" x="' + L + '" y="11">Novos</text><text class="ax yr" x="' + (W - R + 2) + '" y="11" text-anchor="end" transform="translate(' + (R - 4) + ',0)">Base</text>';
-    var every = Math.max(1, Math.ceil(n / Math.floor((W - L - R) / (mobile ? 46 : 58))));
-    var labels = n <= (mobile ? 8 : 18);
+    s += '<defs><linearGradient id="bcmbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--c-violet)" stop-opacity=".18"/><stop offset="1" stop-color="var(--c-violet)" stop-opacity="0"/></linearGradient></defs>';
+    // painel superior: base acumulada
+    s += '<text class="ax yr" x="' + L + '" y="' + (t0 - 6) + '">Base acumulada</text>';
+    [0, nkR.hi / 2, nkR.hi].forEach(function (v, k) { var y = yR(v); s += '<line class="gl' + (k === 0 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text class="yt yr" x="' + (L - 7) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(v) + '</text>'; });
+    // painel inferior: novos por período
+    s += '<text class="ax" x="' + L + '" y="' + (b0 - 6) + '">Novos clientes</text>';
+    for (var k = 0, tk = Math.round(nkL.hi / nkL.step); k <= tk; k++) { var vL = nkL.step * k, y2 = yL(vL); s += '<line class="gl' + (k === 0 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y2 + '" y2="' + y2 + '"/><text class="yt" x="' + (L - 7) + '" y="' + (y2 + 4) + '" text-anchor="end">' + vL + '</text>'; }
+    var every = Math.max(1, Math.ceil(n / Math.floor((W - L - R) / (mobile ? 46 : 58)))), labels = n <= (mobile ? 8 : 18);
     P.forEach(function (p, i) {
       var base = 0, x = cx(i) - bw / 2;
-      s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i) + '" y="' + T + '" width="' + st + '" height="' + (H - T - B) + '"/>';
+      s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i) + '" y="' + (t0 - 4) + '" width="' + st + '" height="' + (b1 - t0 + 4) + '"/>';
       cats.forEach(function (c) {
         var val = p.v[c[0]] || 0; if (!val) return;
-        var y1 = yL(base), y2 = yL(base + val); base += val;
-        s += base === tot[i] ? '<path d="' + topRound(x, y2, bw, y1 - y2, Math.min(4, bw / 2)) + '" style="fill:' + c[2] + '"' + (p.parcial ? ' class="part"' : '') + '/>'
-          : '<rect x="' + x + '" y="' + y2 + '" width="' + bw + '" height="' + (y1 - y2) + '" style="fill:' + c[2] + '"' + (p.parcial ? ' class="part"' : '') + '/>';
+        var ya = yL(base), yb = yL(base + val); base += val;
+        s += base === tot[i] ? '<path d="' + topRound(x, yb, bw, ya - yb, Math.min(4, bw / 2)) + '" style="fill:' + c[2] + '"' + (p.parcial ? ' class="part"' : '') + '/>'
+          : '<rect x="' + x + '" y="' + yb + '" width="' + bw + '" height="' + (ya - yb) + '" style="fill:' + c[2] + '"' + (p.parcial ? ' class="part"' : '') + '/>';
       });
       if (labels && tot[i]) s += '<text class="tv" x="' + cx(i) + '" y="' + (yL(tot[i]) - 6) + '" text-anchor="middle">' + tot[i] + '</text>';
-      if (i % every === 0 || i === n - 1) { if (i === n - 1 || n - 1 - i >= every * .6) s += '<text class="xt' + (p.parcial ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(p.tick) + '</text>'; }
+      if ((i % every === 0 && n - 1 - i >= every * .6) || i === n - 1) s += '<text class="xt' + (p.parcial ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(p.tick) + '</text>';
       s += '</g>';
     });
     var pts = P.map(function (p, i) { return [cx(i), yR(p.acc)]; });
     if (n > 1) s += '<path class="acc-a" d="' + smooth(pts) + 'L' + pts[n - 1][0] + ',' + yR(0) + 'L' + pts[0][0] + ',' + yR(0) + 'Z" fill="url(#bcmbG)"/><path class="acc" d="' + smooth(pts) + '"/>';
     pts.forEach(function (q, i) { if (n <= 24 || i === n - 1) s += '<circle class="acc-d' + (i === n - 1 ? ' last' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === n - 1 ? 4.5 : 3) + '"/>'; });
-    var lq = pts[n - 1], lt = String(P[n - 1].acc);
-    var ly = Math.min(lq[1], yL(tot[n - 1]) - 18) - 10;
-    s += '<text class="acc-t" x="' + (lq[0] - 10) + '" y="' + Math.max(T + 10, ly) + '" text-anchor="end">' + lt + ' na base</text>';
+    var lq = pts[n - 1];
+    s += '<text class="acc-t" x="' + (lq[0] - 9) + '" y="' + Math.max(t0 + 2, lq[1] - 9) + '" text-anchor="end">' + P[n - 1].acc + ' clientes</text>';
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
     if (cfg.onPick) { var sv = box.querySelector('svg'); sv.style.cursor = 'pointer'; sv.addEventListener('click', function (e) { var rr = sv.getBoundingClientRect(), k2 = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - rr.left - L) / st))); cfg.onPick(k2); }); }
