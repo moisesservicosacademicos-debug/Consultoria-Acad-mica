@@ -72,7 +72,7 @@
   CA.mountCharts = function (root) {
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
-    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : draw)(box, cfg); });
+    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
   };
   var rT;
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { CA.mountCharts(); }, 150); });
@@ -295,6 +295,59 @@
       pts.forEach(function (p) { s += '<circle class="tl-dt" cx="' + p[0] + '" cy="' + p[1] + '" r="3"/>'; });
     }
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
+    box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
+  }
+
+  /* ===== Receita do painel: colunas de receita + linha de lucro líquido + média + projeção do mês corrente =====
+     cfg = { kind:'receita', months:[{ym,rec,desp,res}], avg, proj, partialLast, tick(i), tip(i), padTop } */
+  function axisK(v) { var a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e3 ? sg + (a / 1e3).toFixed(a % 1e3 ? 1 : 0).replace('.', ',') + ' mil' : sg + Math.round(a); }
+  function drawReceita(box, cfg) {
+    var W = Math.max(260, box.clientWidth), H = Math.max(150, box.clientHeight || 230), mobile = W < 520;
+    var ms = cfg.months, n = ms.length, last = n - 1, part = cfg.partialLast;
+    var mx = 1, mn = 0; ms.forEach(function (m, i) { mx = Math.max(mx, m.rec, m.res, part && i === last ? cfg.proj || 0 : 0); mn = Math.min(mn, m.res); });
+    var nk = nice(mx * 1.1, mn < 0 ? mn * 1.15 : 0), L = 40, R = mobile ? 8 : 52, T = cfg.padTop || 12, B = 24;
+    var y = function (v) { return T + (H - T - B) * (1 - (v - nk.lo) / ((nk.hi - nk.lo) || 1)); };
+    var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(6, Math.min(st * .5, 30));
+    var id = box.getAttribute('data-chart');
+    var s = '<svg class="rcx" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || '') + '"><defs>'
+      + '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rc-bar-1)"/><stop offset="1" style="stop-color:var(--rc-bar-2)"/></linearGradient>'
+      + '<linearGradient id="' + id + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c-green);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--c-green);stop-opacity:0"/></linearGradient></defs>';
+    for (var v = nk.lo; v <= nk.hi + 1e-6; v += nk.step) s += '<line class="gl' + (Math.abs(v) < 1e-9 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="yt" x="' + (L - 8) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + axisK(v) + '</text>';
+    ms.forEach(function (m, i) {
+      var p = part && i === last, r = m.rec, x = cx(i) - bw / 2;
+      s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="6"/>';
+      if (p && cfg.proj > r) s += '<path class="proj" d="' + topRound(x, y(cfg.proj), bw, y(Math.max(r, 0)) - y(cfg.proj), Math.min(5, bw / 2)) + '"/>';
+      if (r > 0) s += '<path class="bar' + (p ? ' cur' : '') + '" d="' + topRound(x, y(r), bw, y(0) - y(r), Math.min(5, bw / 2)) + '" style="fill:url(#' + id + 'b)"/>';
+      s += '<text class="xt' + (p ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text></g>';
+    });
+    // média (tracejada) com etiqueta à direita
+    if (cfg.avg > 0) { var ya = y(cfg.avg); s += '<line class="avg" x1="' + L + '" x2="' + (W - R) + '" y1="' + ya + '" y2="' + ya + '"/>' + (mobile ? '' : '<text class="avg-t" x="' + (W - R + 6) + '" y="' + (ya + 3.5) + '">média</text>'); }
+    // lucro líquido
+    var pts = ms.map(function (m, i) { return [cx(i), y(m.res)]; });
+    if (n > 1) s += '<path class="res-a" d="' + smooth(pts) + 'L' + pts[last][0] + ',' + y(Math.max(0, nk.lo)) + 'L' + pts[0][0] + ',' + y(Math.max(0, nk.lo)) + 'Z" style="fill:url(#' + id + 'a)"/><path class="res" d="' + smooth(pts) + '"/>';
+    pts.forEach(function (q, i) { s += '<circle class="res-d' + (i === last ? ' last' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === last ? 4 : 2.6) + '"/>'; });
+    if (part && cfg.proj > ms[last].rec && !mobile) s += '<text class="proj-t" x="' + cx(last) + '" y="' + (y(cfg.proj) - 6) + '" text-anchor="middle">projeção</text>';
+    s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
+    box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
+  }
+  /* ===== Despesas do painel: colunas discretas, mês corrente em destaque e média =====
+     cfg = { kind:'despesa', values:[], avg, partialLast, tick(i), tip(i) } */
+  function drawDespesa(box, cfg) {
+    var W = Math.max(140, box.clientWidth), H = Math.max(80, box.clientHeight || 120), v = cfg.values, n = v.length, last = n - 1;
+    var mx = Math.max.apply(null, v.concat([cfg.avg || 0, 1])), T = 16, B = 18, L = 2, R = 2;
+    var y = function (x) { return T + (H - T - B) * (1 - x / (mx * 1.08)); };
+    var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(4, Math.min(st * .56, 18));
+    var imax = v.indexOf(Math.max.apply(null, v));
+    var s = '<svg class="dsx" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || '') + '"><line class="gl z" x1="0" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '"/>';
+    v.forEach(function (x, i) {
+      var p = cfg.partialLast && i === last;
+      s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="0" width="' + (st - 2) + '" height="' + (H - B + 4) + '" rx="5"/>'
+        + (x > 0 ? '<path class="bar' + (i === last ? ' cur' : '') + (p ? ' part' : '') + '" d="' + topRound(cx(i) - bw / 2, y(x), bw, y(0) - y(x), Math.min(3, bw / 2)) + '"/>' : '')
+        + ((i === last || i === imax) && x > 0 && st >= 16 ? '<text class="vl' + (i === last ? ' cur' : '') + '" x="' + cx(i) + '" y="' + (y(x) - 4) + '" text-anchor="middle">R$ ' + axisK(x) + '</text>' : '')
+        + '<text class="xt' + (i === last ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text></g>';
+    });
+    if (cfg.avg > 0) s += '<line class="avg" x1="0" x2="' + W + '" y1="' + y(cfg.avg) + '" y2="' + y(cfg.avg) + '"/>';
+    s += '<rect class="hit" x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
   }
 
