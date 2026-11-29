@@ -285,35 +285,43 @@
     });
     var totY = somaFin(Y + '-01-01', fimY), totP = somaFin((Y - 1) + '-01-01', (Y - 1) + '-12-31'), totPm = isCur ? somaFin((Y - 1) + '-01-01', (Y - 1) + hoje.slice(4)) : totP;
     var QC = ['var(--aq-1)', 'var(--aq-2)', 'var(--aq-3)', 'var(--aq-4)'];
-    // tipos de serviço (o que entrou como "receita consolidada" não tem detalhe e fica de fora, com aviso)
-    var cat = {}, cons = 0, cli = {};
+    var recebidos = CA.receitaPorTipo(M, Y + '-01-01', fimY);
+    var tipos = [
+      ['Mensalidades', recebidos.mensalidades, 'var(--c-orange)'],
+      ['TCC', recebidos.tcc, 'var(--c-blue)'],
+      ['Relatórios', recebidos.relatorios, 'var(--c-violet)'],
+      ['Atividades', recebidos.atividades, 'var(--c-sky)'],
+      ['Outros', recebidos.outros, 'var(--c-green)']
+    ];
+    if (recebidos.semTipo) tipos.push(['Sem tipo informado', recebidos.semTipo, 'var(--muted)']);
+    if (recebidos.consolidado) tipos.push(['Consolidado sem tipo', recebidos.consolidado, 'var(--muted)']);
+    var composicao = totY ? '<ul class="ap-tipos" aria-label="Recebimentos e participação na receita total">' + tipos.map(function (tipo) {
+      var pct = tipo[1] / totY * 100;
+      return '<li><span>' + tipo[0] + '</span><span class="ap-trilho" aria-hidden="true"><i style="width:' + pct + '%;background:' + tipo[2] + '"></i></span>'
+        + '<b class="num pv">' + brl(tipo[1]) + '</b><small class="num pv">' + pc(pct) + '</small></li>';
+    }).join('') + '</ul>' : '<p class="ap-e">Nenhuma receita recebida neste período.</p>';
+    var cli = Object.create(null);
     M.fin.forEach(function (f) {
-      if (!(f.rec > 0) || f.data < Y + '-01-01' || f.data > fimY) return;
-      var raw = String((f.r && f.r['Serviço']) || ''), k;
-      if (f.tipo === 'mens') k = 'Mensalidades';
-      else if (f.link === 'servicePayments') { k = raw.split('·').pop().trim() || 'Serviço'; k = k.charAt(0).toUpperCase() + k.slice(1); }
-      else if (/consolidad/i.test(raw)) { cons += f.rec; return; }
-      else k = 'Outros recebimentos';
-      cat[k] = (cat[k] || 0) + f.rec;
-      if (f.cliente) cli[f.cliente.trim()] = (cli[f.cliente.trim()] || 0) + f.rec;
+      if (f.rec > 0 && f.data >= Y + '-01-01' && f.data <= fimY && f.cliente &&
+          (f.link || !/consolidad/i.test(f.r['Serviço'] || ''))) {
+        var nome = f.cliente.trim();
+        cli[nome] = (cli[nome] || 0) + f.rec;
+      }
     });
-    var cats = Object.keys(cat).map(function (k) { return [k, cat[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-    if (cats.length > 5) { var resto = cats.slice(4).reduce(function (t, c) { return t + c[1]; }, 0), nR = cats.length - 4; cats = cats.slice(0, 4).concat([['Outros', resto, nR]]); }
-    var catTot = cats.reduce(function (t, c) { return t + c[1]; }, 0);
     var tops = Object.keys(cli).map(function (k) { return [k, cli[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
     var tipQ = function (t) { return CA.tipMonth(QN[t.q] + ' de ' + Y + (t.parc ? ' · até ' + dm : ''), [['Receita', '<b>' + brl(t.a) + '</b>', QC[t.q]], ['Participação no ano', totY ? pc(t.a / totY * 100) : '—', 'transparent']], ''); };
     var tipG = function (t) { var v = t.b ? (t.a - t.b) / t.b * 100 : null; return CA.tipMonth(QN[t.q] + (t.parc ? ' · até ' + dm + ' nos dois anos' : ''), [[String(Y), '<b>' + brl(t.a) + '</b>', 'var(--aq-4)'], [String(Y - 1), brl(t.b), 'var(--aq-1)']], v == null ? (t.fut ? 'Trimestre ainda não começou' : 'Sem receita em ' + (Y - 1) + ' para comparar') : (v >= 0 ? 'Alta de ' : 'Queda de ') + pc(v) + ' sobre ' + (Y - 1)); };
     var ph = function (t, extra, cls) { return '<div class="ap' + (cls ? ' ' + cls : '') + '"><div class="ap-h"><b>' + t + '</b>' + (extra || '') + '</div><div class="ap-b">'; };
     var ysel = '<div class="seg es" role="group" aria-label="Ano">' + anos.map(function (a) { return '<button type="button" data-act="anoAn" data-v="' + a + '" aria-pressed="' + (a === Y) + '">' + a + '</button>'; }).join('') + '</div>';
-    var shades = ['var(--ac-1)', 'var(--ac-2)', 'var(--ac-3)', 'var(--ac-4)', 'var(--ac-5)'];
     var anIn = function (sfx) {
       return '<div class="ag">'
         + ph('Receita por trimestre', isCur ? '<small>' + Y + ' até ' + dm + '</small>' : '<small>' + Y + '</small>') + CA.chart('anQ' + sfx, { kind: 'pieq', fill: true, aria: 'Receita por trimestre', parts: qs.filter(function (t) { return !t.fut; }).map(function (t) { return { label: QN[t.q], v: t.a, color: QC[t.q], tip: tipQ(t) }; }) }) + '</div></div>'
         + ph('Receita total', '<small>' + Y + (isCur ? ' até ' + dm : '') + '</small>') + CA.chart('anG' + sfx, { kind: 'gauge2', fill: true, aria: 'Receita total do ano', v: totY, max: totP || totY, center: brl(totY), sub: totP ? (totY >= totP ? 'superou ' + (Y - 1) + ' em ' + pc((totY - totP) / totP * 100) : pc(totY / totP * 100) + ' do total de ' + (Y - 1)) : 'primeiro ano com receita', left: 'R$ 0,00', right: totP ? (Y - 1) + ': ' + brl(totP) : brl(totY),
           tip: CA.tipMonth('Receita total', [[String(Y) + (isCur ? ' até ' + dm : ''), '<b>' + brl(totY) + '</b>', 'var(--aq-4)'], [String(Y - 1) + ' inteiro', brl(totP), 'var(--aq-1)']].concat(isCur ? [[String(Y - 1) + ' até ' + dm, brl(totPm), 'transparent']] : []), isCur && totPm ? (totY >= totPm ? 'Alta de ' : 'Queda de ') + pc((totY - totPm) / totPm * 100) + ' sobre o mesmo período de ' + (Y - 1) : '') }) + '</div></div>'
         + ph(Y + ' × ' + (Y - 1) + ' por trimestre', isCur ? '<small>' + QN[qAt] + ' até ' + dm + '</small>' : '') + CA.chart('anC' + sfx, { kind: 'cols', fill: true, legend: true, aria: 'Receita por trimestre comparada com o ano anterior', cats: QN, series: [{ name: String(Y), color: 'var(--aq-4)', values: qs.map(function (t) { return t.a; }) }, { name: String(Y - 1), color: 'var(--aq-1)', values: qs.map(function (t) { return t.b; }) }], tips: qs.map(tipG) }) + '</div></div>'
-        + ph('Receita por tipo de serviço', '<small' + (cons ? ' title="' + brl(cons) + ' de ' + Y + ' foram lançados como receita consolidada, sem tipo de serviço, e não entram neste quadro."' : '') + '>' + Y + (cons ? ' · sem ' + brl(cons) + ' consolidados' : '') + '</small>', 'w') + (cats.length ? CA.chart('anT' + sfx, { kind: 'cols', fill: true, aria: 'Receita por tipo de serviço', cats: cats.map(function (c) { return c[0]; }), series: [{ name: 'Receita', color: 'var(--ac-2)', values: cats.map(function (c) { return c[1]; }) }], shades: cats.map(function (c, i) { return shades[i]; }), tips: cats.map(function (c, i) { return CA.tipMonth(c[0] + (c[2] ? ' (' + c[2] + ' tipos)' : ''), [['Receita em ' + Y, '<b>' + brl(c[1]) + '</b>', shades[i]], ['Parte do detalhado', catTot ? pc(c[1] / catTot * 100) : '—', 'transparent']], ''); }) }) : '<p class="ap-e">Sem receita detalhada por serviço em ' + Y + '.</p>') + '</div></div>'
-        + ph('Clientes que mais pagaram', '<small>' + Y + '</small>', 'w pk') + CA.chart('anH' + sfx, { kind: 'hbars', fill: true, aria: 'Cinco clientes que mais pagaram no ano', rows: tops.map(function (t, i) { return { name: t[0], v: t[1], tip: CA.tipMonth(t[0], [['Pago em ' + Y, '<b>' + brl(t[1]) + '</b>', 'var(--ap-pk)'], ['Parte da receita do ano', totY ? pc(t[1] / totY * 100) : '—', 'transparent']], (i + 1) + 'º no ranking') }; }) }) + '</div></div>'
+        + ph('Receita por tipo de serviço', '<small>' + Y + ' · % da receita total</small>', 'w ap-servicos') + composicao + '</div>'
+        + (recebidos.consolidado ? '<p class="ap-n">Consolidado inclui recebimentos registrados em bloco, sem divisão por serviço.</p>' : '') + '</div>'
+        + ph('Clientes que mais pagaram', '<small>' + Y + '</small>', 'w') + CA.chart('anH' + sfx, { kind: 'hbars', fill: true, aria: 'Cinco clientes que mais pagaram no ano', rows: tops.map(function (t, i) { return { name: t[0], v: t[1], tip: CA.tipMonth(t[0], [['Pago em ' + Y, '<b>' + brl(t[1]) + '</b>', 'var(--c-blue)'], ['Parte da receita do ano', totY ? pc(t[1] / totY * 100) : '—', 'transparent']], (i + 1) + 'º no ranking') }; }) }) + '</div></div>'
         + '</div>';
     };
     var PX = CA.painelX = { an: function () { return anIn('X'); }, anSub: isCur ? Y + ' até ' + CA.dbr(hoje) : 'Ano de ' + Y };
