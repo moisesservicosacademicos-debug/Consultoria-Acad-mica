@@ -86,7 +86,7 @@
   CA.mountCharts = function (root) {
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
-    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
+    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
   };
   var rT;
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { CA.mountCharts(); }, 150); });
@@ -352,6 +352,104 @@
     pts.forEach(function (q, i) { s += '<circle class="res-d' + (i === last ? ' last' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === last ? 4.5 : 3.4) + '"/>'; });
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
+  }
+  /* ===== Análise de receita do painel (layout de 5 quadros) ===== */
+  function tipOn(box, tips) {
+    var tip = box.querySelector('.tip');
+    box.querySelectorAll('[data-t]').forEach(function (el) {
+      var mv = function (e) {
+        var r = box.getBoundingClientRect(); tip.innerHTML = tips[+el.getAttribute('data-t')]; tip.hidden = false;
+        var x = e.clientX - r.left + 14, y = e.clientY - r.top + 10, tw = tip.offsetWidth, th = tip.offsetHeight;
+        if (x + tw > r.width - 2) x = e.clientX - r.left - tw - 14; if (x < 2) x = 2;
+        if (y + th > r.height - 2) y = Math.max(2, r.height - th - 2);
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+        box.querySelectorAll('[data-t].on').forEach(function (o) { if (o !== el) o.classList.remove('on'); }); el.classList.add('on'); box.classList.add('hov');
+      };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerdown', mv);
+      el.addEventListener('pointerleave', function () { tip.hidden = true; el.classList.remove('on'); box.classList.remove('hov'); });
+    });
+  }
+  function svgOpen(cls, W, H, aria) { return '<svg class="' + cls + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria || '') + '">'; }
+  function cut(t, px, cw) { t = String(t); var n = Math.max(3, Math.floor(px / (cw || 5.6))); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; }
+  /* pizza com rótulos puxados por linha (receita por trimestre) — cfg.parts [{ label, v, color, tip }] */
+  function drawPieQ(box, cfg) {
+    var W = Math.max(220, box.clientWidth), H = Math.max(80, box.clientHeight || 150), P = cfg.parts.filter(function (p) { return p.v > 0; });
+    var tot = P.reduce(function (t, p) { return t + p.v; }, 0);
+    var s = svgOpen('apq', W, H, cfg.aria);
+    if (!tot) { box.innerHTML = s + '<text class="em" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Sem receita no ano</text></svg>'; return; }
+    var lw = Math.max.apply(null, P.map(function (p) { return Math.max(CA.brl(p.v).length * 6.2, (p.label.length + 9) * 5.2); })) + 24, r = Math.max(28, Math.min(H / 2 - 10, W / 2 - lw - 6)), cx = W / 2, cy = H / 2, a0 = -Math.PI / 2, lab = [];
+    P.forEach(function (p, i) {
+      var a1 = a0 + p.v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0, am = (a0 + a1) / 2;
+      var d = P.length === 1 ? 'M' + cx + ',' + (cy - r) + 'A' + r + ',' + r + ' 0 1 1 ' + (cx - .01) + ',' + (cy - r) + 'Z'
+        : 'M' + cx + ',' + cy + 'L' + (cx + r * Math.cos(a0)) + ',' + (cy + r * Math.sin(a0)) + 'A' + r + ',' + r + ' 0 ' + big + ' 1 ' + (cx + r * Math.cos(a1)) + ',' + (cy + r * Math.sin(a1)) + 'Z';
+      s += '<path class="sl" data-t="' + i + '" d="' + d + '" style="fill:' + p.color + '"/>';
+      var right = Math.cos(am) >= 0;
+      lab.push({ i: i, p: p, am: am, right: right, x0: cx + r * Math.cos(am), y0: cy + r * Math.sin(am), y: cy + (r + 10) * Math.sin(am) });
+      a0 = a1;
+    });
+    [true, false].forEach(function (side) {
+      var L = lab.filter(function (l) { return l.right === side; }).sort(function (a, b) { return a.y - b.y; }), gap = 27;
+      L.forEach(function (l, k) { if (k && l.y < L[k - 1].y + gap) l.y = L[k - 1].y + gap; });
+      var over = L.length ? L[L.length - 1].y - (H - 14) : 0; if (over > 0) L.forEach(function (l) { l.y -= over; });
+      L.forEach(function (l, k) { if (l.y < 14) l.y = 14; if (k && l.y < L[k - 1].y + gap) l.y = L[k - 1].y + gap; });
+    });
+    lab.forEach(function (l) {
+      var xe = l.right ? cx + r + 14 : cx - r - 14, xt = l.right ? xe + 4 : xe - 4, an = l.right ? 'start' : 'end';
+      s += '<polyline class="ld" points="' + l.x0 + ',' + l.y0 + ' ' + (l.right ? Math.max(l.x0 + 6, cx + r * .9) : Math.min(l.x0 - 6, cx - r * .9)) + ',' + l.y + ' ' + xe + ',' + l.y + '"/><circle class="ldd" cx="' + l.x0 + '" cy="' + l.y0 + '" r="2"/>'
+        + '<text class="lv" x="' + xt + '" y="' + (l.y - 2) + '" text-anchor="' + an + '">' + esc(CA.brl(l.p.v)) + '</text>'
+        + '<text class="ll" x="' + xt + '" y="' + (l.y + 10) + '" text-anchor="' + an + '">' + esc(l.p.label) + ' (' + (Math.round(l.p.v / tot * 1000) / 10).toString().replace('.', ',') + '%)</text>';
+    });
+    box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, P.map(function (p) { return p.tip; }));
+  }
+  /* meio círculo (receita do ano) — cfg = { v, max, center, left, right, sub } */
+  function drawGauge(box, cfg) {
+    var W = Math.max(200, box.clientWidth), H = Math.max(80, box.clientHeight || 150);
+    var r = Math.max(40, Math.min(W / 2 - 60, H - 24)), th = Math.max(10, r * .2), cx = W / 2, cy = Math.min(H - 20, (H - 20 + r) / 2 + 4);
+    var p = cfg.max > 0 ? Math.max(0, Math.min(1, cfg.v / cfg.max)) : 0, rm = r - th / 2;
+    var arc = function (f0, f1) { var a = Math.PI * (1 + f0), b = Math.PI * (1 + f1); return 'M' + (cx + rm * Math.cos(a)) + ',' + (cy + rm * Math.sin(a)) + 'A' + rm + ',' + rm + ' 0 0 1 ' + (cx + rm * Math.cos(b)) + ',' + (cy + rm * Math.sin(b)); };
+    var fs = Math.max(12, Math.min(17, r * .18)), inner = r - th - 4, subOk = cfg.sub && cfg.sub.length * 5.3 / 2 < Math.sqrt(Math.max(0, inner * inner - 9));
+    var s = svgOpen('agg', W, H, cfg.aria) + '<path class="gt" data-t="0" d="' + arc(0, 1) + '" style="stroke-width:' + th + '"/>' + (p > 0 ? '<path class="gf" data-t="0" d="' + arc(0, Math.max(.004, p)) + '" style="stroke-width:' + th + '"/>' : '')
+      + '<text class="gv" x="' + cx + '" y="' + (cy - (subOk ? 15 : 4)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(cfg.center) + '</text>'
+      + (subOk ? '<text class="gs" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>' : '')
+      + '<text class="ge" x="' + (cx - rm) + '" y="' + (cy + 14) + '" text-anchor="middle">' + esc(cfg.left) + '</text>'
+      + '<text class="ge" x="' + (cx + rm) + '" y="' + (cy + 14) + '" text-anchor="middle">' + esc(cfg.right) + '</text>';
+    box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, [cfg.tip]);
+  }
+  /* colunas: agrupadas (2 séries) ou simples com tons — cfg = { cats:[], series:[{name,color,values}], shades:[], tips:[] } */
+  function drawCols(box, cfg) {
+    var W = Math.max(220, box.clientWidth), H = Math.max(80, box.clientHeight || 150), S = cfg.series, n = cfg.cats.length;
+    var mx = 1; S.forEach(function (se) { se.values.forEach(function (v) { mx = Math.max(mx, v || 0); }); });
+    var nk = niceTight(mx * 1.05, 0), lines = cfg.wrap ? 2 : 1, B = 8 + 11 * lines, T = cfg.legend ? 18 : 8, L = axisW(nk, false) - 2, R = 6;
+    var ph = H - T - B; while (nk.hi / nk.step * 15 > ph && nk.step < nk.hi) { nk = { step: nk.step * 2, lo: 0, hi: Math.ceil(mx * 1.05 / (nk.step * 2)) * nk.step * 2 }; }
+    var y = function (v) { return T + (H - T - B) * (1 - v / (nk.hi || 1)); }, st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; };
+    var gw = Math.min(st * .62, S.length > 1 ? 56 : 38), bw = gw / S.length;
+    var s = svgOpen('acl', W, H, cfg.aria);
+    for (var v = 0; v <= nk.hi + 1e-6; v += nk.step) s += '<line class="gl' + (v === 0 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="yt" x="' + (L - 6) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + esc(CA.brl(v)) + '</text>';
+    if (cfg.legend) { var lx = W - R; S.slice().reverse().forEach(function (se) { var w = se.name.length * 5.6 + 16; lx -= w; s += '<rect x="' + lx + '" y="3" width="8" height="8" rx="2" style="fill:' + se.color + '"/><text class="lg" x="' + (lx + 11) + '" y="10.5">' + esc(se.name) + '</text>'; lx -= 8; }); }
+    for (var i = 0; i < n; i++) {
+      s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="5"/>';
+      S.forEach(function (se, k) { var vv = se.values[i] || 0; if (vv > 0) { var h = Math.max(2, y(0) - y(vv)), x = cx(i) - gw / 2 + bw * k + (S.length > 1 ? 1 : 0); s += '<path class="cb" d="' + topRound(x, y(0) - h, bw - (S.length > 1 ? 2 : 0), h, Math.min(3, bw / 3)) + '" style="fill:' + (cfg.shades ? cfg.shades[i] : se.color) + '"/>'; } });
+      var lbl = String(cfg.cats[i]), maxc = Math.max(4, Math.floor((st - 4) / 5.5));
+      if (lines === 2 && lbl.length > maxc) { var w = lbl.split(' '), l1 = ''; while (w.length && (l1 + ' ' + w[0]).trim().length <= maxc) l1 = (l1 + ' ' + w.shift()).trim(); if (!l1) l1 = cut(w.shift(), (st - 4)); s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 13) + '" text-anchor="middle">' + esc(l1) + '</text><text class="xt" x="' + cx(i) + '" y="' + (H - B + 24) + '" text-anchor="middle">' + esc(cut(w.join(' '), st - 4)) + '</text>'; }
+      else s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 13) + '" text-anchor="middle">' + esc(cut(lbl, st - 4)) + '</text>';
+      s += '</g>';
+    }
+    s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
+    box.innerHTML = s; hoverCols(box, n, L, st, cx, gw, function (i) { return cfg.tips[i]; });
+  }
+  /* barras horizontais (clientes que mais pagaram) — cfg = { rows:[{ name, v, tip }], color } */
+  function drawHBars(box, cfg) {
+    var W = Math.max(220, box.clientWidth), H = Math.max(70, box.clientHeight || 150), R = cfg.rows, n = Math.max(1, R.length);
+    var s = svgOpen('ahb', W, H, cfg.aria);
+    if (!R.length) { box.innerHTML = s + '<text class="em" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Sem recebimentos de clientes no ano</text></svg>'; return; }
+    var nw = Math.min(150, Math.max(80, W * .3)), vw = 78, x0 = nw + 8, bwMax = W - x0 - vw - 4, rh = (H - 6) / n, bh = Math.max(8, Math.min(16, rh * .56)), mx = Math.max.apply(null, R.map(function (r) { return r.v; }).concat([1]));
+    s += '<line class="ax" x1="' + x0 + '" x2="' + x0 + '" y1="2" y2="' + (H - 2) + '"/>';
+    R.forEach(function (r, i) {
+      var yc = 3 + rh * i + rh / 2, w = Math.max(2, bwMax * r.v / mx);
+      s += '<g class="hr" data-t="' + i + '"><rect class="hl" x="0" y="' + (yc - rh / 2) + '" width="' + W + '" height="' + rh + '" rx="5"/><text class="hn" x="' + nw + '" y="' + (yc + 3.5) + '" text-anchor="end">' + esc(cut(r.name, nw, 5.9)) + '</text>'
+        + '<rect class="hb" x="' + x0 + '" y="' + (yc - bh / 2) + '" width="' + w + '" height="' + bh + '" rx="2"/><text class="hv" x="' + (x0 + w + 6) + '" y="' + (yc + 3.5) + '">' + esc(CA.brl(r.v)) + '</text></g>';
+    });
+    box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, R.map(function (r) { return r.tip; }));
   }
   /* ===== Receita mês a mês (painel): coluna = receita, dividida em lucro líquido (base) e despesas (topo);
      valor da receita escrito acima de cada coluna, média tracejada e projeção do mês em andamento.

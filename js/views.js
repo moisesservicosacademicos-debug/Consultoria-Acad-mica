@@ -271,46 +271,53 @@
       + kpi('Entregas em aberto', String(nEnt), nAtr ? '<em class="bad">' + nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas') + '</em>' : 'nenhuma atrasada', 'ent', nAtr ? 'var(--c-red)' : 'var(--c-blue)', 'agenda/prazos')
       + kpi('Mensalidades em atraso', String(M.atrasados.length), M.atrasados.length ? '<span class="pv">' + brl(atrVal) + '</span> a cobrar' : (M.ativos.length === 1 ? 'o mensalista está em dia' : 'todos os ' + M.ativos.length + ' mensalistas em dia'), 'mens', M.atrasados.length ? 'var(--c-red)' : 'var(--c-green)', 'mensalidades/situacao', M.atrasados.length ? 'bad' : '')
       + '</div>';
-    // Análise de receita: indicadores do período, receita mês a mês (lucro + despesas) e comparação por trimestre
-    var seg = '<div class="seg es" role="group" aria-label="Período">' + [[6, '6m'], [12, '12m']].map(function (o) { return '<button type="button" data-act="heroN" data-k="' + o[0] + '" aria-pressed="' + (nM === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    // Análise de receita: 5 quadros do ano escolhido (trimestres, total do ano, ano × ano anterior, tipos de serviço e clientes)
     var pc = function (v) { return (Math.round(Math.abs(v) * 10) / 10).toString().replace('.', ',') + '%'; };
-    var shiftM = function (iso, k) { var ym = CA.ymAdd(iso.slice(0, 7), k), d = Math.min(+iso.slice(8, 10), +CA.monthEnd(ym).slice(8, 10)); return ym + '-' + (d < 10 ? '0' : '') + d; };
-    var somaFin = function (a, b) { var t = { rec: 0, desp: 0 }; M.fin.forEach(function (f) { if (f.data >= a && f.data <= b) { t.rec += f.rec; t.desp += f.desp; } }); return t; };
-    var iniW = CA.ymAdd(nowYm, -(nM - 1)) + '-01', A0 = somaFin(iniW, hoje), P0 = somaFin(shiftM(iniW, -nM), shiftM(hoje, -nM));
-    var varChip = function (a, b, bomSubir) { if (!b) return ''; var v = (a - b) / b * 100, bom = bomSubir ? v >= 0 : v <= 0; return '<em class="at-c ' + (bom ? 'up' : 'dn') + '" title="Comparado com o mesmo intervalo ' + nM + ' meses antes">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + '</em>'; };
-    var lucroW = A0.rec - A0.desp;
-    var best = sr.reduce(function (b, m) { return m.rec > (b ? b.rec : 0) ? m : b; }, null);
-    var tile = function (lb, vl, chip, cls, tt) { return '<div class="at' + (cls ? ' ' + cls : '') + '"' + (tt ? ' title="' + tt + '"' : '') + '><span class="at-l"><span>' + lb + '</span>' + (chip || '') + '</span><b class="num pv">' + vl + '</b></div>'; };
-    var tiles = '<div class="at-row">'
-      + tile('Receita', brl(A0.rec), varChip(A0.rec, P0.rec, true))
-      + tile('Despesas', brl(A0.desp), varChip(A0.desp, P0.desp, false), 'ds', P0.desp ? '' : 'Sem despesas no período anterior para comparar')
-      + tile('Lucro líquido', brl(lucroW), A0.rec ? '<em class="at-c nt" title="Margem líquida do período">margem ' + pc(lucroW / A0.rec * 100) + '</em>' : '', 'lc')
-      + tile('Melhor mês', best ? brl(best.rec) : '—', best ? '<em class="at-c nt" title="' + esc(CA.ymLabel(best.ym)) + '">' + CA.MES3[+best.ym.slice(5, 7) - 1] + '/' + best.ym.slice(2, 4) + '</em>' : '')
-      + '</div>';
-    var tipA = function (i) { var m = sr[i], cur = m.ym === nowYm, pv = i ? sr[i - 1] : null, vr = pv && pv.rec ? (m.rec - pv.rec) / pv.rec * 100 : null; return CA.tipMonth(CA.ymLabel(m.ym) + (cur ? ' · em andamento' : ''), [['Receita', '<b>' + brl(m.rec) + '</b>', 'var(--rc-bar-1)'], ['Despesas', brl(m.desp), 'var(--rc-desp)'], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--rc-lucro)']].concat(cur ? [['Projeção do mês', brl(proj), 'var(--muted)']] : []).concat(m.rec ? [['Margem', pc(m.res / m.rec * 100), 'transparent']] : []), (media ? Math.round(m.rec / media * 100) + '% da média mensal' : '') + (vr != null && !cur ? ' · ' + (vr >= 0 ? '+' : '−') + Math.abs(Math.round(vr)) + '% sobre o mês anterior' : '')); };
-    // trimestres: ano atual × ano anterior (trimestre em andamento comparado até o mesmo dia)
-    var anoA = +hoje.slice(0, 4), qAt = Math.floor((+hoje.slice(5, 7) - 1) / 3);
-    var trims = [0, 1, 2, 3].map(function (q) {
-      var m1 = (q * 3 + 1 < 10 ? '0' : '') + (q * 3 + 1), m3 = (q * 3 + 3 < 10 ? '0' : '') + (q * 3 + 3);
-      if (q > qAt) return { q: q, fut: true };
-      var fimA = q === qAt ? hoje : CA.monthEnd(anoA + '-' + m3), fimB = q === qAt ? (anoA - 1) + hoje.slice(4) : CA.monthEnd((anoA - 1) + '-' + m3);
-      return { q: q, a: somaFin(anoA + '-' + m1 + '-01', fimA).rec, b: somaFin((anoA - 1) + '-' + m1 + '-01', fimB).rec, parc: q === qAt };
+    var somaFin = function (a, b) { var t = 0; M.fin.forEach(function (f) { if (f.rec > 0 && f.data >= a && f.data <= b) t += f.rec; }); return t; };
+    var anoAt = +hoje.slice(0, 4), anosF = {}; M.fin.forEach(function (f) { if (f.rec > 0) anosF[+f.data.slice(0, 4)] = 1; });
+    var anos = Object.keys(anosF).map(Number).filter(function (a) { return a <= anoAt; }).sort().slice(-3); if (anos.indexOf(anoAt) < 0) anos.push(anoAt);
+    var Y = anos.indexOf(+CA.S.ui.anoAn) >= 0 ? +CA.S.ui.anoAn : anoAt, isCur = Y === anoAt, fimY = isCur ? hoje : Y + '-12-31', dm = CA.dbr(hoje).slice(0, 5);
+    var qAt = isCur ? Math.floor((+hoje.slice(5, 7) - 1) / 3) : 3, QN = ['1º tri', '2º tri', '3º tri', '4º tri'];
+    var qs = [0, 1, 2, 3].map(function (q) {
+      var m1 = (q * 3 + 1 < 10 ? '0' : '') + (q * 3 + 1), m3 = (q * 3 + 3 < 10 ? '0' : '') + (q * 3 + 3), parc = isCur && q === qAt;
+      if (q > qAt) return { q: q, fut: true, a: 0, b: 0 };
+      return { q: q, parc: parc, a: somaFin(Y + '-' + m1 + '-01', parc ? hoje : CA.monthEnd(Y + '-' + m3)), b: somaFin((Y - 1) + '-' + m1 + '-01', parc ? (Y - 1) + hoje.slice(4) : CA.monthEnd((Y - 1) + '-' + m3)) };
     });
-    var sem = function (v) { return brl(v).replace(/^R\$\s?/, ''); };
-    var aq = '<div class="aq"><div class="aq-h"><b>Por trimestre</b><span class="aq-u">em R$</span></div>'
-      + '<div class="aq-t"><span></span><span class="aq-y a"><i></i>' + anoA + '</span><span class="aq-y b"><i></i>' + (anoA - 1) + '</span><span class="aq-y">var.</span>'
-      + trims.map(function (t) {
-        var lb = '<span class="aq-q">' + (t.q + 1) + 'º tri' + (t.parc ? '<small>até ' + CA.dbr(hoje).slice(0, 5) + '</small>' : '') + '</span>';
-        if (t.fut) return lb + '<span class="aq-fut">ainda não começou</span>';
-        var v = t.b ? (t.a - t.b) / t.b * 100 : null;
-        return lb + '<b class="num pv">' + sem(t.a) + '</b><span class="num pv aq-p">' + sem(t.b) + '</span>' + (v == null ? '<span class="aq-v nt">—</span>' : '<span class="aq-v ' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '▲' : '▼') + ' ' + pc(v) + '</span>');
-      }).join('') + '</div></div>';
-    var anIn = function (cid) { return tiles
-      + '<div class="an-body"><div class="an-main"><div class="an-plot">'
-      + CA.chart(cid, { kind: 'rcbar', fill: true, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita por mês dividida em lucro líquido e despesas', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } })
-      + '</div><div class="an-lgd"><span><i class="lc"></i>Lucro líquido</span><span><i class="ds"></i>Despesas</span><span><i class="md"></i>Média mensal ' + brl(media) + '</span><span class="nt">Passe o mouse em uma coluna para ver os valores do mês</span></div></div>' + aq + '</div>'; };
-    var PX = CA.painelX = { an: function () { return anIn('erpAnX'); }, anSub: 'Últimos ' + nM + ' meses' };
-    out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', seg, 'an') + anIn('erpAn') + '</section>';
+    var totY = somaFin(Y + '-01-01', fimY), totP = somaFin((Y - 1) + '-01-01', (Y - 1) + '-12-31'), totPm = isCur ? somaFin((Y - 1) + '-01-01', (Y - 1) + hoje.slice(4)) : totP;
+    var QC = ['var(--aq-1)', 'var(--aq-2)', 'var(--aq-3)', 'var(--aq-4)'];
+    // tipos de serviço (o que entrou como "receita consolidada" não tem detalhe e fica de fora, com aviso)
+    var cat = {}, cons = 0, cli = {};
+    M.fin.forEach(function (f) {
+      if (!(f.rec > 0) || f.data < Y + '-01-01' || f.data > fimY) return;
+      var raw = String((f.r && f.r['Serviço']) || ''), k;
+      if (f.tipo === 'mens') k = 'Mensalidades';
+      else if (f.link === 'servicePayments') { k = raw.split('·').pop().trim() || 'Serviço'; k = k.charAt(0).toUpperCase() + k.slice(1); }
+      else if (/consolidad/i.test(raw)) { cons += f.rec; return; }
+      else k = 'Outros recebimentos';
+      cat[k] = (cat[k] || 0) + f.rec;
+      if (f.cliente) cli[f.cliente.trim()] = (cli[f.cliente.trim()] || 0) + f.rec;
+    });
+    var cats = Object.keys(cat).map(function (k) { return [k, cat[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    if (cats.length > 5) { var resto = cats.slice(4).reduce(function (t, c) { return t + c[1]; }, 0), nR = cats.length - 4; cats = cats.slice(0, 4).concat([['Outros', resto, nR]]); }
+    var catTot = cats.reduce(function (t, c) { return t + c[1]; }, 0);
+    var tops = Object.keys(cli).map(function (k) { return [k, cli[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    var tipQ = function (t) { return CA.tipMonth(QN[t.q] + ' de ' + Y + (t.parc ? ' · até ' + dm : ''), [['Receita', '<b>' + brl(t.a) + '</b>', QC[t.q]], ['Participação no ano', totY ? pc(t.a / totY * 100) : '—', 'transparent']], ''); };
+    var tipG = function (t) { var v = t.b ? (t.a - t.b) / t.b * 100 : null; return CA.tipMonth(QN[t.q] + (t.parc ? ' · até ' + dm + ' nos dois anos' : ''), [[String(Y), '<b>' + brl(t.a) + '</b>', 'var(--aq-4)'], [String(Y - 1), brl(t.b), 'var(--aq-1)']], v == null ? (t.fut ? 'Trimestre ainda não começou' : 'Sem receita em ' + (Y - 1) + ' para comparar') : (v >= 0 ? 'Alta de ' : 'Queda de ') + pc(v) + ' sobre ' + (Y - 1)); };
+    var ph = function (t, extra, cls) { return '<div class="ap' + (cls ? ' ' + cls : '') + '"><div class="ap-h"><b>' + t + '</b>' + (extra || '') + '</div><div class="ap-b">'; };
+    var ysel = '<div class="seg es" role="group" aria-label="Ano">' + anos.map(function (a) { return '<button type="button" data-act="anoAn" data-v="' + a + '" aria-pressed="' + (a === Y) + '">' + a + '</button>'; }).join('') + '</div>';
+    var shades = ['var(--ac-1)', 'var(--ac-2)', 'var(--ac-3)', 'var(--ac-4)', 'var(--ac-5)'];
+    var anIn = function (sfx) {
+      return '<div class="ag">'
+        + ph('Receita por trimestre', isCur ? '<small>' + Y + ' até ' + dm + '</small>' : '<small>' + Y + '</small>') + CA.chart('anQ' + sfx, { kind: 'pieq', fill: true, aria: 'Receita por trimestre', parts: qs.filter(function (t) { return !t.fut; }).map(function (t) { return { label: QN[t.q], v: t.a, color: QC[t.q], tip: tipQ(t) }; }) }) + '</div></div>'
+        + ph('Receita total', '<small>' + Y + (isCur ? ' até ' + dm : '') + '</small>') + CA.chart('anG' + sfx, { kind: 'gauge2', fill: true, aria: 'Receita total do ano', v: totY, max: totP || totY, center: brl(totY), sub: totP ? (totY >= totP ? 'superou ' + (Y - 1) + ' em ' + pc((totY - totP) / totP * 100) : pc(totY / totP * 100) + ' do total de ' + (Y - 1)) : 'primeiro ano com receita', left: 'R$ 0,00', right: totP ? (Y - 1) + ': ' + brl(totP) : brl(totY),
+          tip: CA.tipMonth('Receita total', [[String(Y) + (isCur ? ' até ' + dm : ''), '<b>' + brl(totY) + '</b>', 'var(--aq-4)'], [String(Y - 1) + ' inteiro', brl(totP), 'var(--aq-1)']].concat(isCur ? [[String(Y - 1) + ' até ' + dm, brl(totPm), 'transparent']] : []), isCur && totPm ? (totY >= totPm ? 'Alta de ' : 'Queda de ') + pc((totY - totPm) / totPm * 100) + ' sobre o mesmo período de ' + (Y - 1) : '') }) + '</div></div>'
+        + ph(Y + ' × ' + (Y - 1) + ' por trimestre', isCur ? '<small>' + QN[qAt] + ' até ' + dm + '</small>' : '') + CA.chart('anC' + sfx, { kind: 'cols', fill: true, legend: true, aria: 'Receita por trimestre comparada com o ano anterior', cats: QN, series: [{ name: String(Y), color: 'var(--aq-4)', values: qs.map(function (t) { return t.a; }) }, { name: String(Y - 1), color: 'var(--aq-1)', values: qs.map(function (t) { return t.b; }) }], tips: qs.map(tipG) }) + '</div></div>'
+        + ph('Receita por tipo de serviço', '<small' + (cons ? ' title="' + brl(cons) + ' de ' + Y + ' foram lançados como receita consolidada, sem tipo de serviço, e não entram neste quadro."' : '') + '>' + Y + (cons ? ' · sem ' + brl(cons) + ' consolidados' : '') + '</small>', 'w') + (cats.length ? CA.chart('anT' + sfx, { kind: 'cols', fill: true, aria: 'Receita por tipo de serviço', cats: cats.map(function (c) { return c[0]; }), series: [{ name: 'Receita', color: 'var(--ac-2)', values: cats.map(function (c) { return c[1]; }) }], shades: cats.map(function (c, i) { return shades[i]; }), tips: cats.map(function (c, i) { return CA.tipMonth(c[0] + (c[2] ? ' (' + c[2] + ' tipos)' : ''), [['Receita em ' + Y, '<b>' + brl(c[1]) + '</b>', shades[i]], ['Parte do detalhado', catTot ? pc(c[1] / catTot * 100) : '—', 'transparent']], ''); }) }) : '<p class="ap-e">Sem receita detalhada por serviço em ' + Y + '.</p>') + '</div></div>'
+        + ph('Clientes que mais pagaram', '<small>' + Y + '</small>', 'w pk') + CA.chart('anH' + sfx, { kind: 'hbars', fill: true, aria: 'Cinco clientes que mais pagaram no ano', rows: tops.map(function (t, i) { return { name: t[0], v: t[1], tip: CA.tipMonth(t[0], [['Pago em ' + Y, '<b>' + brl(t[1]) + '</b>', 'var(--ap-pk)'], ['Parte da receita do ano', totY ? pc(t[1] / totY * 100) : '—', 'transparent']], (i + 1) + 'º no ranking') }; }) }) + '</div></div>'
+        + '</div>';
+    };
+    var PX = CA.painelX = { an: function () { return anIn('X'); }, anSub: isCur ? Y + ' até ' + CA.dbr(hoje) : 'Ano de ' + Y };
+    out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', ysel, 'an') + anIn('') + '</section>';
     // Últimos lançamentos
     var lanRow = function (f) {
       var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
@@ -338,13 +345,6 @@
     }).join('');
     PX.sv = sv || '<p class="e-empty">Nenhum serviço em andamento.</p>'; PX.svSub = svA.length + ' em andamento, por prazo';
     out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + svA.length + '</span>', 'sv') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
-    // Clientes que mais pagaram
-    var since = CA.ymAdd(nowYm, -11), byC = {}, rec12f = 0;
-    M.fin.forEach(function (f) { if (f.tipo === 'desp' || f.ym < since || !f.rec) return; var k = (f.cliente || f.desc || '—').trim(); byC[k] = (byC[k] || 0) + f.rec; rec12f += f.rec; });
-    var topAll = Object.keys(byC).map(function (k) { return [k, byC[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-    var cliRow = function (t) { return '<div class="el"><span class="av" style="--c:' + avColor(t[0]) + '">' + esc(ini(t[0])) + '</span><span class="el-t"><b>' + esc(t[0]) + '</b><small>' + (rec12f ? Math.round(t[1] / rec12f * 100) : 0) + '% da receita em 12 meses</small></span><span class="el-v num pv">' + brl(t[1]) + '</span></div>'; };
-    PX.cl = topAll.length ? topAll.slice(0, 20).map(cliRow).join('') : '<p class="e-empty">Sem recebimentos no período.</p>'; PX.clSub = 'Os 20 que mais pagaram nos últimos 12 meses';
-    out += '<section class="ec ec-cl">' + eh('Clientes que mais pagaram', 'clientes/base', '', 'cl') + '<div class="el-list fitl">' + (topAll.length ? topAll.slice(0, 8).map(cliRow).join('') : '<p class="e-empty">Sem recebimentos no período.</p>') + '</div></section>';
     return out + '</div>';
   };
   function timeline(M) {
