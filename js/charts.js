@@ -404,15 +404,16 @@
   /* meio círculo (receita do ano) — cfg = { v, max, center, left, right, sub } */
   function drawGauge(box, cfg) {
     var W = Math.max(200, box.clientWidth), H = Math.max(80, box.clientHeight || 150);
-    var r = Math.max(40, Math.min(W / 2 - 60, H - 24)), th = Math.max(10, r * .2), cx = W / 2, cy = Math.min(H - 20, (H - 20 + r) / 2 + 4);
+    var labelOffset = 22, arcHeight = H - labelOffset - 5;
+    var r = Math.max(32, Math.min(W / 2 - 60, arcHeight - 3)), th = Math.max(10, r * .2), cx = W / 2, cy = (arcHeight + r) / 2;
     var p = cfg.max > 0 ? Math.max(0, Math.min(1, cfg.v / cfg.max)) : 0, rm = r - th / 2;
     var arc = function (f0, f1) { var a = Math.PI * (1 + f0), b = Math.PI * (1 + f1); return 'M' + (cx + rm * Math.cos(a)) + ',' + (cy + rm * Math.sin(a)) + 'A' + rm + ',' + rm + ' 0 0 1 ' + (cx + rm * Math.cos(b)) + ',' + (cy + rm * Math.sin(b)); };
     var fs = Math.max(12, Math.min(17, r * .18)), inner = r - th - 4, subOk = cfg.sub && cfg.sub.length * 5.3 / 2 < Math.sqrt(Math.max(0, inner * inner - 9));
     var s = svgOpen('agg', W, H, cfg.aria) + '<path class="gt" data-t="0" d="' + arc(0, 1) + '" style="stroke-width:' + th + '"/>' + (p > 0 ? '<path class="gf" data-t="0" d="' + arc(0, Math.max(.004, p)) + '" style="stroke-width:' + th + '"/>' : '')
       + '<text class="gv" x="' + cx + '" y="' + (cy - (subOk ? 15 : 4)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(cfg.center) + '</text>'
       + (subOk ? '<text class="gs" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>' : '')
-      + '<text class="ge" x="' + (cx - rm) + '" y="' + (cy + 14) + '" text-anchor="middle">' + esc(cfg.left) + '</text>'
-      + '<text class="ge" x="' + (cx + rm) + '" y="' + (cy + 14) + '" text-anchor="middle">' + esc(cfg.right) + '</text>';
+      + '<text class="ge" x="' + (cx - rm) + '" y="' + (cy + labelOffset) + '" text-anchor="middle">' + esc(cfg.left) + '</text>'
+      + '<text class="ge" x="' + (cx + rm) + '" y="' + (cy + labelOffset) + '" text-anchor="middle">' + esc(cfg.right) + '</text>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, [cfg.tip]);
   }
   /* colunas: agrupadas (2 séries) ou simples com tons — cfg = { cats:[], series:[{name,color,values}], shades:[], tips:[] } */
