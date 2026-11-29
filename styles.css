@@ -2274,26 +2274,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .ap-b { min-height: 70px; }
 .chart-box .agg .gs { font-size: 9px; }
 
-/* Em cartões largos, o valor acompanha a ponta da coluna. Em cartões
-   estreitos, as barras horizontais deixam espaço para o nome completo. */
-.ap-servicos .ap-b { container-type: inline-size; margin-inline: 10px; }
-.ap-tipos { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto 1.4em; gap: 2px 4px; font-size: .69rem; }
-.ap-tipos li { grid-row: 1 / 4; min-width: 0; display: grid; grid-template-rows: subgrid; text-align: center; color: var(--ink); font-size: .69rem; line-height: 1.15; }
-.ap-tipo-nome { grid-row: 2; align-self: center; font-weight: 600; hyphens: auto; overflow-wrap: anywhere; }
-.ap-tipo-plot { grid-row: 1; position: relative; margin-top: 17px; border-bottom: 1px solid var(--line-strong); }
-.ap-tipo-plot i { display: block; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(52%, 38px); height: var(--tamanho); background: var(--barra); border-radius: 3px 3px 0 0; }
-.ap-tipo-plot b { position: absolute; left: 50%; bottom: var(--tamanho); transform: translateX(-50%); margin-bottom: 3px; font-size: .64rem; font-weight: 700; }
-.ap-tipos small { grid-row: 3; color: var(--muted); font-size: .65rem; }
 .ap-servicos .ap-n { font-size: .67rem; }
-@container (max-width: 370px) {
-  .ap-tipos { display: flex; flex-direction: column; gap: 0; }
-  .ap-tipos li { flex: 1 1 0; grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 3.5em; grid-template-rows: 1fr; align-items: center; column-gap: 5px; text-align: left; }
-  .ap-tipo-nome, .ap-tipo-plot, .ap-tipos small { grid-row: 1; }
-  .ap-tipo-plot { display: block; height: 1.2em; margin: 0 7em 0 0; border: 0; }
-  .ap-tipo-plot i { left: 0; bottom: 50%; transform: translateY(50%); width: var(--tamanho); height: 9px; border-radius: 0 3px 3px 0; }
-  .ap-tipo-plot b { left: var(--tamanho); bottom: 50%; margin: 0 0 0 4px; transform: translateY(50%); }
-  .ap-tipos small { text-align: right; }
-}
 @media (min-width: 1280px) and (min-height: 600px) {
   .erp { grid-template-rows: auto minmax(375px, 1fr) clamp(140px, 23vh, 220px) !important; }
 }

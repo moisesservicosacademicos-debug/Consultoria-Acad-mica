@@ -10,7 +10,9 @@
   // O extrato fornece os valores. Os pagamentos vinculados identificam o serviço,
   // inclusive nos registros antigos que só têm o vínculo no lado do pagamento.
   CA.receitaPorTipo = function (M, inicio, fim) {
-    var grupos = { mensalidades: 0, tcc: 0, relatorios: 0, atividades: 0, outros: 0, consolidado: 0, semTipo: 0 };
+    var grupos = { mensalidades: 0, tcc: 0, relatorios: 0, atividades: 0, outros: 0 };
+    var primeiraData = '', ultimaData = '', total = 0;
+    var nomesDeServicos = new Set(M.catalogAll.map(function (c) { return normS(c.nome).trim(); }));
     var mensalidades = new Set(), porUid = new Map(), porLancamento = new Map();
     M.rpay.forEach(function (p) { if (p.fin) mensalidades.add(p.fin); });
     M.spay.forEach(function (p) {
@@ -21,22 +23,28 @@
       if (!(f.rec > 0) || f.data < inicio || f.data > fim) return;
       var raw = String(f.r['Serviço'] || '').trim();
       var pago = (f.link === 'servicePayments' && porUid.get(f.linkUid)) || (!f.link && porLancamento.get(f.uid));
+      if (/consolidad/i.test(raw)) return;
       var grupo;
       if (f.tipo === 'mens' || (!f.link && mensalidades.has(f.uid))) grupo = 'mensalidades';
-      else if (!pago && !f.link && /consolidad/i.test(raw)) grupo = 'consolidado';
       else {
         var nome = normS((pago && pago.servico) || raw.replace(/^.*?·\s*SV-\d+\s*·\s*/i, '')).trim();
+        if (/consolidad/i.test(nome)) return;
         if (!f.link && !pago && /^(mensalidades?\b|pagamento recorrente\b)/.test(nome)) grupo = 'mensalidades';
         else if (/\btccs?\b|\btrabalho de conclusao de curso\b/.test(nome)) grupo = 'tcc';
         else if (/\brelatorios?\b/.test(nome)) grupo = 'relatorios';
         else if (/\batividades?\b/.test(nome)) grupo = 'atividades';
-        else if (!nome || /^(servico|recebimento|receita|recebimento (eventual|extra de recorrente)( .*)?)$/.test(nome)) grupo = 'semTipo';
-        else grupo = 'outros';
+        else if (!M.naoServico(nome) && !/^(sem tipo|nao informado|receita|pagamento|recebimento)\b/.test(nome) &&
+                 (pago || f.link === 'servicePayments' || nomesDeServicos.has(nome))) grupo = 'outros';
+        else return;
       }
-      grupos[grupo] += Math.round(f.rec * 100);
+      var centavos = Math.round(f.rec * 100);
+      grupos[grupo] += centavos;
+      total += centavos;
+      if (!primeiraData || f.data < primeiraData) primeiraData = f.data;
+      if (f.data > ultimaData) ultimaData = f.data;
     });
     Object.keys(grupos).forEach(function (k) { grupos[k] /= 100; });
-    return grupos;
+    return { grupos: grupos, total: total / 100, primeiraData: primeiraData, ultimaData: ultimaData };
   };
 
   CA.M = function () {
