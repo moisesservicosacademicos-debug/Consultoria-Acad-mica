@@ -54,6 +54,7 @@
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (keepOpen[dt.getAttribute('data-k')]) dt.open = true; });
     bindView();
     CA.mountCharts($('view'));
+    if (CA.fitLists) CA.fitLists($('view'));
     if (scrollTop) window.scrollTo(0, 0); else window.scrollTo(0, y);
     document.title = area.label + ' · Consultoria Acadêmica';
   };
@@ -224,7 +225,25 @@
   var AVC = ['var(--c-blue)', 'var(--c-green)', 'var(--c-orange)', 'var(--c-violet)', 'var(--c-red)', 'var(--c-sky)', 'var(--c-yellow)'];
   function avColor(t) { var h = 0; String(t || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return AVC[h % AVC.length]; }
   function ini(n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
-  function eh(title, more, extra) { return '<div class="eh"><h2>' + title + '</h2>' + (extra || '') + (more ? '<a class="eh-m" href="#/' + more + '" aria-label="Ver tudo">' + ic('chev') + '</a>' : '') + '</div>'; }
+  function eh(title, more, extra, exp) { return '<div class="eh"><h2>' + title + '</h2>' + (extra || '') + (exp ? '<button type="button" class="eh-x" data-act="painelExp" data-k="' + exp + '" title="Expandir" aria-label="Expandir ' + title + '"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><span class="eh-n" hidden></span></button>' : '') + (more ? '<a class="eh-m" href="#/' + more + '" aria-label="Abrir a página completa" title="Abrir a página completa">' + ic('chev') + '</a>' : '') + '</div>'; }
+  /* listas do painel: mostra só as linhas inteiras que cabem; as demais ficam no "expandir" (+N) */
+  CA.fitLists = function (root) {
+    (root || document).querySelectorAll('.erp .el-list').forEach(function (L) {
+      var kids = [].slice.call(L.children), btn = L.parentNode.querySelector('.eh-n'), n = 0, cut = false, lb = L.getBoundingClientRect().bottom;
+      kids.forEach(function (k) { k.style.display = ''; });
+      kids.forEach(function (k) {
+        if (getComputedStyle(k).display === 'none') { n++; return; }
+        if (cut || k.getBoundingClientRect().bottom > lb + 0.5) { cut = true; k.style.display = 'none'; n++; }
+      });
+      if (btn) { btn.hidden = !n; btn.textContent = n ? '+' + n : ''; }
+    });
+  };
+  var fitT; window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(function () { CA.fitLists(document.getElementById('view')); }, 180); });
+  CA.painelExpand = function (k) {
+    var X = CA.painelX || {}, tt = { an: 'Análise de receita', la: 'Últimos lançamentos', me: 'Mensalistas', sv: 'Serviços em andamento', cl: 'Clientes que mais pagaram' };
+    if (k === 'an') { CA.drawer({ title: tt.an, sub: X.anSub || '', wide: true, body: '<div class="ec ec-an ec-x">' + X.an() + '</div>', mount: function (d) { setTimeout(function () { CA.mountCharts(d); }, 40); } }); return; }
+    CA.drawer({ title: tt[k] || '', sub: X[k + 'Sub'] || '', body: '<div class="el-list el-x">' + (X[k] || '') + '</div>' });
+  };
   VIEWS['painel/visao'] = function (M) {
     var hoje = M.hoje, nowYm = hoje.slice(0, 7), nM = CA.S.ui.heroN || 12;
     var dia = +hoje.slice(8, 10), diasMes = new Date(+hoje.slice(0, 4), +hoje.slice(5, 7), 0).getDate();
@@ -258,15 +277,15 @@
     var shiftM = function (iso, k) { var ym = CA.ymAdd(iso.slice(0, 7), k), d = Math.min(+iso.slice(8, 10), +CA.monthEnd(ym).slice(8, 10)); return ym + '-' + (d < 10 ? '0' : '') + d; };
     var somaFin = function (a, b) { var t = { rec: 0, desp: 0 }; M.fin.forEach(function (f) { if (f.data >= a && f.data <= b) { t.rec += f.rec; t.desp += f.desp; } }); return t; };
     var iniW = CA.ymAdd(nowYm, -(nM - 1)) + '-01', A0 = somaFin(iniW, hoje), P0 = somaFin(shiftM(iniW, -nM), shiftM(hoje, -nM));
-    var varTxt = function (a, b, bomSubir) { if (!b) return '<small class="at-v nt">sem período anterior</small>'; var v = (a - b) / b * 100, bom = bomSubir ? v >= 0 : v <= 0; return '<small class="at-v ' + (bom ? 'up' : 'dn') + '" title="Comparado com o mesmo intervalo ' + nM + ' meses antes">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + ' <span>vs. período anterior</span></small>'; };
-    var lucroW = A0.rec - A0.desp, lucroP = P0.rec - P0.desp;
+    var varChip = function (a, b, bomSubir) { if (!b) return ''; var v = (a - b) / b * 100, bom = bomSubir ? v >= 0 : v <= 0; return '<em class="at-c ' + (bom ? 'up' : 'dn') + '" title="Comparado com o mesmo intervalo ' + nM + ' meses antes">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + '</em>'; };
+    var lucroW = A0.rec - A0.desp;
     var best = sr.reduce(function (b, m) { return m.rec > (b ? b.rec : 0) ? m : b; }, null);
-    var tile = function (lb, vl, ft, cls) { return '<div class="at' + (cls ? ' ' + cls : '') + '"><span class="at-l">' + lb + '</span><b class="num pv">' + vl + '</b>' + ft + '</div>'; };
+    var tile = function (lb, vl, chip, cls, tt) { return '<div class="at' + (cls ? ' ' + cls : '') + '"' + (tt ? ' title="' + tt + '"' : '') + '><span class="at-l"><span>' + lb + '</span>' + (chip || '') + '</span><b class="num pv">' + vl + '</b></div>'; };
     var tiles = '<div class="at-row">'
-      + tile('Receita · ' + nM + ' meses', brl(A0.rec), varTxt(A0.rec, P0.rec, true))
-      + tile('Despesas · ' + nM + ' meses', brl(A0.desp), varTxt(A0.desp, P0.desp, false), 'ds')
-      + tile('Lucro líquido', brl(lucroW), A0.rec ? '<small class="at-v nt">margem de ' + pc(lucroW / A0.rec * 100) + '</small>' : '', 'lc')
-      + tile('Melhor mês', best ? brl(best.rec) : '—', best ? '<small class="at-v nt">' + esc(CA.ymLabel(best.ym).toLowerCase()) + '</small>' : '')
+      + tile('Receita', brl(A0.rec), varChip(A0.rec, P0.rec, true))
+      + tile('Despesas', brl(A0.desp), varChip(A0.desp, P0.desp, false), 'ds', P0.desp ? '' : 'Sem despesas no período anterior para comparar')
+      + tile('Lucro líquido', brl(lucroW), A0.rec ? '<em class="at-c nt" title="Margem líquida do período">margem ' + pc(lucroW / A0.rec * 100) + '</em>' : '', 'lc')
+      + tile('Melhor mês', best ? brl(best.rec) : '—', best ? '<em class="at-c nt" title="' + esc(CA.ymLabel(best.ym)) + '">' + CA.MES3[+best.ym.slice(5, 7) - 1] + '/' + best.ym.slice(2, 4) + '</em>' : '')
       + '</div>';
     var tipA = function (i) { var m = sr[i], cur = m.ym === nowYm, pv = i ? sr[i - 1] : null, vr = pv && pv.rec ? (m.rec - pv.rec) / pv.rec * 100 : null; return CA.tipMonth(CA.ymLabel(m.ym) + (cur ? ' · em andamento' : ''), [['Receita', '<b>' + brl(m.rec) + '</b>', 'var(--rc-bar-1)'], ['Despesas', brl(m.desp), 'var(--rc-desp)'], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--rc-lucro)']].concat(cur ? [['Projeção do mês', brl(proj), 'var(--muted)']] : []).concat(m.rec ? [['Margem', pc(m.res / m.rec * 100), 'transparent']] : []), (media ? Math.round(m.rec / media * 100) + '% da média mensal' : '') + (vr != null && !cur ? ' · ' + (vr >= 0 ? '+' : '−') + Math.abs(Math.round(vr)) + '% sobre o mês anterior' : '')); };
     // trimestres: ano atual × ano anterior (trimestre em andamento comparado até o mesmo dia)
@@ -277,25 +296,29 @@
       var fimA = q === qAt ? hoje : CA.monthEnd(anoA + '-' + m3), fimB = q === qAt ? (anoA - 1) + hoje.slice(4) : CA.monthEnd((anoA - 1) + '-' + m3);
       return { q: q, a: somaFin(anoA + '-' + m1 + '-01', fimA).rec, b: somaFin((anoA - 1) + '-' + m1 + '-01', fimB).rec, parc: q === qAt };
     });
-    var qMax = Math.max.apply(null, trims.map(function (t) { return t.fut ? 0 : Math.max(t.a, t.b); }).concat([1]));
-    var qBar = function (v, cls) { return '<span class="aq-b"><i class="' + cls + '" style="width:calc((100% - 84px) * ' + (Math.round(v / qMax * 1000) / 1000) + ')"></i><em class="num pv">' + brl(v) + '</em></span>'; };
-    var aq = '<div class="aq"><div class="aq-h"><b>Por trimestre</b><span class="aq-lg"><i class="a"></i>' + anoA + '<i class="b"></i>' + (anoA - 1) + '</span></div>'
+    var sem = function (v) { return brl(v).replace(/^R\$\s?/, ''); };
+    var aq = '<div class="aq"><div class="aq-h"><b>Por trimestre</b><span class="aq-u">em R$</span></div>'
+      + '<div class="aq-t"><span></span><span class="aq-y a"><i></i>' + anoA + '</span><span class="aq-y b"><i></i>' + (anoA - 1) + '</span><span class="aq-y">var.</span>'
       + trims.map(function (t) {
-        var lb = (t.q + 1) + 'º tri';
-        if (t.fut) return '<div class="aq-r fut"><span class="aq-q">' + lb + '</span><span class="aq-fut">ainda não começou</span></div>';
+        var lb = '<span class="aq-q">' + (t.q + 1) + 'º tri' + (t.parc ? '<small>até ' + CA.dbr(hoje).slice(0, 5) + '</small>' : '') + '</span>';
+        if (t.fut) return lb + '<span class="aq-fut">ainda não começou</span>';
         var v = t.b ? (t.a - t.b) / t.b * 100 : null;
-        return '<div class="aq-r"' + (t.parc ? ' title="Trimestre em andamento: os dois anos comparados até ' + CA.dbr(hoje).slice(0, 5) + '"' : '') + '><span class="aq-q">' + lb + (t.parc ? '<small>até ' + CA.dbr(hoje).slice(0, 5) + '</small>' : '') + (v != null ? '<small class="' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + '</small>' : '') + '</span><span class="aq-bs">' + qBar(t.a, 'a') + qBar(t.b, 'b') + '</span></div>';
-      }).join('') + '</div>';
-    out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', seg) + tiles
+        return lb + '<b class="num pv">' + sem(t.a) + '</b><span class="num pv aq-p">' + sem(t.b) + '</span>' + (v == null ? '<span class="aq-v nt">—</span>' : '<span class="aq-v ' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '▲' : '▼') + ' ' + pc(v) + '</span>');
+      }).join('') + '</div></div>';
+    var anIn = function (cid) { return tiles
       + '<div class="an-body"><div class="an-main"><div class="an-plot">'
-      + CA.chart('erpAn', { kind: 'rcbar', fill: true, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita por mês dividida em lucro líquido e despesas', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } })
-      + '</div><div class="an-lgd"><span><i class="lc"></i>Lucro líquido</span><span><i class="ds"></i>Despesas</span><span><i class="md"></i>Média mensal ' + brl(media) + '</span><span class="nt">No topo de cada coluna: receita do mês, em R$</span></div></div>' + aq + '</div></section>';
+      + CA.chart(cid, { kind: 'rcbar', fill: true, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita por mês dividida em lucro líquido e despesas', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } })
+      + '</div><div class="an-lgd"><span><i class="lc"></i>Lucro líquido</span><span><i class="ds"></i>Despesas</span><span><i class="md"></i>Média mensal ' + brl(media) + '</span><span class="nt">Passe o mouse em uma coluna para ver os valores do mês</span></div></div>' + aq + '</div>'; };
+    var PX = CA.painelX = { an: function () { return anIn('erpAnX'); }, anSub: 'Últimos ' + nM + ' meses' };
+    out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', seg, 'an') + anIn('erpAn') + '</section>';
     // Últimos lançamentos
-    var lan = M.fin.slice(0, 12).map(function (f) {
+    var lanRow = function (f) {
       var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
       return '<div class="el"><span class="av" style="--c:' + (out_ ? 'var(--c-red)' : avColor(nome)) + '">' + esc(ini(nome)) + '</span><span class="el-t"><b>' + esc(nome) + '</b><small>' + esc(sub) + ' · ' + CA.dshort(f.data).replace(' ', '/') + '</small></span><span class="ok' + (out_ ? ' o' : '') + '">' + (out_ ? '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' : '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>') + '</span><span class="el-v num pv' + (out_ ? ' out' : '') + '">' + (out_ ? '− ' + brl(f.desp) : brl(f.rec)) + '</span></div>';
-    }).join('');
-    out += '<section class="ec ec-la">' + eh('Últimos lançamentos', 'financeiro/extrato') + '<div class="el-list fitl">' + (lan || '<p class="e-empty">Nenhum lançamento ainda.</p>') + '</div></section>';
+    };
+    var lan = M.fin.slice(0, 12).map(lanRow).join('');
+    PX.la = M.fin.slice(0, 40).map(lanRow).join('') || '<p class="e-empty">Nenhum lançamento ainda.</p>'; PX.laSub = 'Os 40 mais recentes · extrato completo em Financeiro';
+    out += '<section class="ec ec-la">' + eh('Últimos lançamentos', 'financeiro/extrato', '', 'la') + '<div class="el-list fitl">' + (lan || '<p class="e-empty">Nenhum lançamento ainda.</p>') + '</div></section>';
     // Mensalistas
     var ord = { atraso: 0, breve: 1, semdata: 2, emdia: 3 };
     var mens = M.rcl.filter(function (x) { return x.status === 'Ativo'; }).sort(function (a, b) { return (ord[a.faixa] - ord[b.faixa]) || String(a.prox).localeCompare(String(b.prox)); }).map(function (x) {
@@ -303,7 +326,8 @@
       var sub = (x.faixa === 'atraso' ? 'venceu ' + CA.dshort(x.prox).replace(' ', '/') : x.prox ? 'vence ' + CA.dshort(x.prox).replace(' ', '/') : 'sem vencimento') + (x.pagoAberto > 0 ? ' · ' + brl(x.pagoAberto) + ' adiantado' : '');
       return '<button type="button" class="el" data-act="cli" data-cid="' + esc(x.cid) + '"><span class="st" style="--c:' + c + '"><svg viewBox="0 0 24 24">' + (x.faixa === 'atraso' ? '<path d="M12 6v7M12 17.5v.5"/>' : x.faixa === 'breve' ? '<path d="M12 7v5l3 2"/>' : '<path d="m6 12 4 4 8-8"/>') + '</svg></span><span class="el-t"><b>' + esc(x.nome) + '</b><small>' + sub + '</small></span><span class="el-v num pv">' + brl(x.cobrar) + '</span></button>';
     }).join('');
-    out += '<section class="ec ec-me">' + eh('Mensalistas', 'mensalidades/situacao', '<span class="eh-c">' + M.ativos.length + '</span>') + '<div class="el-list fitl">' + (mens || '<p class="e-empty">Nenhum mensalista ativo.</p>') + '</div></section>';
+    PX.me = mens || '<p class="e-empty">Nenhum mensalista ativo.</p>'; PX.meSub = M.ativos.length + ' mensalistas ativos';
+    out += '<section class="ec ec-me">' + eh('Mensalistas', 'mensalidades/situacao', '<span class="eh-c">' + M.ativos.length + '</span>', 'me') + '<div class="el-list fitl">' + (mens || '<p class="e-empty">Nenhum mensalista ativo.</p>') + '</div></section>';
     // Serviços em andamento
     var svA = M.services.filter(function (x) { return x.ent !== 'Concluído' && x.ent !== 'Cancelado'; }).sort(function (a, b) { return String(a.prazo || '9').localeCompare(String(b.prazo || '9')); });
     var sv = svA.map(function (x) {
@@ -312,12 +336,15 @@
       var chip = d == null ? '<span class="el-ch">sem prazo</span>' : '<span class="el-ch' + (d < 0 ? ' bad' : d <= 2 ? ' warn' : '') + '">' + (d < 0 ? (-d) + (d === -1 ? ' dia' : ' dias') + ' de atraso' : d === 0 ? 'hoje' : d === 1 ? 'amanhã' : CA.dshort(x.prazo).replace(' ', '/')) + '</span>';
       return '<button type="button" class="el" data-act="sv" data-uid="' + esc(x.uid) + '"><span class="dot" style="--c:' + cor + '"></span><span class="el-t"><b>' + esc(x.servico) + '</b><small>' + esc(x.nome) + ' · <span class="pv">' + brl(x.total) + '</span></small></span>' + chip + '</button>';
     }).join('');
-    out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + svA.length + '</span>') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
+    PX.sv = sv || '<p class="e-empty">Nenhum serviço em andamento.</p>'; PX.svSub = svA.length + ' em andamento, por prazo';
+    out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + svA.length + '</span>', 'sv') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
     // Clientes que mais pagaram
     var since = CA.ymAdd(nowYm, -11), byC = {}, rec12f = 0;
     M.fin.forEach(function (f) { if (f.tipo === 'desp' || f.ym < since || !f.rec) return; var k = (f.cliente || f.desc || '—').trim(); byC[k] = (byC[k] || 0) + f.rec; rec12f += f.rec; });
-    var top = Object.keys(byC).map(function (k) { return [k, byC[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8);
-    out += '<section class="ec ec-cl">' + eh('Clientes que mais pagaram', 'clientes/base') + '<div class="el-list fitl">' + (top.length ? top.map(function (t) { return '<div class="el"><span class="av" style="--c:' + avColor(t[0]) + '">' + esc(ini(t[0])) + '</span><span class="el-t"><b>' + esc(t[0]) + '</b><small>' + (rec12f ? Math.round(t[1] / rec12f * 100) : 0) + '% da receita em 12 meses</small></span><span class="el-v num pv">' + brl(t[1]) + '</span></div>'; }).join('') : '<p class="e-empty">Sem recebimentos no período.</p>') + '</div></section>';
+    var topAll = Object.keys(byC).map(function (k) { return [k, byC[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var cliRow = function (t) { return '<div class="el"><span class="av" style="--c:' + avColor(t[0]) + '">' + esc(ini(t[0])) + '</span><span class="el-t"><b>' + esc(t[0]) + '</b><small>' + (rec12f ? Math.round(t[1] / rec12f * 100) : 0) + '% da receita em 12 meses</small></span><span class="el-v num pv">' + brl(t[1]) + '</span></div>'; };
+    PX.cl = topAll.length ? topAll.slice(0, 20).map(cliRow).join('') : '<p class="e-empty">Sem recebimentos no período.</p>'; PX.clSub = 'Os 20 que mais pagaram nos últimos 12 meses';
+    out += '<section class="ec ec-cl">' + eh('Clientes que mais pagaram', 'clientes/base', '', 'cl') + '<div class="el-list fitl">' + (topAll.length ? topAll.slice(0, 8).map(cliRow).join('') : '<p class="e-empty">Sem recebimentos no período.</p>') + '</div></section>';
     return out + '</div>';
   };
   function timeline(M) {

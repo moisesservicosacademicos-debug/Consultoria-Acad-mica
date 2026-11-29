@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '3.7.1',
+    version: '3.7.2',
     poll: 30000
   };
 
@@ -285,6 +285,7 @@ window.CA = window.CA || {};
     d.innerHTML = '<div class="drawer-h">' + (prev ? '<button type="button" class="drawer-back" data-back>' + CA.icon('chev') + '<span>Voltar para <b>' + esc(prev.title) + '</b></span></button>' : '') + '<h2 id="drawerTitle">' + esc(o.title) + '</h2>' + (o.sub ? '<p>' + esc(o.sub) + '</p>' : '')
       + '<button class="icon-btn" type="button" data-close aria-label="Fechar">' + CA.icon('x') + '</button>'
       + (o.actions ? '<div class="drawer-actions">' + o.actions + '</div>' : '') + '</div><div class="drawer-b">' + (o.body || '') + '</div>';
+    d.classList.toggle('wide', !!o.wide);
     d.hidden = false;
     d.querySelector('[data-close]').addEventListener('click', closeLayers);
     var bk = d.querySelector('[data-back]');

@@ -357,12 +357,12 @@
      valor da receita escrito acima de cada coluna, média tracejada e projeção do mês em andamento.
      cfg = { kind:'rcbar', months:[{ym,rec,desp,res}], avg, proj, partialLast, tick(i), tip(i) } */
   function drawRcBar(box, cfg) {
-    var W = Math.max(240, box.clientWidth), H = Math.max(150, box.clientHeight || 240), mobile = W < 420;
+    var W = Math.max(240, box.clientWidth), H = Math.max(96, box.clientHeight || 240), mobile = W < 420;
     var ms = cfg.months, n = ms.length, last = n - 1, part = cfg.partialLast;
     var topV = function (i) { return Math.max(ms[i].rec, part && i === last ? cfg.proj || 0 : 0); };
     var mx = 1; ms.forEach(function (m, i) { mx = Math.max(mx, topV(i), cfg.avg || 0); });
-    var L = 6, R = mobile ? 6 : 40, T = 22, B = 22;
-    var nk = niceTight(mx * 1.04, 0);
+    var L = 6, R = mobile ? 6 : 40, T = cfg.values ? 22 : 10, B = 22;
+    var nk = niceTight(mx * (cfg.values ? 1.04 : 1.02), 0);
     var y = function (v) { return T + (H - T - B) * (1 - v / (nk.hi || 1)); };
     var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(8, Math.min(st * .64, 46));
     // rótulos: completos (R$ 0,00) se couberem, senão sem o "R$"; se nem assim couberem, só maior, menor e mês atual
@@ -384,7 +384,7 @@
         var h = Math.max(3, y(0) - y(r)), hd = dsp > 0 ? Math.max(2, h * dsp / r) : 0, hl = h - hd;
         if (hl > 0) s += (hd > 0 ? '<rect class="bl" x="' + x + '" y="' + (y(0) - hl) + '" width="' + bw + '" height="' + hl + '" style="fill:url(#' + id + 'l)"/>' : '<path class="bl" d="' + topRound(x, y(0) - hl, bw, hl, Math.min(rr, hl)) + '" style="fill:url(#' + id + 'l)"/>');
         if (hd > 0) s += '<path class="bd" d="' + topRound(x, y(0) - h, bw, hd, Math.min(rr, hd)) + '"/>';
-        if (show[i]) {
+        if (cfg.values && show[i]) {
           var ty = (p && cfg.proj > r ? y(cfg.proj) : y(0) - h) - 6, tx = Math.min(Math.max(cx(i), L + 24), W - R - 24);
           s += '<text class="tv' + (i === iMax ? ' mx' : '') + (p ? ' cur' : '') + '" x="' + tx + '" y="' + ty + '" text-anchor="middle">' + esc(fmt(m.rec)) + '</text>';
         }
