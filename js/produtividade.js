@@ -276,8 +276,12 @@
     var D = o.D, mudou = o.histPrazo && o.histPrazo.length;
     return '<button type="button" class="pr-ob" data-prd="ob" data-k="' + esc(o.k) + '">'
       + '<span class="pr-ob-d"><b>' + (D ? D.slice(8, 10) : '–') + '</b><small>' + (D ? CA.MES3[+D.slice(5, 7) - 1] + '/' + D.slice(2, 4) : 'sem prazo') + '</small></span>'
-      + '<span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente || '—') + ' · ' + esc(o.origemNome) + (o.codigo ? ' ' + esc(o.codigo) : '') + (o.conc ? ' · concluída ' + ds(o.conc) : '') + (mudou ? ' · prazo alterado' : '') + (o.dup ? ' · registro repetido' : '') + (extra ? ' · ' + extra : '') + '</small></span>'
-      + (o.dup ? '<span class="chip mute">Duplicada</span>' : o.excl ? '<span class="chip mute">' + esc(o.excl) + '</span>' : chipPont(o, M)) + '</button>';
+      + '<span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente || '—') + ' · ' + esc(o.origemNome) + (o.codigo ? ' ' + esc(o.codigo) : '') + (o.conc ? ' · concluída ' + ds(o.conc) : '') + (mudou ? ' · prazo alterado' : '') + (o.registros && o.registros.length ? ' · também em ' + esc(nomesReg(o)) : '') + (extra ? ' · ' + extra : '') + '</small></span>'
+      + (o.excl ? '<span class="chip mute">' + esc(o.excl) + '</span>' : chipPont(o, M)) + '</button>';
+  }
+  function nomesReg(o) {
+    var n = {}; o.registros.forEach(function (r) { n[r.origemNome.toLowerCase()] = 1; });
+    var L = Object.keys(n); return L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1] : L[0];
   }
   function abrirLista(titulo, sub, L, M, nota) {
     L = L.slice().sort(function (a, b) { return String(a.D || '9').localeCompare(String(b.D || '9')); });
@@ -323,14 +327,15 @@
   function abrirOb(k) {
     var M = ST.M; if (!M) return;
     var o = M.lista.filter(function (x) { return x.k === k; })[0]; if (!o) return;
+    while (o.dup && o.dupDe) o = o.dupDe; // registro do mesmo compromisso em outro módulo: abre o principal
     var hist = (o.histPrazo || []).map(function (c) { return '<li><b>' + dd(c.em) + '</b> · de ' + dd(c.de) + ' para ' + dd(c.para) + (c.aplicada ? '' : ' <span class="chip warn">não altera o atraso (' + esc(c.motivo) + ')</span>') + (c.fonte ? ' <small>' + esc(c.fonte) + '</small>' : '') + '</li>'; }).join('');
     var evs = o.eventos.map(function (e) { var dep = e.depois || {}, ant = e.antes || {}; return '<li><b>' + dd(String(e.dia || e.em).slice(0, 10)) + '</b> · ' + esc(EV_NOME[e.tipo] || e.tipo) + (e.tipo === 'prazo_alterado' ? ': ' + dd(ant.prazo) + ' → ' + dd(dep.prazo) : dep.concluida_em && e.tipo !== 'removida' ? ' (conclusão ' + dd(dep.concluida_em) + ')' : '') + '</li>'; }).join('');
     var pt = IPO.pontualidade(o, M.hoje), atraso = o.conc && o.D && o.conc > o.D ? DT.diff(o.D, o.conc) : !o.conc && o.D && o.D < M.hoje ? DT.diff(o.D, M.hoje) : 0;
     var f = function (l, v) { return '<div><dt>' + l + '</dt><dd>' + v + '</dd></div>'; };
-    var body = '<dl class="pr-dl">' + f('Situação', o.dup ? 'Registro repetido de outra obrigação (não conta em dobro)' : o.excl ? esc(o.excl) + ' (fora do cálculo)' : PT_NOME[pt]) + f('Aluno', esc(o.cliente || '—') + (o.cid ? ' · ' + esc(o.cid) : '')) + f('Origem', esc(o.origemNome) + (o.codigo ? ' · ' + esc(o.codigo) : '') + (o.vinculo ? ' · ' + esc(o.vinculo) : ''))
+    var body = '<dl class="pr-dl">' + f('Situação', o.excl ? esc(o.excl) + ' (fora do cálculo)' : PT_NOME[pt]) + f('Aluno', esc(o.cliente || '—') + (o.cid ? ' · ' + esc(o.cid) : '')) + f('Origem', esc(o.origemNome) + (o.codigo ? ' · ' + esc(o.codigo) : '') + (o.vinculo ? ' · ' + esc(o.vinculo) : ''))
       + f('Instituição', esc(o.inst || '—')) + f('Registrada em', dd(o.criada)) + f('Prazo original', dd(o.prazoOrig)) + f('Prazo efetivo', dd(o.D)) + f('Prazo atual no cadastro', dd(o.prazoAtual)) + f('Conclusão', dd(o.conc))
       + (atraso ? f(o.conc ? 'Atraso na entrega' : 'Dias em atraso', atraso + (atraso === 1 ? ' dia' : ' dias')) : '') + f('Registro', o.registro === 'reconstituido' ? 'Reconstituído na implantação (dados anteriores ao módulo)' : 'Monitorado desde o início') + '</dl>'
-      + (o.dup && o.dupDe ? '<p class="pr-note">Contada uma única vez como <button type="button" class="lnk" data-prd="ob" data-k="' + esc(o.dup) + '">' + esc(o.dupDe.titulo) + ' (' + esc(o.dupDe.origemNome) + ')</button>: mesmo aluno e mesmo prazo registrados em outro módulo.</p>' : '')
+      + (o.registros.length ? '<h3 class="pr-h3">Também registrada em outros módulos (conta uma vez)</h3><ul class="pr-hist">' + o.registros.map(function (r) { var div = r.conc !== o.conc; return '<li><b>' + esc(r.origemNome) + (r.codigo ? ' ' + esc(r.codigo) : '') + '</b> · ' + esc(r.titulo) + (r.conc ? ' · concluída ' + dd(r.conc) : ' · em aberto') + (div ? ' <span class="chip warn">situação diferente do registro principal</span>' : '') + '</li>'; }).join('') + '</ul>' : '')
       + '<h3 class="pr-h3">Alterações de prazo</h3>' + (hist ? '<ul class="pr-hist">' + hist + '</ul>' : '<p class="pr-note">Nenhuma alteração registrada.</p>')
       + '<h3 class="pr-h3">Histórico</h3>' + (evs ? '<ul class="pr-hist">' + evs + '</ul>' : '<p class="pr-note">Sem eventos.</p>');
     CA.drawer({ key: 'prd-' + k, title: o.titulo, sub: (o.cat === 'pt' ? 'Conferência de portal' : 'Obrigação de serviço') + ' · ' + (o.cliente || ''), body: body });
@@ -340,7 +345,7 @@
   CA.VIEWS['produtividade/obrigacoes'] = function () {
     carregar();
     var M = ST.M; if (!M) return aguarde();
-    var u = U(), base = IPO.filtrar(M, u.f), q = CA.normS(u.q || '');
+    var u = U(), base = IPO.filtrar(M, u.f).filter(function (o) { return !o.dup; }), q = CA.normS(u.q || '');
     var grupos = [['todas', 'Todas'], ['abertas', 'Em aberto'], ['vencidas', 'Vencidas'], ['atraso', 'Com atraso'], ['prazo', 'No prazo'], ['fora', 'Fora do cálculo']];
     var filtro = function (o) {
       var p = IPO.pontualidade(o, M.hoje);
@@ -354,7 +359,7 @@
     };
     var L = base.filter(filtro).sort(function (a, b) { return String(b.D || '0').localeCompare(String(a.D || '0')); });
     var cont = function (g) { var s = u.obF; u.obF = g; var n = base.filter(filtro).length; u.obF = s; return n; };
-    var out = '<div class="pr-head"><div><h1>Registro de obrigações</h1><p>' + M.lista.length + ' obrigações registradas · clique para ver o histórico</p></div></div>';
+    var out = '<div class="pr-head"><div><h1>Registro de obrigações</h1><p>' + M.lista.filter(function (o) { return !o.dup; }).length + ' compromissos · clique para ver o histórico</p></div></div>';
     var nF = Object.keys(u.f).filter(function (k) { return u.f[k]; }).length;
     out += '<div class="pr-obbar"><div class="seg es">' + grupos.map(function (g) { return '<button type="button" data-prd="obF" data-v="' + g[0] + '" aria-pressed="' + (u.obF === g[0]) + '">' + g[1] + ' <small>' + cont(g[0]) + '</small></button>'; }).join('') + '</div>'
       + '<input type="search" class="pr-q" id="prdQ" placeholder="Buscar obrigação, aluno ou código" value="' + esc(u.q || '') + '"><button type="button" class="pr-fbtn' + (nF ? ' on' : '') + '" data-prd="filtros" aria-expanded="' + !!u.filtros + '">' + ic('search') + '<span>Filtros' + (nF ? ' · ' + nF : '') + '</span></button></div>' + caixaFiltros(M);

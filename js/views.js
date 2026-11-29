@@ -252,7 +252,7 @@
     var seg = '<div class="seg es" role="group" aria-label="Período">' + [[6, '6m'], [12, '12m']].map(function (o) { return '<button type="button" data-act="heroN" data-k="' + o[0] + '" aria-pressed="' + (nM === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     var tipA = function (i) { var m = sr[i], cur = m.ym === nowYm, pv = i ? sr[i - 1] : null, vr = pv && pv.rec ? (m.rec - pv.rec) / pv.rec * 100 : null; return CA.tipMonth(CA.ymLabel(m.ym) + (cur ? ' · em andamento' : ''), [['Receita', '<b>' + brl(m.rec) + '</b>', 'var(--c-blue)'], ['Despesas', brl(m.desp), 'var(--out)'], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--c-green)']].concat(cur ? [['Projeção do mês', brl(proj), 'var(--muted)']] : []).concat(m.rec ? [['Margem', (Math.round(m.res / m.rec * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']] : []), (media ? Math.round(m.rec / media * 100) + '% da média mensal' : '') + (vr != null && !cur ? ' · ' + (vr >= 0 ? '+' : '−') + Math.abs(Math.round(vr)) + '% sobre o mês anterior' : '')); };
     out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', seg)
-      + '<div class="an-plot">' + '<div class="an-top"><div class="an-sum"><div><span>Receita · ' + nM + ' meses</span><b class="num pv">' + brl(rec12) + '</b></div><div><span>Lucro líquido</span><b class="num pv ok">' + brl(rec12 - desp12) + '</b></div><div><span>Média mensal</span><b class="num pv">' + brl(media) + '</b></div></div><div class="an-leg"><span><i class="bx"></i>Receita</span><span><i class="ln"></i>Lucro líquido</span><span><i class="dsh"></i>Média</span>' + (proj > (M.now.rec || 0) ? '<span><i class="pj"></i>Projeção do mês</span>' : '') + '</div></div>'
+      + '<div class="an-plot">' + '<div class="an-top"><div class="an-sum"><div><span>Receita · ' + nM + ' meses</span><b class="num pv">' + brl(rec12) + '</b></div><div><span>Lucro líquido</span><b class="num pv ok">' + brl(rec12 - desp12) + '</b></div><div><span>Média mensal</span><b class="num pv">' + brl(media) + '</b></div></div><div class="an-leg"><span><i class="bx"></i>Receita</span><span><i class="ln"></i>Lucro líquido</span><span><i class="dsh"></i>Média</span></div></div>'
       + CA.chart('erpAn', { kind: 'receita', fill: true, padTop: 70, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita e lucro líquido por mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } }) + '</div></section>';
     // Últimos lançamentos
     var lan = M.fin.slice(0, 12).map(function (f) {
@@ -367,94 +367,96 @@
   };
 
   /* ---------- Clientes: evolução da base ---------- */
-  /* Entrada de cada cliente = data em que passou a ser cliente: a contratação/pagamento mais antigo quando ele é anterior
-     ao cadastro (cadastro feito depois) ou quando o cliente veio do CRM (contato que fechou depois); senão, o cadastro.
-     Contatos comerciais sem fechamento ficam fora da base. Arquivados continuam contando como clientes que entraram. */
-  var CLI_CATS = [['Cliente recorrente', 'Mensalistas', 'var(--c-green)'], ['Cliente não recorrente', 'Eventuais', 'var(--c-blue)'], ['Recorrente arquivado', 'Mensalistas arquivados', '#94A3B8']];
+  /* Base de clientes = quem já contratou a consultoria, menos os mensalistas que saíram (arquivados).
+     Entrada: a data em que passou a ser cliente (cadastro, ou a primeira contratação/pagamento quando é anterior
+     ao cadastro ou quando o cliente veio do CRM). Saída: data de arquivamento do mensalista (ou da pausa definitiva,
+     ou do último pagamento). Contatos comerciais sem fechamento ficam fora. */
   var CONTATO = 'Contato comercial';
   function baseClientes(M) {
-    var cat = function (t) { return t === CONTATO ? CONTATO : CLI_CATS.some(function (c) { return c[0] === t; }) ? t : 'Cliente não recorrente'; };
     var crmIds = {}; M.crm.forEach(function (c) { var id = c.r && (c.r['ID Cliente'] || c.r._clientId); if (id) crmIds[id] = 1; });
     var first = {}, put = function (cid, d) { d = CA.normDate(d); if (cid && CA.isISO(d) && (!first[cid] || d < first[cid])) first[cid] = d; };
     M.services.forEach(function (sv) { put(sv.cid, sv.dc); });
     M.fin.forEach(function (f) { if (f.rec > 0) put(f.r && f.r._clientId, f.data); });
     M.rpay.forEach(function (p) { put(p.cid, p.data); });
-    var seen = {}, tels = {}, dups = [], cli = [], ct = [], sem = [];
+    var ultPag = {}; M.rpay.forEach(function (p) { var d = CA.normDate(p.data); if (p.cid && CA.isISO(d) && (!ultPag[p.cid] || d > ultPag[p.cid])) ultPag[p.cid] = d; });
+    var seen = {}, tels = {}, dups = [], cli = [], ct = [], sem = [], semSaida = [];
     M.clients.forEach(function (c) {
       var uk = c.id || c.uid; if (seen[uk]) return; seen[uk] = 1;
       var tel = CA.telDig(c.tel); if (tel.length >= 8) { if (tels[tel]) dups.push(c.nome + ' / ' + tels[tel]); else tels[tel] = c.nome; }
-      var t = cat(c.tipo), cad = CA.normDate(c.desde), fd = first[c.id], d = cad, origem = 'cadastro';
-      if (t === CONTATO) { (CA.isISO(cad) ? ct : sem).push({ c: c, d: cad, t: t }); return; }
+      var cad = CA.normDate(c.desde), fd = first[c.id], d = cad, origem = 'cadastro';
+      if (c.tipo === CONTATO) { ct.push(c); return; }
       if (fd && (!CA.isISO(cad) || fd < cad || crmIds[c.id])) { d = fd; origem = crmIds[c.id] ? 'fechamento' : 'primeira contratação'; }
-      (CA.isISO(d) ? cli : sem).push({ c: c, d: d, t: t, origem: origem });
+      if (!CA.isISO(d)) { sem.push(c); return; }
+      var mens = c.tipo === 'Cliente recorrente' || c.tipo === 'Recorrente arquivado', saida = null;
+      if (c.tipo === 'Recorrente arquivado') {
+        var rc = M.rcByCid[c.id], r = rc ? rc.r : {};
+        saida = [r['Data Arquivamento'], r['Data Pausa'], ultPag[c.id], r._editedAt, c.r._editedAt].map(CA.normDate).filter(CA.isISO)[0] || null;
+        if (saida && saida < d) saida = d;
+        if (!saida) semSaida.push(c);
+      }
+      cli.push({ c: c, d: d, mens: mens, saida: saida, origem: origem });
     });
     cli.sort(function (a, b) { return a.d.localeCompare(b.d); });
-    return { cli: cli, ct: ct, sem: sem, dups: dups };
+    return { cli: cli, ct: ct, sem: sem, dups: dups, semSaida: semSaida };
   }
   VIEWS['clientes/evolucao'] = function (M) {
-    var hoje = M.hoje, anoAt = +hoje.slice(0, 4), md = hoje.slice(5), B = baseClientes(M), cli = B.cli;
-    if (!cli.length) return head('Evolução da base', 'Clientes por data de entrada') + empty('Nenhum cliente com data de entrada', 'Preencha a data de cadastro dos clientes para ver a evolução.');
-    var u = CA.S.ui, gran = u.cliG || 'trimestre', dm = CA.dbr(hoje).slice(0, 5), MES = CA.MES3;
-    var pct1 = function (a, b) { return b ? Math.round((a - b) / b * 1000) / 10 : null; };
-    var fmtP = function (x) { return x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + String(Math.abs(x)).replace('.', ',') + '%'; };
-    var cnt = function (a, b) { return cli.filter(function (x) { return x.d >= a && x.d <= b; }).length; };
+    var hoje = M.hoje, anoAt = +hoje.slice(0, 4), md = hoje.slice(5), B = baseClientes(M), cli = B.cli, MES = CA.MES3;
+    if (!cli.length) return head('Evolução da base', 'Entradas, saídas e tamanho da base de clientes') + empty('Nenhum cliente com data de entrada', 'Preencha a data de cadastro dos clientes para ver a evolução.');
+    var u = CA.S.ui, gran = u.cliG || 'trimestre', dm = CA.dbr(hoje).slice(0, 5);
+    var fmtP = function (x) { return x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + String(Math.round(Math.abs(x) * 10) / 10).replace('.', ',') + '%'; };
+    var baseEm = function (d) { return cli.filter(function (x) { return x.d <= d && !(x.saida && x.saida <= d); }).length; };
+    var mov = function (a, b) {
+      var ent = cli.filter(function (x) { return x.d >= a && x.d <= b; }), sai = cli.filter(function (x) { return x.saida && x.saida >= a && x.saida <= b; });
+      var ini = baseEm(CA.dateAddISO(a, -1)), fim = baseEm(b);
+      var novosAtivos = ent.filter(function (x) { return !(x.saida && x.saida <= b); });
+      return { ini: ini, fim: fim, ent: ent.length, entM: ent.filter(function (x) { return x.mens; }).length, entE: ent.filter(function (x) { return !x.mens; }).length, sai: sai.length,
+        novM: novosAtivos.filter(function (x) { return x.mens; }).length, novE: novosAtivos.filter(function (x) { return !x.mens; }).length, ret: fim - novosAtivos.length, its: ent, saiIts: sai };
+    };
     var inicio = cli[0].d;
 
     /* períodos do gráfico */
-    var key = function (d) { var y = d.slice(0, 4), m = +d.slice(5, 7); return gran === 'mes' ? d.slice(0, 7) : gran === 'trimestre' ? y + '-T' + Math.ceil(m / 3) : y; };
-    var tickOf = function (k) { if (gran === 'mes') return MES[+k.slice(5, 7) - 1] + '/' + k.slice(2, 4); if (gran === 'trimestre') return k.slice(6) + 'º tri/' + k.slice(2, 4); return k; };
-    var nomeOf = function (k) { if (gran === 'mes') return CA.ymLabel(k); if (gran === 'trimestre') return k.slice(6) + 'º trimestre de ' + k.slice(0, 4); return 'Ano de ' + k; };
-    var ks = [], d0 = inicio.slice(0, 7) + '-01';
-    for (var g = 0, cur = d0; cur <= hoje && g < 400; g++) { var kk = key(cur); if (ks[ks.length - 1] !== kk) ks.push(kk); cur = CA.ymAdd(cur.slice(0, 7), 1) + '-01'; }
-    var acc = 0, periods = ks.map(function (k) {
-      var v = {}, its = cli.filter(function (x) { return key(x.d) === k; });
-      its.forEach(function (x) { v[x.t] = (v[x.t] || 0) + 1; }); acc += its.length;
-      return { k: k, v: v, n: its.length, acc: acc, tick: tickOf(k), parcial: k === key(hoje), its: its };
-    });
+    var perOf = function (d) { var y = +d.slice(0, 4), m = +d.slice(5, 7); if (gran === 'mes') return [d.slice(0, 8) + '01', CA.monthEnd(d.slice(0, 7))]; if (gran === 'trimestre') { var q = Math.floor((m - 1) / 3) * 3 + 1; return [y + '-' + (q < 10 ? '0' : '') + q + '-01', CA.monthEnd(y + '-' + (q + 2 < 10 ? '0' : '') + (q + 2))]; } return [y + '-01-01', y + '-12-31']; };
+    var tickOf = function (a) { if (gran === 'mes') return MES[+a.slice(5, 7) - 1] + '/' + a.slice(2, 4); if (gran === 'trimestre') return Math.ceil(+a.slice(5, 7) / 3) + 'º tri/' + a.slice(2, 4); return a.slice(0, 4); };
+    var nomeOf = function (a) { if (gran === 'mes') return CA.ymLabel(a.slice(0, 7)); if (gran === 'trimestre') return Math.ceil(+a.slice(5, 7) / 3) + 'º trimestre de ' + a.slice(0, 4); return 'Ano de ' + a.slice(0, 4); };
+    var periods = [], cur = perOf(inicio)[0], g = 0;
+    while (cur <= hoje && g++ < 400) { var P = perOf(cur), b = P[1] < hoje ? P[1] : hoje, mv = mov(P[0], b); mv.a = P[0]; mv.b = b; mv.tick = tickOf(P[0]); mv.parcial = P[1] > hoje; periods.push(mv); cur = CA.dateAddISO(P[1], 1); }
 
     /* indicadores */
-    var nCli = cli.length + B.sem.filter(function (x) { return x.t !== CONTATO; }).length;
-    var porTipo = function (t) { return cli.filter(function (x) { return x.t === t; }).length; };
-    var ytdA = cnt(anoAt + '-01-01', hoje), ytdB = cnt((anoAt - 1) + '-01-01', (anoAt - 1) + '-' + md);
-    var dAdd = function (iso, n) { var t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-    var a90 = dAdd(hoje, -89);
-    var r90 = cnt(a90, hoje), p90 = cnt(dAdd(hoje, -179), dAdd(hoje, -90));
-    var ultima = cli[cli.length - 1].d, diasSem = CA.days(ultima, hoje);
+    var aIni = anoAt + '-01-01', Y = mov(aIni, hoje), Yb = mov((anoAt - 1) + '-01-01', (anoAt - 1) + '-' + md);
+    var cresc = Y.ini ? (Y.fim - Y.ini) / Y.ini * 100 : null;
+    var ativosM = cli.filter(function (x) { return x.mens && !x.saida; }).length, ativosE = cli.filter(function (x) { return !x.mens; }).length;
     var kp = function (lb, vl, ft, cls) { return '<div class="ek ek-static' + (cls ? ' ' + cls : '') + '"><span class="ek-t"><span class="ek-l">' + lb + '</span><b class="num">' + vl + '</b><small>' + ft + '</small></span></div>'; };
-    var dv = function (a, b) { var x = pct1(a, b); return b ? '<em class="' + (a >= b ? 'up' : 'dn') + '">' + fmtP(x) + '</em> ' : ''; };
-    var out = head('Evolução da base', 'Clientes que já contrataram, pela data de entrada · desde ' + CA.ymLabel(inicio.slice(0, 7)).toLowerCase()) + '<div class="grid">';
+    var out = head('Evolução da base', 'Quantos clientes entraram, quantos saíram e o tamanho da base em cada período') + '<div class="grid">';
     out += '<div class="ek-row cli-k c12">'
-      + kp('Clientes na base', String(nCli), porTipo('Cliente recorrente') + ' mensalistas · ' + porTipo('Cliente não recorrente') + ' eventuais · ' + porTipo('Recorrente arquivado') + ' arquivados')
-      + kp('Novos em ' + anoAt, String(ytdA), dv(ytdA, ytdB) + ytdB + ' no mesmo período de ' + (anoAt - 1), ytdA >= ytdB ? 'up' : 'down')
-      + kp('Últimos 90 dias', String(r90), dv(r90, p90) + p90 + ' nos 90 dias anteriores', r90 >= p90 ? 'up' : 'down')
-      + kp('Contatos sem fechamento', String(B.ct.length), 'fora da base até contratar', B.ct.length ? 'warn' : '')
+      + kp('Base hoje', String(baseEm(hoje)), ativosM + ' mensalistas ativos · ' + ativosE + ' eventuais')
+      + kp('Entraram em ' + anoAt, String(Y.ent), Y.entM + ' mensalistas · ' + Y.entE + ' eventuais' + (Yb.ent || Y.ent ? ' · ' + Yb.ent + ' no mesmo período de ' + (anoAt - 1) : ''), 'up')
+      + kp('Saíram em ' + anoAt, String(Y.sai), Y.sai ? 'mensalistas arquivados' : 'nenhuma saída no ano', Y.sai ? 'warn' : '')
+      + kp('Crescimento da base em ' + anoAt, cresc == null ? '—' : fmtP(cresc), 'de ' + Y.ini + ' em 1º/jan para ' + Y.fim + ' hoje', Y.fim >= Y.ini ? 'up' : 'down')
       + '</div>';
 
-    /* gráfico principal */
+    /* gráfico único */
     var tip = function (i) {
-      var p = periods[i], rows = CLI_CATS.map(function (c) { return [c[1], '<b>' + (p.v[c[0]] || 0) + '</b>', c[2]]; });
-      rows.push(['Novos no período', '<b>' + p.n + '</b>', 'transparent']);
-      rows.push(['Base acumulada', '<b>' + p.acc + '</b>', 'var(--c-violet)']);
-      var pr = periods[i - 1];
-      return CA.tipMonth(nomeOf(p.k) + (p.parcial ? ' · até ' + dm : ''), rows, i === 0 ? 'Início da base' : pr && pr.acc ? 'Base cresceu ' + fmtP(pct1(p.acc, pr.acc)) + ' sobre o período anterior' : '');
+      var p = periods[i];
+      return CA.tipMonth(nomeOf(p.a) + (p.parcial ? ' · até ' + dm : ''), [
+        ['Base no início', String(p.ini), 'var(--cli-ret)'],
+        ['Entraram', '<b>+' + p.ent + '</b>' + (p.ent ? ' <small>(' + p.entM + ' mens. · ' + p.entE + ' event.)</small>' : ''), 'var(--c-green)'],
+        ['Saíram', p.sai ? '<b>−' + p.sai + '</b>' : '0', 'var(--c-red)'],
+        ['Base no fim', '<b>' + p.fim + '</b>', 'transparent']
+      ], p.ini ? (p.fim === p.ini ? 'Base estável no período' : 'Base ' + (p.fim > p.ini ? 'cresceu ' : 'caiu ') + fmtP((p.fim - p.ini) / p.ini * 100)) : 'Início da base');
     };
     var gseg = '<div class="seg es" role="group">' + [['mes', 'Mês'], ['trimestre', 'Trimestre'], ['ano', 'Ano']].map(function (o) { return '<button type="button" data-act="cliGran" data-v="' + o[0] + '" aria-pressed="' + (gran === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-    out += '<section class="panel c12 cli-ev"><div class="panel-h"><div><h2>Crescimento da base</h2><p class="muted">Em cima, o total de clientes acumulado; embaixo, quantos entraram em cada período, por tipo.</p></div>' + gseg + '</div><div class="panel-b">'
-      + '<div class="hero-leg">' + CLI_CATS.map(function (c) { return '<span><i class="sq" style="background:' + c[2] + '"></i>' + c[1] + '</span>'; }).join('') + '<span><i class="ln-acc"></i>Base acumulada</span></div>'
-      + CA.chart('cliBase', { kind: 'basecombo', height: 380, cats: CLI_CATS, periods: periods, tip: tip, aria: 'Clientes novos por período e base acumulada' }) + '</div></section>';
+    out += '<section class="panel c12 cli-ev"><div class="panel-h"><div><h2>Tamanho da base por ' + ({ mes: 'mês', trimestre: 'trimestre', ano: 'ano' })[gran] + '</h2><p class="muted">Cada coluna é o total de clientes no fim do período: a parte cinza já era cliente, as partes coloridas entraram no período. Em vermelho, abaixo da linha, quem saiu.</p></div>' + gseg + '</div><div class="panel-b">'
+      + '<div class="hero-leg"><span><i class="sq" style="background:var(--cli-ret)"></i>Já eram clientes</span><span><i class="sq" style="background:var(--c-green)"></i>Novos mensalistas</span><span><i class="sq" style="background:var(--c-blue)"></i>Novos eventuais</span><span><i class="sq" style="background:var(--c-red)"></i>Saíram</span></div>'
+      + CA.chart('cliBase', { kind: 'basemov', height: 340, periods: periods, tip: tip, aria: 'Tamanho da base de clientes por período, com entradas e saídas' }) + '</div></section>';
 
-    /* ano a ano (linhas = anos) */
+    /* ano a ano */
     var anos = []; for (var y = +inicio.slice(0, 4); y <= anoAt; y++) anos.push(y);
-    var accA = 0, linhas = anos.map(function (y, i) {
-      var its = cli.filter(function (x) { return +x.d.slice(0, 4) === y; }), n = its.length; accA += n;
-      var t = function (tp) { return its.filter(function (x) { return x.t === tp; }).length; };
-      var parcial = y === anoAt, prevN = i ? cli.filter(function (x) { return +x.d.slice(0, 4) === y - 1 && (!parcial || x.d.slice(5) <= md); }).length : null;
-      var vr = i ? pct1(n, prevN) : null;
-      return '<tr><td class="strong">' + y + (parcial ? '<small>até ' + dm + '</small>' : i === 0 ? '<small>início</small>' : '') + '</td><td class="r num hide-m">' + t('Cliente recorrente') + '</td><td class="r num hide-m">' + t('Cliente não recorrente') + '</td><td class="r num hide-m">' + t('Recorrente arquivado') + '</td><td class="r num strong">' + n + '</td>'
-        + '<td class="r num ' + (vr == null ? 'muted' : vr >= 0 ? 'in' : 'out') + '">' + (vr == null ? '—' : fmtP(vr)) + (parcial && i ? '<small>vs ' + prevN + ' até ' + dm + '</small>' : '') + '</td><td class="r num strong">' + accA + '</td></tr>';
+    var linhas = anos.map(function (yy) {
+      var parcial = yy === anoAt, mv = mov(yy + '-01-01', parcial ? hoje : yy + '-12-31'), cr = mv.ini ? (mv.fim - mv.ini) / mv.ini * 100 : null;
+      return '<tr><td class="strong">' + yy + (parcial ? '<small>até ' + dm + '</small>' : '') + '</td><td class="r num">' + mv.ini + '</td><td class="r num in">+' + mv.ent + '<small>' + mv.entM + ' mens. · ' + mv.entE + ' event.</small></td><td class="r num ' + (mv.sai ? 'out' : 'muted') + '">' + (mv.sai ? '−' + mv.sai : '0') + '</td><td class="r num strong">' + mv.fim + '</td><td class="r num ' + (cr == null ? 'muted' : cr >= 0 ? 'in' : 'out') + '">' + (cr == null ? 'início' : fmtP(cr)) + '</td></tr>';
     }).join('');
-    out += '<section class="panel c7"><div class="panel-h"><h2>Ano a ano</h2></div><div class="panel-b tbl-wrap"><table class="tbl cli-ya"><thead><tr><th>Ano</th><th class="r hide-m">Mensalistas</th><th class="r hide-m">Eventuais</th><th class="r hide-m">Arquivados</th><th class="r">Novos</th><th class="r">Variação</th><th class="r">Base</th></tr></thead><tbody>' + linhas + '</tbody></table>'
-      + '<p class="muted tbl-note">Ano em andamento comparado com o mesmo período do ano anterior. Arquivados são mensalistas que saíram; a data de saída não é registrada, por isso continuam na base acumulada.</p></div></section>';
+    out += '<section class="panel c7"><div class="panel-h"><h2>Ano a ano</h2></div><div class="panel-b tbl-wrap"><table class="tbl cli-ya"><thead><tr><th>Ano</th><th class="r">Base em 1º/jan</th><th class="r">Entraram</th><th class="r">Saíram</th><th class="r">Base no fim</th><th class="r">Crescimento</th></tr></thead><tbody>' + linhas + '</tbody></table>'
+      + '<p class="muted tbl-note">Base no fim = base em 1º/jan + entraram − saíram. Crescimento compara a base no fim com a de 1º de janeiro' + '.</p></div></section>';
 
     /* ritmo no ano */
     var cl = ['var(--line-strong)', 'var(--c-sky)', 'var(--c-blue)'], ult = anos.slice(-3);
@@ -466,21 +468,19 @@
       }
       return { type: 'line', color: cl[cl.length - ult.length + k], name: String(yy), values: vals };
     });
-    out += '<section class="panel c5"><div class="panel-h"><div><h2>Ritmo de entrada no ano</h2><p class="muted">Novos clientes acumulados mês a mês</p></div></div><div class="panel-b">'
+    out += '<section class="panel c5"><div class="panel-h"><div><h2>Ritmo de entrada no ano</h2><p class="muted">Novos clientes somados mês a mês</p></div></div><div class="panel-b">'
       + '<div class="hero-leg">' + series.map(function (sr) { return '<span><i class="ln-c" style="background:' + sr.color + '"></i>' + sr.name + '</span>'; }).join('') + '</div>'
       + CA.chart('cliRitmo', { height: 230, labels: MES.slice(), ticks: function (i) { return MES[i]; }, yfmt: function (v) { return String(Math.round(v)); }, series: series,
         tip: function (i) { return CA.tipMonth('Até o fim de ' + CA.MES[i].toLowerCase(), series.map(function (sr) { return [sr.name, sr.values[i] == null ? '—' : '<b>' + sr.values[i] + '</b>', sr.color]; }), ''); } }) + '</div></section>';
 
     /* leitura */
-    var dicas = [];
-    dicas.push('Em ' + anoAt + ' entraram <b>' + ytdA + '</b> clientes até ' + dm + (ytdB ? ', contra <b>' + ytdB + '</b> no mesmo período de ' + (anoAt - 1) + ' (' + fmtP(pct1(ytdA, ytdB)) + ').' : '.'));
-    var melhor = periods.slice().sort(function (a, b) { return b.n - a.n; })[0];
-    if (melhor && melhor.n) dicas.push('Período com mais entradas: <b>' + nomeOf(melhor.k) + '</b> (' + melhor.n + ').');
-    if (diasSem >= 30) dicas.push('A última entrada de cliente novo foi em <b>' + CA.dbr(ultima) + '</b>, há ' + diasSem + ' dias. Os serviços desde então foram para clientes que já estavam na base.');
-    if (B.ct.length) dicas.push('<b>' + B.ct.length + '</b> ' + (B.ct.length === 1 ? 'contato comercial ainda não fechou' : 'contatos comerciais ainda não fecharam') + '. Ao fechar, mude o tipo na ficha: ' + (B.ct.length === 1 ? 'ele entra' : 'eles entram') + ' na base pela data da contratação.');
-    var ajust = cli.filter(function (x) { return x.origem !== 'cadastro'; }).length;
-    if (ajust) dicas.push(ajust + (ajust === 1 ? ' cliente teve' : ' clientes tiveram') + ' a entrada considerada pela primeira contratação ou pagamento, por ter sido cadastrado depois ou vindo do CRM.');
-    if (B.sem.length) dicas.push('<b>' + B.sem.length + '</b> sem data de cadastro (fora do gráfico): ' + B.sem.slice(0, 5).map(function (x) { return esc(x.c.nome); }).join(', ') + (B.sem.length > 5 ? '…' : '') + '.');
+    var dicas = [], ultima = cli[cli.length - 1].d, diasSem = CA.days(ultima, hoje);
+    dicas.push('A base começou ' + anoAt + ' com <b>' + Y.ini + '</b> clientes e está com <b>' + Y.fim + '</b>: entraram ' + Y.ent + ' e saíram ' + Y.sai + (cresc != null ? ' (' + fmtP(cresc) + ').' : '.'));
+    if (Yb.ent || Y.ent) dicas.push('Entradas em ' + anoAt + ' até ' + dm + ': <b>' + Y.ent + '</b>, contra <b>' + Yb.ent + '</b> no mesmo período de ' + (anoAt - 1) + '.');
+    if (diasSem >= 30) dicas.push('A última entrada de cliente novo foi em <b>' + CA.dbr(ultima) + '</b>, há ' + diasSem + ' dias. Desde então, os serviços foram para clientes que já estavam na base.');
+    if (B.ct.length) dicas.push('<b>' + B.ct.length + '</b> ' + (B.ct.length === 1 ? 'contato comercial ainda não fechou e fica' : 'contatos comerciais ainda não fecharam e ficam') + ' fora da base.');
+    if (B.semSaida.length) dicas.push('Sem data de saída registrada (contados como ainda na base): ' + B.semSaida.map(function (c) { return esc(c.nome); }).join(', ') + '.');
+    if (B.sem.length) dicas.push('<b>' + B.sem.length + '</b> sem data de entrada (fora do gráfico): ' + B.sem.slice(0, 5).map(function (c) { return esc(c.nome); }).join(', ') + '.');
     if (B.dups.length) dicas.push('Possível cadastro duplicado (mesmo telefone): ' + B.dups.slice(0, 4).map(esc).join('; ') + '.');
     out += '<div class="note info c12 cli-notes"><b>Leitura da base</b><ul>' + dicas.map(function (d) { return '<li>' + d + '</li>'; }).join('') + '</ul></div>';
     return out + '</div>';

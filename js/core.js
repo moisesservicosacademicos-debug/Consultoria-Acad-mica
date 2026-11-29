@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '3.6.5',
+    version: '3.6.6',
     poll: 30000
   };
 
@@ -58,6 +58,8 @@ window.CA = window.CA || {};
   var utc = function (iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); };
   CA.days = function (a, b) { a = CA.normDate(a); b = CA.normDate(b); if (!isISO(a) || !isISO(b)) return null; return Math.round((utc(b) - utc(a)) / 86400000); };
   CA.addDays = function (iso, n) { var d = new Date(utc(iso) + n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+  CA.monthEnd = function (ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return ym.slice(0, 7) + '-' + pad(new Date(Date.UTC(y, m, 0)).getUTCDate()); };
+  CA.dateAddISO = function (iso, n) { var t = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))); t.setUTCDate(t.getUTCDate() + n); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
   CA.ymAdd = function (ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); };
   CA.ymLabel = function (ym) { return MES[+ym.slice(5, 7) - 1] + ' de ' + ym.slice(0, 4); };
   CA.ymShort = function (ym) { return MES[+ym.slice(5, 7) - 1] + '/' + ym.slice(0, 4); };

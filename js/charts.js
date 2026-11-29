@@ -72,7 +72,7 @@
   CA.mountCharts = function (root) {
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
-    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
+    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
   };
   var rT;
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { CA.mountCharts(); }, 150); });
@@ -396,6 +396,41 @@
 
   /* Base de clientes: colunas empilhadas (entradas no período, eixo esquerdo) + linha da base acumulada (eixo direito)
      cfg = { kind:'basecombo', cats:[[chave, rótulo, cor]], periods:[{ v:{chave:n}, acc, tick, parcial }], tip(i), onPick(i) } */
+  /* Base de clientes por período (um único gráfico): coluna = base no fim do período,
+     cinza = já eram clientes, verde/azul = novos mensalistas/eventuais; abaixo do zero, em vermelho, as saídas.
+     cfg = { kind:'basemov', periods:[{ ret, novM, novE, sai, fim, tick, parcial }], tip(i) } */
+  function drawBaseMov(box, cfg) {
+    var W = Math.max(280, box.clientWidth), H = Math.max(220, box.clientHeight || cfg.height || 320), mobile = W < 560;
+    var P = cfg.periods, n = P.length;
+    var mxF = Math.max.apply(null, P.map(function (p) { return p.fim; }).concat([1])), mxS = Math.max.apply(null, P.map(function (p) { return p.sai; }).concat([0]));
+    var nk = nice(mxF * 1.12, 0); if (nk.step < 1) nk = { step: 1, lo: 0, hi: Math.max(1, Math.ceil(nk.hi)) };
+    var L = 34, R = 10, T = 22, B = 24, plotH = H - T - B, negH = mxS ? Math.max(34, plotH * .14) : 0, posH = plotH - negH, y0 = T + posH;
+    var yP = function (v) { return y0 - posH * (v / nk.hi); }, yN = function (v) { return y0 + (negH - 16) * (v / (mxS || 1)); };
+    var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(4, Math.min(st * .56, 34));
+    var labels = n <= (mobile ? 12 : 20), every = Math.max(1, Math.ceil(n / Math.floor((W - L - R) / (mobile ? 44 : 56))));
+    var s = '<svg class="bmov" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || '') + '">';
+    for (var v = 0; v <= nk.hi + 1e-9; v += nk.step) s += '<line class="gl' + (v === 0 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + yP(v) + '" y2="' + yP(v) + '"/><text class="yt" x="' + (L - 7) + '" y="' + (yP(v) + 4) + '" text-anchor="end">' + v + '</text>';
+    P.forEach(function (p, i) {
+      var x = cx(i) - bw / 2, segs = [['ret', p.ret], ['nm', p.novM], ['ne', p.novE]].filter(function (q) { return q[1] > 0; }), base = 0;
+      s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i) + '" y="' + (T - 6) + '" width="' + st + '" height="' + (plotH + 6) + '"/>';
+      segs.forEach(function (q, k) {
+        var ya = yP(base), yb = yP(base + q[1]); base += q[1];
+        s += k === segs.length - 1 ? '<path class="sg ' + q[0] + (p.parcial ? ' part' : '') + '" d="' + topRound(x, yb, bw, ya - yb, Math.min(4, bw / 2)) + '"/>' : '<rect class="sg ' + q[0] + (p.parcial ? ' part' : '') + '" x="' + x + '" y="' + yb + '" width="' + bw + '" height="' + (ya - yb) + '"/>';
+      });
+      if (labels && p.fim) s += '<text class="tv" x="' + cx(i) + '" y="' + (yP(p.fim) - 6) + '" text-anchor="middle">' + p.fim + '</text>';
+      if (p.sai) {
+        var yb2 = yN(p.sai), r = Math.min(3, bw / 2);
+        s += '<path class="sg out" d="M' + x + ',' + (y0 + 1) + 'H' + (x + bw) + 'V' + (yb2 - r) + 'Q' + (x + bw) + ',' + yb2 + ' ' + (x + bw - r) + ',' + yb2 + 'H' + (x + r) + 'Q' + x + ',' + yb2 + ' ' + x + ',' + (yb2 - r) + 'Z"/>';
+        if (labels) s += '<text class="tv out" x="' + cx(i) + '" y="' + (yb2 + 12) + '" text-anchor="middle">−' + p.sai + '</text>';
+      }
+      if ((i % every === 0 && n - 1 - i >= every * .6) || i === n - 1) s += '<text class="xt' + (p.parcial ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(p.tick) + '</text>';
+      s += '</g>';
+    });
+    s += '<line class="gl z" x1="' + L + '" x2="' + (W - R) + '" y1="' + y0 + '" y2="' + y0 + '"/>';
+    s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
+    box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
+  }
+
   function drawBaseCombo(box, cfg) {
     /* Dois painéis no mesmo eixo de tempo: em cima a base acumulada (linha), embaixo os clientes novos (colunas).
        Assim a linha nunca passa por cima dos números das colunas. */

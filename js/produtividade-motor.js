@@ -28,6 +28,13 @@
   var dmax = function (a, b) { return a > b ? a : b; };
   var lastDay = function (y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }; // m: 1..12
   function d10(v) { v = String(v == null ? '' : v).slice(0, 10); return isISO(v) ? v : null; }
+  var VAZIAS = { de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1, a: 1, o: 1, em: 1, para: 1, com: 1, ao: 1, na: 1, no: 1 };
+  function semelhanca(x, y) {
+    var tk = function (t) { var r = {}; norm(t).replace(/[^a-z0-9 ]/g, ' ').split(' ').forEach(function (w) { if (w.length > 1 && !VAZIAS[w]) r[w] = 1; }); return r; };
+    var A = tk(x), B = tk(y), i = 0, u = 0, k;
+    for (k in A) { u++; if (B[k]) i++; } for (k in B) if (!A[k]) u++;
+    return u ? i / u : 0;
+  }
   function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
 
   /* ---------- Configuração ---------- */
@@ -116,10 +123,13 @@
       var por = {}; G.forEach(function (o) { (por[o.origem] = por[o.origem] || []).push(o); });
       var orig = Object.keys(por).sort(function (a, b) { return PRIOR[a] - PRIOR[b]; });
       if (orig.length < 2) return;
+      // cada registro de módulo menos prioritário é associado ao registro mais parecido (pelo título) ainda sem par
       var kept = por[orig[0]].slice();
       orig.slice(1).forEach(function (og) {
-        por[og].forEach(function (o, i) {
-          if (i < kept.length) { o.dup = kept[i].k; o.dupDe = kept[i]; } else kept.push(o);
+        var livres = kept.slice();
+        por[og].map(function (o) { return { o: o, best: null, sc: -1 }; }).forEach(function (x) {
+          livres.forEach(function (k) { var sc = semelhanca(x.o.titulo + ' ' + x.o.tipo, k.titulo + ' ' + k.tipo); if (sc > x.sc) { x.sc = sc; x.best = k; } });
+          if (x.best) { x.o.dup = x.best.k; x.o.dupDe = x.best; livres.splice(livres.indexOf(x.best), 1); } else kept.push(x.o);
         });
       });
     });
@@ -137,7 +147,8 @@
         }
       });
     }
-    L.forEach(function (o) { o.aval = !o.excl && !o.dup; });
+    L.forEach(function (o) { o.aval = !o.excl && !o.dup; o.registros = []; });
+    L.forEach(function (o) { if (o.dup && o.dupDe) { var r = o.dupDe; while (r.dup && r.dupDe) r = r.dupDe; r.registros.push(o); } });
 
     var portais = {};
     L.forEach(function (o) { if (o.cat === 'pt' && o.portal) { var p = portais[o.portal] || (portais[o.portal] = { uid: o.portal, cliente: o.cliente, cid: o.cid, inst: o.inst }); p.cliente = o.cliente || p.cliente; } });
@@ -433,7 +444,7 @@
   function r1(v) { return v == null ? null : Math.round(v * 10) / 10; }
 
   var API = {
-    versao: '1.0.0', PADRAO: PADRAO, mergeCfg: mergeCfg, classe: classe, preparar: preparar, filtrar: filtrar, avaliar: avaliar,
+    versao: '1.1.0', PADRAO: PADRAO, mergeCfg: mergeCfg, classe: classe, preparar: preparar, filtrar: filtrar, avaliar: avaliar,
     periodo: periodo, voltar: voltar, comparar: comparar, variacao: variacao, serie: serie, pendenciasPorDia: pendenciasPorDia,
     tendencia: tendencia, porPortal: porPortal, diagnostico: diagnostico, fotografia: fotografia, pontualidade: pontualidade,
     prazoEfetivo: prazoEfetivo, datas: { add: add, diff: diff, isISO: isISO, inicioSemana: inicioSemana }, ORIGEM_NOME: ORIGEM_NOME

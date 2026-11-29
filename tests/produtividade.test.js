@@ -99,6 +99,20 @@ var pr2 = ob({ prazo: '2026-12-10', extra: { cliente_id: 'CL-M', origem: 'agenda
 var mPr = M('2026-11-28', [pr1, pr2]);
 eq('14. prova do mesmo aluno em duas fontes dentro da janela', mPr.lista[1].dup, 'dl:p');
 
+// mesmo aluno e mesmo prazo, dois compromissos distintos registrados em dois módulos: pareia pelo título
+var q1 = ob({ prazo: '2026-12-12', extra: { cliente_id: 'CL-Q', origem: 'prazo', chave: 'dl:aie', titulo: 'Atividade Integradora Específica IV adolescência' } });
+var q2 = ob({ prazo: '2026-12-12', extra: { cliente_id: 'CL-Q', origem: 'prazo', chave: 'dl:est', titulo: 'Etapa 3 de Estágio Supervisionado' } });
+var q3 = ob({ prazo: '2026-12-12', extra: { cliente_id: 'CL-Q', origem: 'agendamento', chave: 'ag:est', titulo: 'Estágio Supervisionado Etapa 3' } });
+var q4 = ob({ prazo: '2026-12-12', extra: { cliente_id: 'CL-Q', origem: 'agendamento', chave: 'ag:aie', titulo: 'AIE IV: adolescência e obesidade' } });
+var q5 = ob({ prazo: '2026-12-12', extra: { cliente_id: 'CL-Q', origem: 'evento_portal', chave: 'pe:aie', titulo: 'Atividade Integradora Específica IV' } });
+var mQ2 = M('2026-11-28', [q1, q2, q3, q4, q5]);
+var byK = {}; mQ2.lista.forEach(function (o) { byK[o.k] = o; });
+eq('14. pareamento por título (estágio)', byK['ag:est'].dup, 'dl:est');
+eq('14. pareamento por título (AIE agenda)', byK['ag:aie'].dup, 'dl:aie');
+eq('14. pareamento por título (AIE portal)', byK['pe:aie'].dup, 'dl:aie');
+eq('14. registro principal lista os demais', byK['dl:aie'].registros.length, 2);
+eq('14. 2 compromissos reais', mQ2.lista.filter(function (o) { return o.aval; }).length, 2);
+
 // conferências de portais com periodicidades diferentes, dentro e fora do prazo
 var P = [pt({ portal: 'semanal', prazo: '2026-03-06', conc: '2026-03-06' }), pt({ portal: 'semanal', prazo: '2026-03-13', conc: '2026-03-15' }), pt({ portal: 'semanal', prazo: '2026-03-22', conc: '2026-03-20' }),
   pt({ portal: 'mensal', prazo: '2026-03-30' })];

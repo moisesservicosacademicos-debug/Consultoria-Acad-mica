@@ -1924,3 +1924,27 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .fn-col header { border-top: 0; margin-top: 0; }
 .cli-ev .hero-leg .ln-acc { background: var(--c-violet); }
 .cli-ev .hero-leg .ln-acc::after { border-color: var(--c-violet); }
+
+/* Base de clientes: gráfico único */
+:root { --cli-ret: #CBD5E1; }
+[data-theme="dark"] { --cli-ret: #475569; }
+.chart-box .bmov .sg.ret { fill: var(--cli-ret); }
+.chart-box .bmov .sg.nm { fill: var(--c-green); }
+.chart-box .bmov .sg.ne { fill: var(--c-blue); }
+.chart-box .bmov .sg.out { fill: var(--c-red); }
+.chart-box .bmov .sg.part { opacity: .85; }
+.chart-box .bmov .tv { fill: var(--ink); font-size: 11.5px; font-weight: 800; }
+.chart-box .bmov .tv.out { fill: var(--c-red); font-size: 10.5px; }
+.chart-box .bmov .xt.now { fill: var(--ink); font-weight: 800; }
+.chart-box .bmov .hl { fill: transparent; stroke: none; }
+.chart-box .bmov.hov .col.on .hl { fill: var(--surface-2); }
+.chart-box .bmov.hov .col:not(.on) .sg { opacity: .45; }
+.cli-ya td small { display: block; font-size: .66rem; color: var(--muted); font-weight: 600; }
+.cli-ya td.muted { color: var(--muted); }
+.cli-k .ek small { white-space: normal; }
+@media (max-width: 760px) {
+  .cli-ya th, .cli-ya td { padding: 8px 4px; font-size: .74rem; }
+  .cli-ya thead th { white-space: normal; font-size: .6rem; line-height: 1.2; vertical-align: bottom; }
+  .cli-ya td small { display: none; }
+  .chart-box .bmov .tv { font-size: 10px; }
+}
