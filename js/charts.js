@@ -305,14 +305,14 @@
     var W = Math.max(260, box.clientWidth), H = Math.max(150, box.clientHeight || 230), mobile = W < 520;
     var ms = cfg.months, n = ms.length, last = n - 1, part = cfg.partialLast;
     var mx = 1, mn = 0; ms.forEach(function (m, i) { mx = Math.max(mx, m.rec, m.res, part && i === last ? cfg.proj || 0 : 0); mn = Math.min(mn, m.res); });
-    var nk = nice(mx * 1.1, mn < 0 ? mn * 1.15 : 0), L = 40, R = mobile ? 8 : 52, T = cfg.padTop || 12, B = 24;
+    var nk = nice(mx * 1.1, mn < 0 ? mn * 1.15 : 0), L = axisW(nk, mobile) + 4, R = mobile ? 8 : 52, T = cfg.padTop || 12, B = 24;
     var y = function (v) { return T + (H - T - B) * (1 - (v - nk.lo) / ((nk.hi - nk.lo) || 1)); };
     var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(6, Math.min(st * .5, 30));
     var id = box.getAttribute('data-chart');
     var s = '<svg class="rcx" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || '') + '"><defs>'
       + '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rc-bar-1)"/><stop offset="1" style="stop-color:var(--rc-bar-2)"/></linearGradient>'
       + '<linearGradient id="' + id + 'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c-green);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--c-green);stop-opacity:0"/></linearGradient></defs>';
-    for (var v = nk.lo; v <= nk.hi + 1e-6; v += nk.step) s += '<line class="gl' + (Math.abs(v) < 1e-9 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="yt" x="' + (L - 8) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + axisK(v) + '</text>';
+    for (var v = nk.lo; v <= nk.hi + 1e-6; v += nk.step) s += '<line class="gl' + (Math.abs(v) < 1e-9 ? ' z' : '') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="yt" x="' + (L - 8) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + esc(CA.brl(v)) + '</text>';
     ms.forEach(function (m, i) {
       var p = part && i === last, r = m.rec, x = cx(i) - bw / 2;
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="6"/>';
@@ -343,7 +343,7 @@
       var p = cfg.partialLast && i === last;
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="0" width="' + (st - 2) + '" height="' + (H - B + 4) + '" rx="5"/>'
         + (x > 0 ? '<path class="bar' + (i === last ? ' cur' : '') + (p ? ' part' : '') + '" d="' + topRound(cx(i) - bw / 2, y(x), bw, y(0) - y(x), Math.min(3, bw / 2)) + '"/>' : '')
-        + ((i === last || i === imax) && x > 0 && st >= 16 ? '<text class="vl' + (i === last ? ' cur' : '') + '" x="' + cx(i) + '" y="' + (y(x) - 4) + '" text-anchor="middle">R$ ' + axisK(x) + '</text>' : '')
+        + ((i === last || i === imax) && x > 0 && st >= 16 && (i === last || Math.abs(i - last) > 2) ? '<text class="vl' + (i === last ? ' cur' : '') + '" x="' + (cx(i) > W - 34 ? cx(i) + bw / 2 : cx(i) < 34 ? cx(i) - bw / 2 : cx(i)) + '" y="' + (y(x) - 4) + '" text-anchor="' + (cx(i) > W - 34 ? 'end' : cx(i) < 34 ? 'start' : 'middle') + '">' + esc(CA.brl(x)) + '</text>' : '')
         + '<text class="xt' + (i === last ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text></g>';
     });
     if (cfg.avg > 0) s += '<line class="avg" x1="0" x2="' + W + '" y1="' + y(cfg.avg) + '" y2="' + y(cfg.avg) + '"/>';
