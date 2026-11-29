@@ -1993,3 +1993,13 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .eh .an-leg { flex-wrap: nowrap; padding: 0; margin-right: 6px; white-space: nowrap; }
 .ec-an .an-top { margin: 8px 0 0; }
 .ec-an .eh h2 { flex: 1 1 auto; min-width: 120px; }
+/* Análise de receita: linha do lucro sempre visível (v3.6.9) */
+.chart-box .rcx .res-h { fill: none; stroke: var(--surface); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; opacity: .95; }
+.chart-box .rcx .res { stroke: #16A34A; stroke-width: 2.6; stroke-linejoin: round; }
+.chart-box .rcx .res-d { fill: var(--surface); stroke: #16A34A; stroke-width: 2.2; }
+.chart-box .rcx .res-d.last { fill: #16A34A; }
+[data-theme="dark"] .chart-box .rcx .res, [data-theme="dark"] .chart-box .rcx .res-d { stroke: #34D399; }
+[data-theme="dark"] .chart-box .rcx .res-d.last { fill: #34D399; }
+.an-sum span { white-space: nowrap; }
+.an-leg i.ln { background: #16A34A; }
+[data-theme="dark"] .an-leg i.ln { background: #34D399; }

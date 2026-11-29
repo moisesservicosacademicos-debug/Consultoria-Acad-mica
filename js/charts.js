@@ -18,6 +18,20 @@
     var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
     return { step: step, lo: Math.floor(min / step) * step, hi: Math.ceil(max / step) * step };
   }
+  /* Escala justa: escolhe o passo "redondo" que deixa o topo do eixo mais perto do maior valor (4 a 6 divisões) */
+  function niceTight(max, min) {
+    var best = null, span = Math.max(1, max - min);
+    [4, 5, 6].forEach(function (k) {
+      var raw = span / k, p = Math.pow(10, Math.floor(Math.log10(raw)));
+      [1, 2, 2.5, 5, 10].forEach(function (f) {
+        var step = f * p; if (step < raw) return;
+        var lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, d = Math.round((hi - lo) / step);
+        if (d < 3 || d > 6) return;
+        if (!best || hi - lo < best.hi - best.lo || (hi - lo === best.hi - best.lo && d < (best.hi - best.lo) / best.step)) best = { step: step, lo: lo, hi: hi };
+      });
+    });
+    return best || nice(max, min);
+  }
   function kfmt(v) { return CA.brl(v); }
   CA.kfmt = kfmt;
   function axisW(nk, mobile, fmt) { fmt = fmt || CA.brl; var w = Math.max(fmt(nk.hi).length, fmt(nk.lo).length); return Math.round(w * (mobile ? 5.6 : 6.1)) + 12; }
@@ -305,9 +319,9 @@
     var W = Math.max(260, box.clientWidth), H = Math.max(150, box.clientHeight || 230), mobile = W < 520;
     var ms = cfg.months, n = ms.length, last = n - 1, part = cfg.partialLast;
     var mx = 1, mn = 0; ms.forEach(function (m, i) { mx = Math.max(mx, m.rec, m.res, part && i === last ? cfg.proj || 0 : 0); mn = Math.min(mn, m.res); });
-    var nk = nice(mx * 1.1, mn < 0 ? mn * 1.15 : 0), L = axisW(nk, mobile) + 4, R = mobile ? 8 : 52, T = cfg.padTop || 12, B = 24;
+    var nk = niceTight(mx * 1.06, mn < 0 ? mn * 1.12 : 0), L = axisW(nk, mobile) + 4, R = mobile ? 8 : 52, T = cfg.padTop || 12, B = 24;
     var y = function (v) { return T + (H - T - B) * (1 - (v - nk.lo) / ((nk.hi - nk.lo) || 1)); };
-    var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(6, Math.min(st * .5, 30));
+    var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(6, Math.min(st * .62, 36));
     var id = box.getAttribute('data-chart');
     var s = '<svg class="rcx" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(cfg.aria || '') + '"><defs>'
       + '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rc-bar-1)"/><stop offset="1" style="stop-color:var(--rc-bar-2)"/></linearGradient>'
@@ -317,7 +331,7 @@
       var p = part && i === last, r = m.rec, x = cx(i) - bw / 2;
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="6"/>';
       if (p && cfg.proj > r) s += '<path class="proj" d="' + topRound(x, y(cfg.proj), bw, y(Math.max(r, 0)) - y(cfg.proj), Math.min(5, bw / 2)) + '"/>';
-      if (r > 0) s += '<path class="bar' + (p ? ' cur' : '') + '" d="' + topRound(x, y(r), bw, y(0) - y(r), Math.min(5, bw / 2)) + '" style="fill:url(#' + id + 'b)"/>';
+      if (r > 0) { var hb = Math.max(3, y(0) - y(r)); s += '<path class="bar' + (p ? ' cur' : '') + '" d="' + topRound(x, y(0) - hb, bw, hb, Math.min(5, bw / 2, hb)) + '" style="fill:url(#' + id + 'b)"/>'; }
       if (st >= 30 || (last - i) % 2 === 0) s += '<text class="xt' + (p ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text>';
       s += '</g>';
     });
@@ -325,16 +339,17 @@
     if (cfg.peak && n > 2) {
       var ip = -1; ms.forEach(function (m, i) { if (!(part && i === last) && m.rec > 0 && (ip < 0 || m.rec > ms[ip].rec)) ip = i; });
       if (ip >= 0 && st >= 22) {
-        var lx = Math.min(Math.max(cx(ip), L + 30), W - R - 30), ly = y(ms[ip].rec) - 7;
-        if (ly - 10 > T - 6) s += '<text class="pk-t" x="' + lx + '" y="' + ly + '" text-anchor="middle">' + esc(mobile ? CA.shortBRL(ms[ip].rec) : CA.brl(ms[ip].rec)) + '</text>';
+        var lx = Math.min(Math.max(cx(ip), L + 30), W - R - 30), ly = Math.min(y(ms[ip].rec), y(ms[ip].res)) - 11;
+        if (ly > 13) s += '<text class="pk-t" x="' + lx + '" y="' + ly + '" text-anchor="middle">' + esc(mobile ? CA.shortBRL(ms[ip].rec) : CA.brl(ms[ip].rec)) + '</text>';
       }
     }
     // média (tracejada) com etiqueta à direita
     if (cfg.avg > 0) { var ya = y(cfg.avg); s += '<line class="avg" x1="' + L + '" x2="' + (W - R) + '" y1="' + ya + '" y2="' + ya + '"/>' + (mobile ? '' : '<text class="avg-t" x="' + (W - R + 6) + '" y="' + (ya + 3.5) + '">média</text>'); }
     // lucro líquido
     var pts = ms.map(function (m, i) { return [cx(i), y(m.res)]; });
-    if (n > 1) s += '<path class="res-a" d="' + smooth(pts) + 'L' + pts[last][0] + ',' + y(Math.max(0, nk.lo)) + 'L' + pts[0][0] + ',' + y(Math.max(0, nk.lo)) + 'Z" style="fill:url(#' + id + 'a)"/><path class="res" d="' + smooth(pts) + '"/>';
-    pts.forEach(function (q, i) { s += '<circle class="res-d' + (i === last ? ' last' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === last ? 4 : 2.6) + '"/>'; });
+    // contorno claro por baixo da linha: ela continua visível mesmo quando o lucro fica rente ao topo das colunas
+    if (n > 1) s += '<path class="res-h" d="' + smooth(pts) + '"/><path class="res" d="' + smooth(pts) + '"/>';
+    pts.forEach(function (q, i) { s += '<circle class="res-d' + (i === last ? ' last' : '') + '" cx="' + q[0] + '" cy="' + q[1] + '" r="' + (i === last ? 4.5 : 3.4) + '"/>'; });
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
   }
