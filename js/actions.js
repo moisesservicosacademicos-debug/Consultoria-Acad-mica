@@ -29,6 +29,7 @@
     switch (act) {
       case 'refresh': CA.pull(true).then(function () { CA.render(); CA.toast('Base atualizada.'); }).catch(function (e) { CA.toast(CA.errMsg(e), true); }); break;
       case 'go': var p = g('data-go').split('/'); CA.go(p[0], p[1]); break;
+      case 'cliGran': CA.S.ui.cliG = g('data-v'); CA.render(); break;
       case 'mes': CA.monthShift(g('data-k'), +g('data-d')); break;
       case 'cli': openClient(g('data-cid'), g('data-uid')); break;
       case 'sv': openService(g('data-uid')); break;

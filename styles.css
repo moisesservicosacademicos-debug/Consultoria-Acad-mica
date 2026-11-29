@@ -1787,3 +1787,30 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 }
 .pr-dn > * { flex: none !important; }
 @media (max-width: 760px) { .pr-sec { padding: 14px 14px 16px; } .pr-ti thead th:first-child, .pr-ti tbody th, .pr-ti tfoot th { padding-left: 0; } }
+
+/* Evolução da base de clientes */
+.chart-box .bcmb .acc { fill: none; stroke: var(--c-violet); stroke-width: 2.4; stroke-linecap: round; }
+.chart-box .bcmb .acc-d { fill: var(--surface); stroke: var(--c-violet); stroke-width: 2; }
+.chart-box .bcmb .acc-d.last { fill: var(--c-violet); }
+.chart-box .bcmb .acc-t { fill: var(--c-violet); font-size: 12px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+.chart-box .bcmb .yr { fill: var(--c-violet); opacity: .85; }
+.chart-box .bcmb .ax { fill: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.chart-box .bcmb .ax.yr { fill: var(--c-violet); }
+.chart-box .bcmb .tv { fill: var(--ink-2); font-size: 11px; font-weight: 800; }
+.chart-box .bcmb .xt.now { fill: var(--ink); font-weight: 800; }
+.chart-box .bcmb .part { opacity: .8; }
+.chart-box .bcmb .hl { fill: transparent; }
+.chart-box .bcmb.hov .col.on .hl { fill: var(--surface-2); }
+.chart-box .bcmb.hov .col:not(.on) path, .chart-box .bcmb.hov .col:not(.on) rect:not(.hl) { opacity: .45; }
+.cli-ev .panel-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cli-ev .panel-h .seg button { padding: 5px 11px; }
+.cli-k .ek small em { font-style: normal; font-weight: 800; }
+.cli-k .ek small em.up { color: var(--in); } .cli-k .ek small em.dn { color: var(--out); }
+.cli-ya th small, .cli-ya td small { display: block; font-size: .66rem; color: var(--muted); font-weight: 600; }
+.cli-ya tbody th { text-align: left; font-weight: 800; color: var(--ink); }
+.cli-ya td.strong { font-weight: 800; color: var(--ink); }
+.cli-ya td.in { color: var(--in); font-weight: 700; } .cli-ya td.out { color: var(--out); font-weight: 700; }
+.chart-box .bcmb .hl { stroke: none !important; fill: transparent; }
+.cli-ya td.strong { font-weight: 800; color: var(--ink); }
+@media (max-width: 760px) { .cli-k .ek small { white-space: normal; } }
+@media (max-width: 760px) { .cli-ya .hide-m { display: none; } }
