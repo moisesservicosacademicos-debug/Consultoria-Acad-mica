@@ -39,7 +39,7 @@
         + (b[a.id] ? '<span class="badge" title="Itens em atraso">' + b[a.id] + '</span>' : '') + (many ? '<svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' : '') + '</a>'
         + (on && many ? '<div class="ssub">' + a.subs.map(function (sb) { return '<a href="#/' + a.id + '/' + sb[0] + '"' + (sb[0] === R.sub ? ' aria-current="page"' : '') + '>' + esc(sb[1]) + '</a>'; }).join('') + '</div>' : '');
     }).join('');
-    $('sideTasks').innerHTML = sideTasks(M);
+    $('sideTasks').innerHTML = sideTasks(M); $('sideTasks').hidden = R.area === 'painel';
     $('bottomnav').innerHTML = AREAS.filter(function (a) { return MOBILE.indexOf(a.id) >= 0; }).map(function (a) {
       return '<a href="#/' + a.id + '"' + (a.id === R.area ? ' aria-current="page"' : '') + '>' + ic(a.icon) + '<span>' + esc(a.label === 'Mensalidades' ? 'Mensal.' : a.label) + '</span>' + (b[a.id] ? '<span class="badge">' + b[a.id] + '</span>' : '') + '</a>';
     }).join('');
@@ -237,23 +237,32 @@
     var rec12 = sum('rec'), desp12 = sum('desp');
     var out = '<div class="erp">';
     // KPIs
-    var kpi = function (lb, vl, ft, icon, cls, go) { return '<button type="button" class="ek' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"><span class="ek-t"><span class="ek-l">' + lb + '</span><b class="num pv">' + vl + '</b><small>' + ft + '</small></span><span class="ek-i">' + icon + '</span></button>'; };
+    var KI = {
+      up: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+      dn: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+      ent: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9.5h16M8.5 14.5l2 2 4-4"/>',
+      mens: '<path d="M4 7h16v12H4z"/><path d="M4 11h16M8 15h3"/>'
+    };
+    var kpi = function (lb, vl, ft, icon, tone, go, cls) { return '<button type="button" class="ek' + (cls ? ' ' + cls : '') + '" data-go="' + go + '"><span class="ek-t"><span class="ek-l">' + lb + '</span><b class="num pv">' + vl + '</b><small>' + ft + '</small></span><span class="ek-i" style="--c:' + tone + '"><svg viewBox="0 0 24 24">' + KI[icon] + '</svg></span></button>'; };
     var nEnt = M.prazos.length, nAtr = M.prazos.filter(function (p) { return p.dias < 0; }).length;
     var atrVal = M.atrasados.reduce(function (t, x) { return t + x.cobrar; }, 0);
     out += '<div class="ek-row">'
-      + kpi('Receita de ' + mesNome, brl(M.now.rec), Math.round(media ? M.now.rec / media * 100 : 0) + '% da média · projeção <span class="pv">' + brl(proj) + '</span>', '<svg viewBox="0 0 24 24" class="tr up"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>', '', 'financeiro/resumo')
-      + kpi('Despesas de ' + mesNome, brl(M.now.desp), 'lucro do mês <span class="pv">' + brl(M.now.res) + '</span>', '<svg viewBox="0 0 24 24" class="tr dn"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg>', '', 'financeiro/despesas')
-      + kpi('Entregas em aberto', String(nEnt), nAtr ? nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas') : 'nenhuma atrasada', '<span class="ek-n">' + nEnt + '</span>', 'cnt', 'agenda/prazos')
-      + kpi('Mensalidades em atraso', M.atrasados.length ? String(M.atrasados.length) : 'Nenhuma', M.atrasados.length ? '<span class="pv">' + brl(atrVal) + '</span> a cobrar' : M.ativos.length + ' mensalistas em dia', '<span class="ek-b' + (M.atrasados.length ? '' : ' ok') + '">' + (M.atrasados.length || '✓') + '</span>', M.atrasados.length ? 'bad' : '', 'mensalidades/situacao')
+      + kpi('Receita de ' + mesNome, brl(M.now.rec), (media ? Math.round(M.now.rec / media * 100) + '% da média · ' : '') + 'projeção <span class="pv">' + brl(proj) + '</span>', 'up', 'var(--c-green)', 'financeiro/resumo')
+      + kpi('Despesas de ' + mesNome, brl(M.now.desp), 'lucro do mês <span class="pv">' + brl(M.now.res) + '</span>', 'dn', 'var(--c-red)', 'financeiro/despesas')
+      + kpi('Entregas em aberto', String(nEnt), nAtr ? '<em class="bad">' + nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas') + '</em>' : 'nenhuma atrasada', 'ent', nAtr ? 'var(--c-red)' : 'var(--c-blue)', 'agenda/prazos')
+      + kpi('Mensalidades em atraso', String(M.atrasados.length), M.atrasados.length ? '<span class="pv">' + brl(atrVal) + '</span> a cobrar' : (M.ativos.length === 1 ? 'o mensalista está em dia' : 'todos os ' + M.ativos.length + ' mensalistas em dia'), 'mens', M.atrasados.length ? 'var(--c-red)' : 'var(--c-green)', 'mensalidades/situacao', M.atrasados.length ? 'bad' : '')
       + '</div>';
     // Análise de receita
     var tr = sr.map(function (m, i) { var w = sr.slice(Math.max(0, i - 2), i + 1).filter(function (x, j, arr) { return !(x.ym === nowYm); }); return w.length ? w.reduce(function (t, x) { return t + x.rec; }, 0) / w.length : null; });
     tr[tr.length - 1] = null;
     var seg = '<div class="seg es" role="group" aria-label="Período">' + [[6, '6m'], [12, '12m']].map(function (o) { return '<button type="button" data-act="heroN" data-k="' + o[0] + '" aria-pressed="' + (nM === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     var tipA = function (i) { var m = sr[i], cur = m.ym === nowYm, pv = i ? sr[i - 1] : null, vr = pv && pv.rec ? (m.rec - pv.rec) / pv.rec * 100 : null; return CA.tipMonth(CA.ymLabel(m.ym) + (cur ? ' · em andamento' : ''), [['Receita', '<b>' + brl(m.rec) + '</b>', 'var(--c-blue)'], ['Despesas', brl(m.desp), 'var(--out)'], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--c-green)']].concat(cur ? [['Projeção do mês', brl(proj), 'var(--muted)']] : []).concat(m.rec ? [['Margem', (Math.round(m.res / m.rec * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']] : []), (media ? Math.round(m.rec / media * 100) + '% da média mensal' : '') + (vr != null && !cur ? ' · ' + (vr >= 0 ? '+' : '−') + Math.abs(Math.round(vr)) + '% sobre o mês anterior' : '')); };
+    var parts = [['Mensalidades', sum('mens'), 'var(--c-green)'], ['Serviços eventuais', sum('event'), 'var(--c-blue)'], ['Extras de mensalistas', sum('extra'), 'var(--c-yellow)'], ['Outros', sum('outro'), 'var(--c-orange)']].filter(function (p) { return p[1] > 0; });
+    var pt = parts.reduce(function (t, p) { return t + p[1]; }, 0);
+    var mixRec = pt ? '<div class="an-mix"><span class="an-mix-t">Origem da receita</span><span class="an-mix-b" role="img" aria-label="Origem da receita">' + parts.map(function (p) { return '<i style="width:' + (p[1] / pt * 100) + '%;background:' + p[2] + '"></i>'; }).join('') + '</span><span class="an-mix-l">' + parts.map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + p[0] + ' <b class="num">' + Math.round(p[1] / pt * 100) + '%</b> <small class="num pv">' + brl(p[1]) + '</small></span>'; }).join('') + '</span></div>' : '';
     out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', seg)
       + '<div class="an-plot">' + '<div class="an-top"><div class="an-sum"><div><span>Receita · ' + nM + ' meses</span><b class="num pv">' + brl(rec12) + '</b></div><div><span>Lucro líquido</span><b class="num pv ok">' + brl(rec12 - desp12) + '</b></div><div><span>Média mensal</span><b class="num pv">' + brl(media) + '</b></div></div><div class="an-leg"><span><i class="bx"></i>Receita</span><span><i class="ln"></i>Lucro líquido</span><span><i class="dsh"></i>Média</span></div></div>'
-      + CA.chart('erpAn', { kind: 'receita', fill: true, padTop: 70, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita e lucro líquido por mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } }) + '</div></section>';
+      + CA.chart('erpAn', { kind: 'receita', fill: true, padTop: 70, months: sr, avg: media, proj: proj, partialLast: true, tip: tipA, aria: 'Receita e lucro líquido por mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; } }) + '</div>' + mixRec + '</section>';
     // Últimos lançamentos
     var lan = M.fin.slice(0, 12).map(function (f) {
       var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
@@ -268,14 +277,15 @@
       return '<button type="button" class="el" data-act="cli" data-cid="' + esc(x.cid) + '"><span class="st" style="--c:' + c + '"><svg viewBox="0 0 24 24">' + (x.faixa === 'atraso' ? '<path d="M12 6v7M12 17.5v.5"/>' : x.faixa === 'breve' ? '<path d="M12 7v5l3 2"/>' : '<path d="m6 12 4 4 8-8"/>') + '</svg></span><span class="el-t"><b>' + esc(x.nome) + '</b><small>' + sub + '</small></span><span class="el-v num pv">' + brl(x.cobrar) + '</span></button>';
     }).join('');
     out += '<section class="ec ec-me">' + eh('Mensalistas', 'mensalidades/situacao', '<span class="eh-c">' + M.ativos.length + '</span>') + '<div class="el-list fitl">' + (mens || '<p class="e-empty">Nenhum mensalista ativo.</p>') + '</div></section>';
-    // Receita por tipo (rosca)
-    var parts = [['Mensalidades', sum('mens'), 'var(--c-green)'], ['Eventuais', sum('event'), 'var(--c-blue)'], ['Extras', sum('extra'), 'var(--c-yellow)'], ['Outros', sum('outro'), 'var(--c-orange)']].filter(function (p) { return p[1] > 0; });
-    out += '<section class="ec ec-do">' + eh('Receita por tipo') + '<div class="do-w"><div class="do-c">' + CA.donut(parts, brl(rec12), nM + ' meses') + '</div><ul class="do-l">' + parts.map(function (p) { return '<li><i style="background:' + p[2] + '"></i><span>' + p[0] + '</span><b class="num">' + (rec12 ? Math.round(p[1] / rec12 * 100) : 0) + '%</b><small class="num pv">' + brl(p[1]) + '</small></li>'; }).join('') + '</ul></div></section>';
     // Serviços em andamento
-    var sv = M.services.filter(function (x) { return x.ent !== 'Concluído' && x.ent !== 'Cancelado'; }).sort(function (a, b) { return String(a.prazo || '9').localeCompare(String(b.prazo || '9')); }).map(function (x) {
-      return '<button type="button" class="el" data-act="sv" data-uid="' + esc(x.uid) + '"><span class="dot" style="--c:' + avColor(x.servico) + '"></span><span class="el-t"><b>' + esc(x.servico) + '</b><small>' + esc(x.nome) + (x.prazo ? ' · entrega ' + CA.dshort(x.prazo).replace(' ', '/') : '') + '</small></span><span class="el-v num pv">' + brl(x.total) + '</span></button>';
+    var svA = M.services.filter(function (x) { return x.ent !== 'Concluído' && x.ent !== 'Cancelado'; }).sort(function (a, b) { return String(a.prazo || '9').localeCompare(String(b.prazo || '9')); });
+    var sv = svA.map(function (x) {
+      var d = CA.isISO(x.prazo) ? CA.days(hoje, x.prazo) : null;
+      var cor = d == null ? 'var(--line-strong)' : d < 0 ? 'var(--c-red)' : d <= 2 ? 'var(--c-orange)' : 'var(--c-green)';
+      var chip = d == null ? '<span class="el-ch">sem prazo</span>' : '<span class="el-ch' + (d < 0 ? ' bad' : d <= 2 ? ' warn' : '') + '">' + (d < 0 ? (-d) + (d === -1 ? ' dia' : ' dias') + ' de atraso' : d === 0 ? 'hoje' : d === 1 ? 'amanhã' : CA.dshort(x.prazo).replace(' ', '/')) + '</span>';
+      return '<button type="button" class="el" data-act="sv" data-uid="' + esc(x.uid) + '"><span class="dot" style="--c:' + cor + '"></span><span class="el-t"><b>' + esc(x.servico) + '</b><small>' + esc(x.nome) + ' · <span class="pv">' + brl(x.total) + '</span></small></span>' + chip + '</button>';
     }).join('');
-    out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + M.services.filter(function (x) { return x.ent !== 'Concluído' && x.ent !== 'Cancelado'; }).length + '</span>') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
+    out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + svA.length + '</span>') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
     // Clientes que mais pagaram
     var since = CA.ymAdd(nowYm, -11), byC = {}, rec12f = 0;
     M.fin.forEach(function (f) { if (f.tipo === 'desp' || f.ym < since || !f.rec) return; var k = (f.cliente || f.desc || '—').trim(); byC[k] = (byC[k] || 0) + f.rec; rec12f += f.rec; });
@@ -286,7 +296,7 @@
     var dAnt = M.prev.desp, dVar = dAnt ? (M.now.desp - dAnt) / dAnt * 100 : null;
     var tipD = function (i) { var m = sr[i]; return CA.tipMonth(CA.ymLabel(m.ym) + (m.ym === nowYm ? ' · em andamento' : ''), [['Despesas', '<b>' + brl(m.desp) + '</b>', 'var(--c-red)'], ['Receita', brl(m.rec), 'var(--c-blue)'], ['Peso sobre a receita', m.rec ? (Math.round(m.desp / m.rec * 1000) / 10).toString().replace('.', ',') + '%' : '—', 'transparent']], dMed ? 'Média mensal ' + brl(dMed) : ''); };
     out += '<section class="ec ec-de">' + eh('Despesas', 'financeiro/despesas') + '<div class="de-top"><span>' + nM + ' meses</span><b class="num pv">' + brl(desp12) + '</b><small>' + (Math.round(pctR * 10) / 10).toString().replace('.', ',') + '% da receita</small></div>'
-      + '<div class="de-kv"><span>Este mês <b class="num pv">' + brl(M.now.desp) + '</b></span>' + (dVar == null ? '' : '<span class="' + (dVar > 0 ? 'up' : 'dn') + '">' + (dVar > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dVar)) + '% vs. ' + CA.MES3[+CA.ymAdd(nowYm, -1).slice(5, 7) - 1] + '</span>') + '</div>'
+      + '<div class="de-kv"><span>Média mensal <b class="num pv">' + brl(dMed) + '</b></span>' + (dVar == null ? '' : '<span class="' + (dVar > 0 ? 'up' : 'dn') + '" title="' + mesNome + ' em relação a ' + CA.MES[+CA.ymAdd(nowYm, -1).slice(5, 7) - 1].toLowerCase() + '">' + mesNome.slice(0, 3) + ' ' + (dVar > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dVar)) + '% vs. ' + CA.MES3[+CA.ymAdd(nowYm, -1).slice(5, 7) - 1] + '</span>') + '</div>'
       + '<div class="de-plot">' + CA.chart('erpDe', { kind: 'despesa', fill: true, values: sr.map(function (m) { return m.desp; }), avg: dMed, partialLast: true, tip: tipD, aria: 'Despesas por mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1].slice(0, nM > 6 ? 1 : 3); } }) + '</div></section>';
     return out + '</div>';
   };
