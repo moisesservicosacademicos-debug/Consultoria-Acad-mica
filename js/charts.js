@@ -389,7 +389,8 @@
           s += '<text class="tv' + (i === iMax ? ' mx' : '') + (p ? ' cur' : '') + '" x="' + tx + '" y="' + ty + '" text-anchor="middle">' + esc(fmt(m.rec)) + '</text>';
         }
       }
-      s += '<text class="xt' + (p ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text></g>';
+      if (st >= 30 || (last - i) % 2 === 0) s += '<text class="xt' + (p ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text>';
+      s += '</g>';
     });
     s += '<line class="gl z" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/>';
     if (cfg.avg > 0) { var ya = y(cfg.avg); s += '<line class="avg" x1="' + L + '" x2="' + (W - R) + '" y1="' + ya + '" y2="' + ya + '"/>' + (mobile ? '' : '<text class="avg-t" x="' + (W - R + 5) + '" y="' + (ya + 3.5) + '">média</text>'); }

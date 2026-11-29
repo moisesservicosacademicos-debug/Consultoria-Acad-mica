@@ -258,7 +258,7 @@
     var shiftM = function (iso, k) { var ym = CA.ymAdd(iso.slice(0, 7), k), d = Math.min(+iso.slice(8, 10), +CA.monthEnd(ym).slice(8, 10)); return ym + '-' + (d < 10 ? '0' : '') + d; };
     var somaFin = function (a, b) { var t = { rec: 0, desp: 0 }; M.fin.forEach(function (f) { if (f.data >= a && f.data <= b) { t.rec += f.rec; t.desp += f.desp; } }); return t; };
     var iniW = CA.ymAdd(nowYm, -(nM - 1)) + '-01', A0 = somaFin(iniW, hoje), P0 = somaFin(shiftM(iniW, -nM), shiftM(hoje, -nM));
-    var varTxt = function (a, b, bomSubir) { if (!b) return '<small class="at-v nt">sem período anterior</small>'; var v = (a - b) / b * 100, bom = bomSubir ? v >= 0 : v <= 0; return '<small class="at-v ' + (bom ? 'up' : 'dn') + '" title="Comparado com o mesmo intervalo ' + nM + ' meses antes">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + ' <span>vs. ' + nM + ' meses anteriores</span></small>'; };
+    var varTxt = function (a, b, bomSubir) { if (!b) return '<small class="at-v nt">sem período anterior</small>'; var v = (a - b) / b * 100, bom = bomSubir ? v >= 0 : v <= 0; return '<small class="at-v ' + (bom ? 'up' : 'dn') + '" title="Comparado com o mesmo intervalo ' + nM + ' meses antes">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + ' <span>vs. período anterior</span></small>'; };
     var lucroW = A0.rec - A0.desp, lucroP = P0.rec - P0.desp;
     var best = sr.reduce(function (b, m) { return m.rec > (b ? b.rec : 0) ? m : b; }, null);
     var tile = function (lb, vl, ft, cls) { return '<div class="at' + (cls ? ' ' + cls : '') + '"><span class="at-l">' + lb + '</span><b class="num pv">' + vl + '</b>' + ft + '</div>'; };
@@ -318,13 +318,6 @@
     M.fin.forEach(function (f) { if (f.tipo === 'desp' || f.ym < since || !f.rec) return; var k = (f.cliente || f.desc || '—').trim(); byC[k] = (byC[k] || 0) + f.rec; rec12f += f.rec; });
     var top = Object.keys(byC).map(function (k) { return [k, byC[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8);
     out += '<section class="ec ec-cl">' + eh('Clientes que mais pagaram', 'clientes/base') + '<div class="el-list fitl">' + (top.length ? top.map(function (t) { return '<div class="el"><span class="av" style="--c:' + avColor(t[0]) + '">' + esc(ini(t[0])) + '</span><span class="el-t"><b>' + esc(t[0]) + '</b><small>' + (rec12f ? Math.round(t[1] / rec12f * 100) : 0) + '% da receita em 12 meses</small></span><span class="el-v num pv">' + brl(t[1]) + '</span></div>'; }).join('') : '<p class="e-empty">Sem recebimentos no período.</p>') + '</div></section>';
-    // Despesas
-    var dsp = sr.filter(function (m) { return m.ym !== nowYm; }), dMed = dsp.length ? dsp.reduce(function (t, m) { return t + m.desp; }, 0) / dsp.length : 0, pctR = rec12 ? desp12 / rec12 * 100 : 0;
-    var dAnt = M.prev.desp, dVar = dAnt ? (M.now.desp - dAnt) / dAnt * 100 : null;
-    var tipD = function (i) { var m = sr[i]; return CA.tipMonth(CA.ymLabel(m.ym) + (m.ym === nowYm ? ' · em andamento' : ''), [['Despesas', '<b>' + brl(m.desp) + '</b>', 'var(--c-red)'], ['Receita', brl(m.rec), 'var(--c-blue)'], ['Peso sobre a receita', m.rec ? (Math.round(m.desp / m.rec * 1000) / 10).toString().replace('.', ',') + '%' : '—', 'transparent']], dMed ? 'Média mensal ' + brl(dMed) : ''); };
-    out += '<section class="ec ec-de">' + eh('Despesas', 'financeiro/despesas') + '<div class="de-top"><span>' + nM + ' meses</span><b class="num pv">' + brl(desp12) + '</b><small>' + (Math.round(pctR * 10) / 10).toString().replace('.', ',') + '% da receita</small></div>'
-      + '<div class="de-kv"><span>Média mensal <b class="num pv">' + brl(dMed) + '</b></span>' + (dVar == null ? '' : '<span class="' + (dVar > 0 ? 'up' : 'dn') + '" title="' + mesNome + ' em relação a ' + CA.MES[+CA.ymAdd(nowYm, -1).slice(5, 7) - 1].toLowerCase() + '">' + mesNome.slice(0, 3) + ' ' + (dVar > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(dVar)) + '% vs. ' + CA.MES3[+CA.ymAdd(nowYm, -1).slice(5, 7) - 1] + '</span>') + '</div>'
-      + '<div class="de-plot">' + CA.chart('erpDe', { kind: 'despesa', fill: true, values: sr.map(function (m) { return m.desp; }), avg: dMed, partialLast: true, tip: tipD, aria: 'Despesas por mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1].slice(0, nM > 6 ? 1 : 3); } }) + '</div></section>';
     return out + '</div>';
   };
   function timeline(M) {

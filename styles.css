@@ -2078,3 +2078,40 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 @media (min-width: 1280px) { .erp { grid-template-rows: auto minmax(0, 1.16fr) minmax(0, 1fr); } }
 @media (max-width: 1279px) { .ec-an { grid-column: span 12; } .ec-la, .ec-me, .ec-sv, .ec-cl { grid-column: span 6; } .ec-de { grid-column: span 12; } }
 @media (max-width: 760px) { .ec-la, .ec-me, .ec-sv, .ec-cl, .ec-de { grid-column: span 12; } }
+
+/* ===== Painel v3.7.1: altura natural (nada espremido em telas baixas) ===== */
+.erp { height: auto !important; min-height: 0 !important; grid-template-rows: none !important; align-items: start; }
+.erp > .ec { align-self: stretch; }
+.ec .el-list { flex: none; }
+.ec .el-list > :nth-child(n+7) { display: none; }
+.ec-an .an-body { flex: none; }
+.ec-an .an-main .an-plot { flex: none; height: 300px; }
+.ec-an .at-v { white-space: normal; overflow: visible; }
+.aq { gap: 0; }
+.aq-h { padding-bottom: 8px; }
+.aq-r { flex: none; min-height: 62px; padding: 9px 0; }
+.aq-bs { gap: 7px; }
+.aq-b i { height: 10px; }
+.ec-me, .ec-sv, .ec-cl { grid-column: span 4; }
+@media (max-width: 1279px) { .ec-la, .ec-me { grid-column: span 6; } .ec-sv, .ec-cl { grid-column: span 6; } }
+@media (max-width: 760px) { .ec-la, .ec-me, .ec-sv, .ec-cl { grid-column: span 12; } .ec-an .an-main .an-plot { height: 250px; } }
+/* trimestres embaixo do gráfico quando o card é estreito: assim todas as colunas ganham o valor completo */
+.ec-an { container-type: inline-size; }
+@container (max-width: 830px) {
+  .an-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .aq { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; }
+  .aq-h { grid-column: 1 / -1; }
+  .aq-r { grid-template-columns: minmax(0, 1fr); border-top: 0; padding: 4px 0 2px; min-height: 0; gap: 6px; }
+  .aq-q { flex-direction: row; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+}
+@container (max-width: 560px) {
+  .aq { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+}
+@media (min-width: 1400px) {
+  .ec-la .el-list { flex: 1 1 0; min-height: 0; }
+  .ec-la .el-list > :nth-child(n+7) { display: grid; }
+}
+@media (min-width: 1280px) and (max-width: 1399px) {
+  .ec-an { grid-column: span 12; }
+  .ec-la, .ec-me, .ec-sv, .ec-cl { grid-column: span 6; }
+}
