@@ -32,7 +32,7 @@
   CA.render = function (scrollTop) {
     if (!CA.S.data) return;
     var M = CA.M(), R = CA.S.route, area = AREAS.filter(function (a) { return a.id === R.area; })[0], b = badges(M);
-    var AC = { painel: 'var(--c-blue)', clientes: 'var(--c-green)', mensalidades: 'var(--c-orange)', servicos: 'var(--c-yellow)', financeiro: 'var(--c-red)', agenda: 'var(--c-sky)', crm: 'var(--c-violet)' };
+    var AC = { painel: 'var(--c-blue)', clientes: 'var(--c-green)', mensalidades: 'var(--c-orange)', servicos: 'var(--c-yellow)', financeiro: 'var(--c-red)', agenda: 'var(--c-sky)', produtividade: '#14A89A', crm: 'var(--c-violet)' };
     $('areas').innerHTML = AREAS.map(function (a) {
       var on = a.id === R.area, many = a.subs.length > 1;
       return '<a class="sn" href="#/' + a.id + '"' + (on ? ' aria-current="page"' : '') + '><span class="si" style="--c:' + AC[a.id] + '">' + ic(a.icon) + '</span><span class="sl">' + esc(a.label) + '</span>'

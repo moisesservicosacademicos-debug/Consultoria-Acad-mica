@@ -141,6 +141,7 @@
     svg.addEventListener('pointermove', function (e) { show(e.clientX); });
     svg.addEventListener('pointerdown', function (e) { show(e.clientX); });
     svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+    if (cfg.onPick) { svg.style.cursor = 'pointer'; svg.addEventListener('click', function (e) { last = -1; show(e.clientX); cfg.onPick(last); }); }
     if (cfg.initialTip != null) { var r0 = svg.getBoundingClientRect(); show(r0.left + cx(cfg.initialTip)); }
   }
 
@@ -476,7 +477,7 @@
     box.querySelectorAll('.dn').forEach(function (el) {
       function on(e) {
         var x = sl[+el.getAttribute('data-k')]; wrap.classList.add('hov'); box.querySelectorAll('.dn').forEach(function (o) { o.classList.toggle('on', o === el); });
-        tip.innerHTML = CA.tipMonth(x.label, [['Valor', CA.brl(x.value), x.color], ['Participação', (Math.round(x.value / tot * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']]); tip.hidden = false;
+        tip.innerHTML = CA.tipMonth(x.label, [['Valor', cfg.fmt ? cfg.fmt(x.value) : CA.brl(x.value), x.color], ['Participação', (Math.round(x.value / tot * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']]); tip.hidden = false;
         var r0 = box.getBoundingClientRect(), left = e.clientX - r0.left + 14; if (left + tip.offsetWidth > box.clientWidth) left = e.clientX - r0.left - tip.offsetWidth - 14; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, e.clientY - r0.top - 20) + 'px';
       }
       el.addEventListener('pointermove', on); el.addEventListener('pointerdown', on);
