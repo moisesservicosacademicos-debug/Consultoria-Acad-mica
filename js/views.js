@@ -295,10 +295,12 @@
     ];
     if (recebidos.semTipo) tipos.push(['Sem tipo informado', recebidos.semTipo, 'var(--muted)']);
     if (recebidos.consolidado) tipos.push(['Consolidado sem tipo', recebidos.consolidado, 'var(--muted)']);
-    var composicao = totY ? '<ul class="ap-tipos" aria-label="Recebimentos e participação na receita total">' + tipos.map(function (tipo) {
-      var pct = tipo[1] / totY * 100;
-      return '<li><span>' + tipo[0] + '</span><span class="ap-trilho" aria-hidden="true"><i style="width:' + pct + '%;background:' + tipo[2] + '"></i></span>'
-        + '<b class="num pv">' + brl(tipo[1]) + '</b><small class="num pv">' + pc(pct) + '</small></li>';
+    var maiorTipo = Math.max.apply(null, tipos.map(function (tipo) { return tipo[1]; }));
+    var composicao = totY ? '<ul class="ap-tipos" aria-label="Receita recebida por tipo e participação no total">' + tipos.map(function (tipo) {
+      var percentual = pc(tipo[1] / totY * 100);
+      return '<li style="--barra:' + tipo[2] + ';--tamanho:' + (tipo[1] / maiorTipo * 100) + '%">'
+        + '<span class="ap-tipo-nome">' + tipo[0] + '</span><span class="ap-tipo-plot"><i aria-hidden="true"></i>'
+        + '<b class="num pv">' + brl(tipo[1]).replace(/^R\$\s*/, '') + '</b></span><small class="num pv">' + percentual + '</small></li>';
     }).join('') + '</ul>' : '<p class="ap-e">Nenhuma receita recebida neste período.</p>';
     var cli = Object.create(null);
     M.fin.forEach(function (f) {
@@ -319,7 +321,7 @@
         + ph('Receita total', '<small>' + Y + (isCur ? ' até ' + dm : '') + '</small>') + CA.chart('anG' + sfx, { kind: 'gauge2', fill: true, aria: 'Receita total do ano', v: totY, max: totP || totY, center: brl(totY), sub: totP ? (totY >= totP ? 'superou ' + (Y - 1) + ' em ' + pc((totY - totP) / totP * 100) : pc(totY / totP * 100) + ' do total de ' + (Y - 1)) : 'primeiro ano com receita', left: 'R$ 0,00', right: totP ? (Y - 1) + ': ' + brl(totP) : brl(totY),
           tip: CA.tipMonth('Receita total', [[String(Y) + (isCur ? ' até ' + dm : ''), '<b>' + brl(totY) + '</b>', 'var(--aq-4)'], [String(Y - 1) + ' inteiro', brl(totP), 'var(--aq-1)']].concat(isCur ? [[String(Y - 1) + ' até ' + dm, brl(totPm), 'transparent']] : []), isCur && totPm ? (totY >= totPm ? 'Alta de ' : 'Queda de ') + pc((totY - totPm) / totPm * 100) + ' sobre o mesmo período de ' + (Y - 1) : '') }) + '</div></div>'
         + ph(Y + ' × ' + (Y - 1) + ' por trimestre', isCur ? '<small>' + QN[qAt] + ' até ' + dm + '</small>' : '') + CA.chart('anC' + sfx, { kind: 'cols', fill: true, legend: true, aria: 'Receita por trimestre comparada com o ano anterior', cats: QN, series: [{ name: String(Y), color: 'var(--aq-4)', values: qs.map(function (t) { return t.a; }) }, { name: String(Y - 1), color: 'var(--aq-1)', values: qs.map(function (t) { return t.b; }) }], tips: qs.map(tipG) }) + '</div></div>'
-        + ph('Receita por tipo de serviço', '<small>' + Y + ' · % da receita total</small>', 'w ap-servicos') + composicao + '</div>'
+        + ph('Receita por tipo de serviço', '<small>' + Y + ' · Valores em R$</small>', 'w ap-servicos') + composicao + '</div>'
         + (recebidos.consolidado ? '<p class="ap-n">Consolidado inclui recebimentos registrados em bloco, sem divisão por serviço.</p>' : '') + '</div>'
         + ph('Clientes que mais pagaram', '<small>' + Y + '</small>', 'w') + CA.chart('anH' + sfx, { kind: 'hbars', fill: true, aria: 'Cinco clientes que mais pagaram no ano', rows: tops.map(function (t, i) { return { name: t[0], v: t[1], tip: CA.tipMonth(t[0], [['Pago em ' + Y, '<b>' + brl(t[1]) + '</b>', 'var(--c-blue)'], ['Parte da receita do ano', totY ? pc(t[1] / totY * 100) : '—', 'transparent']], (i + 1) + 'º no ranking') }; }) }) + '</div></div>'
         + '</div>';
