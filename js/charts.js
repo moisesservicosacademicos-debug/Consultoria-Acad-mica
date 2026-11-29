@@ -318,8 +318,17 @@
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="6"/>';
       if (p && cfg.proj > r) s += '<path class="proj" d="' + topRound(x, y(cfg.proj), bw, y(Math.max(r, 0)) - y(cfg.proj), Math.min(5, bw / 2)) + '"/>';
       if (r > 0) s += '<path class="bar' + (p ? ' cur' : '') + '" d="' + topRound(x, y(r), bw, y(0) - y(r), Math.min(5, bw / 2)) + '" style="fill:url(#' + id + 'b)"/>';
-      s += '<text class="xt' + (p ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text></g>';
+      if (st >= 30 || (last - i) % 2 === 0) s += '<text class="xt' + (p ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text>';
+      s += '</g>';
     });
+    // maior receita do período em destaque (fora do mês em andamento, que tem a projeção tracejada)
+    if (cfg.peak && n > 2) {
+      var ip = -1; ms.forEach(function (m, i) { if (!(part && i === last) && m.rec > 0 && (ip < 0 || m.rec > ms[ip].rec)) ip = i; });
+      if (ip >= 0 && st >= 22) {
+        var lx = Math.min(Math.max(cx(ip), L + 30), W - R - 30), ly = y(ms[ip].rec) - 7;
+        if (ly - 10 > T - 6) s += '<text class="pk-t" x="' + lx + '" y="' + ly + '" text-anchor="middle">' + esc(mobile ? CA.shortBRL(ms[ip].rec) : CA.brl(ms[ip].rec)) + '</text>';
+      }
+    }
     // média (tracejada) com etiqueta à direita
     if (cfg.avg > 0) { var ya = y(cfg.avg); s += '<line class="avg" x1="' + L + '" x2="' + (W - R) + '" y1="' + ya + '" y2="' + ya + '"/>' + (mobile ? '' : '<text class="avg-t" x="' + (W - R + 6) + '" y="' + (ya + 3.5) + '">média</text>'); }
     // lucro líquido
