@@ -14,9 +14,9 @@
   var ST = CA.PRD = { pacote: null, M: null, carregando: false, erro: '', rev: null, em: 0 };
   function carregar(forcar) {
     if (ST.carregando || !CA.api) return;
-    var fresco = ST.pacote && ST.rev === CA.S.revision && Date.now() - ST.em < 10 * 60 * 1000 && ST.M && ST.M.hoje === CA.hojeBA();
-    if (!forcar && fresco) return;
-    ST.carregando = true;
+    var fresco = ST.pacote && ST.rev === CA.S.revision && Date.now() - ST.em < 10 * 60 * 1000;
+    if (!forcar && (fresco || Date.now() - (ST.tent || 0) < 30 * 1000)) return; // sem recargas em sequência, mesmo após erro
+    ST.carregando = true; ST.tent = Date.now();
     var revPedida = CA.S.revision;
     CA.api.sb.rpc('produtividade_dados').then(function (r) {
       if (r.error) throw r.error;
@@ -107,20 +107,6 @@
   function sel(campo, rot, ops, atual) {
     return '<label class="pr-f"><span>' + rot + '</span><select data-prdf="' + campo + '"><option value="">Todos</option>' + ops.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(atual || '') === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
   }
-  function barraFiltros(M, J, semPer) {
-    var u = U(), f = u.f, O = opcoes(M), n = Object.keys(f).filter(function (k) { return f[k]; }).length;
-    var per = '<div class="pr-per">' + (semPer ? '' : seg('per', u.per, PER.concat([['custom', 'Personalizado']])) + (u.per === 'custom'
-      ? '<span class="pr-cust"><input type="date" data-prdd="de" value="' + esc(u.de) + '" max="' + M.hoje + '" aria-label="Início"><span>a</span><input type="date" data-prdd="ate" value="' + esc(u.ate) + '" max="' + M.hoje + '" aria-label="Fim"></span>'
-      : '<span class="pr-nav"><button type="button" data-prd="nav" data-v="-1" aria-label="Período anterior">' + ic('left') + '</button><b>' + esc(rotuloPer(J, M)) + '</b><button type="button" data-prd="nav" data-v="1" aria-label="Próximo período"' + (J.fimP >= M.hoje ? ' disabled' : '') + '>' + ic('chev') + '</button></span>'))
-      + '<button type="button" class="btn sm' + (n ? ' primary' : '') + '" data-prd="filtros" aria-expanded="' + !!u.filtros + '">' + ic('search') + 'Filtros' + (n ? ' (' + n + ')' : '') + '</button></div>';
-    var box = u.filtros ? '<div class="pr-filtros">' + sel('cid', 'Acadêmico', O.al, f.cid) + sel('inst', 'Instituição', O.inst.map(function (x) { return [x[0], x[0]]; }), f.inst) + sel('portal', 'Portal acadêmico', O.pts, f.portal)
-      + sel('tipo', 'Tipo de serviço', O.tipos.map(function (x) { return [x[0], x[0]]; }), f.tipo)
-      + sel('cat', 'Categoria', [['sv', 'Serviços acadêmicos'], ['pt', 'Conferências de portais']], f.cat)
-      + sel('situacao', 'Situação', [['abertas', 'Pendentes (em aberto)'], ['concluidas', 'Concluídas'], ['regularizadas', 'Regularizadas após atraso']], f.situacao)
-      + sel('pontualidade', 'Pontualidade', [['antecipada', 'Antecipadas'], ['no_prazo', 'No prazo'], ['atraso', 'Entregues com atraso'], ['vencida', 'Vencidas em aberto'], ['a_vencer', 'A vencer']], f.pontualidade)
-      + '<button type="button" class="btn-ghost sm" data-prd="limpar"' + (n ? '' : ' disabled') + '>Limpar filtros</button></div>' : '';
-    return per + box;
-  }
   function rotuloPer(J, M) {
     var t = J.tipo, a = J.a;
     if (t === 'dia') return a === M.hoje ? 'Hoje, ' + CA.dbr(a) : CA.dbr(a);
@@ -136,100 +122,88 @@
     carregar();
     var M = ST.M; if (!M) return aguarde();
     var u = U(), cfg = M.cfg.p, lista = IPO.filtrar(M, u.f), J = janela(M), C = comparacao(M, lista, J), R = C.atual, T = IPO.tendencia(M, lista);
-    var filtrado = Object.keys(u.f).some(function (k) { return u.f[k]; });
-    var out = '<div class="page-head"><div><h1>Produtividade operacional</h1><p>' + (filtrado ? '<b>Análise filtrada.</b> ' : '') + 'Índice calculado com os registros reais das obrigações · atualizado ' + atualizadoTxt() + (ST.carregando ? ' · <span class="pr-sync">sincronizando…</span>' : '') + '</p></div></div>';
-    out += '<div class="pr-top">' + barraFiltros(M, J) + '</div>';
+    var nF = Object.keys(u.f).filter(function (k) { return u.f[k]; }).length;
+    var out = '<div class="pr-head"><div><h1>Produtividade operacional</h1><p>' + (nF ? '<b>Análise filtrada</b> · ' : '') + 'Atualizado ' + atualizadoTxt() + (ST.carregando ? ' · <span class="pr-sync">sincronizando…</span>' : '') + '</p></div>' + controles(M, J) + '</div>' + caixaFiltros(M);
     out += '<div class="pr-grid">';
 
-    // Índice principal
-    var dist = R.distMeta, ant = C.anterior;
-    out += '<section class="ec pr-hero"><div class="pr-hero-in">' + anel(R, cfg)
-      + '<div class="pr-hero-t"><span class="pr-eyebrow">Índice de Produtividade Operacional · ' + esc(PER_NOME[J.tipo] === 'período' ? 'período escolhido' : PER_NOME[J.tipo]) + '</span>'
-      + '<div class="pr-hero-v">' + chipClasse(R.classe) + (T.estado !== 'insuficiente' ? '<span class="pr-tend ' + T.estado + '" title="Regressão dos últimos meses ponderada pelo volume (variação ' + ppT(T.variacao) + ', ruído ' + n1(T.ruido) + ' p.p.)">' + (T.estado === 'crescente' ? '↗' : T.estado === 'decrescente' ? '↘' : '→') + ' ' + esc(T.texto) + '</span>' : '<span class="pr-tend ins" title="Mínimo de ' + T.minimo + ' meses com demanda">' + esc(T.texto) + '</span>') + '</div>'
-      + '<dl class="pr-hero-d"><div><dt>Meta</dt><dd>' + cfg.meta + '% · ' + (dist == null ? 'sem demanda avaliável' : dist >= 0 ? '<b class="ok">' + n1(dist) + ' p.p. acima</b>' : '<b class="bad">faltam ' + n1(-dist) + ' p.p.</b>') + '</dd></div>'
-      + '<div><dt>' + (C.emAndamento ? 'Mesmo trecho do anterior' : 'Período anterior') + '</dt><dd>' + pct(ant.ipo) + ' <small>(' + faixaTxt(ant.a, ant.b) + ')</small> ' + delta(C.dif) + '</dd></div>'
-      + '<div><dt>Período avaliado</dt><dd>' + faixaTxt(R.a, R.b) + (C.emAndamento ? ' <small>(em andamento)</small>' : '') + '</dd></div></dl>'
-      + '<div class="pr-comp">' + [['sv', 'Serviços acadêmicos', cfg.pesos.servicos], ['pt', 'Conferências de portais', cfg.pesos.portais]].map(function (c) {
-        var X = R.cats[c[0]];
-        return '<button type="button" class="pr-comp-i" data-prd="det" data-k="cump:' + c[0] + '"><span><b>' + c[1] + '</b><small>peso ' + c[2] + '%' + (X.ipo == null ? ' · sem demanda (peso redistribuído)' : ' · prazos ' + pct(X.cump) + ' · pendências ' + pct(X.reg)) + '</small></span><b class="num">' + pct(X.ipo) + '</b>' + barra(X.ipo, cfg.meta, X.ipo == null ? 'var(--line-strong)' : cor(IPO.classe(cfg, X.ipo))) + '</button>';
-      }).join('') + '</div></div></div></section>';
+    /* 1. Índice, composição e períodos (um único bloco) */
+    var dist = R.distMeta;
+    var tend = T.estado === 'insuficiente' ? '<span class="pr-tend ins" title="São necessários ' + T.minimo + ' meses com demanda">Tendência: dados insuficientes</span>'
+      : '<span class="pr-tend ' + T.estado + '" title="Últimos ' + T.meses + ' meses: ' + ppT(T.variacao) + '">' + (T.estado === 'crescente' ? '↗ ' : T.estado === 'decrescente' ? '↘ ' : '→ ') + esc(T.texto) + '</span>';
+    var colA = '<div class="pr-hA">' + anel(R, cfg) + '<div class="pr-hA-t">' + chipClasse(R.classe)
+      + '<p class="pr-meta">' + (dist == null ? 'Sem obrigações vencidas no período' : dist >= 0 ? '<b class="ok">' + n1(dist) + ' p.p. acima</b> da meta de ' + cfg.meta + '%' : '<b class="bad">' + n1(-dist) + ' p.p. abaixo</b> da meta de ' + cfg.meta + '%') + '</p>'
+      + '<p class="pr-meta">' + delta(C.dif) + ' <span>' + (C.emAndamento ? 'vs. mesmo trecho anterior' : 'vs. período anterior') + ' (' + pct(C.anterior.ipo) + ')</span></p>' + tend + '</div></div>';
+    var colB = '<div class="pr-hB"><h3 class="pr-cap">Composição do índice</h3>' + [['sv', 'Serviços acadêmicos', cfg.pesos.servicos], ['pt', 'Conferências de portais', cfg.pesos.portais]].map(function (c) {
+      var X = R.cats[c[0]];
+      return '<button type="button" class="pr-cmp" data-prd="det" data-k="cump:' + c[0] + '"><span class="pr-cmp-h"><b>' + c[1] + '</b><em>peso ' + c[2] + '%</em><strong class="num">' + pct(X.ipo) + '</strong></span>'
+        + barra(X.ipo, cfg.meta, X.ipo == null ? 'var(--line-strong)' : cor(IPO.classe(cfg, X.ipo)))
+        + '<span class="pr-cmp-s">' + (X.ipo == null ? 'Sem demanda no período · peso redistribuído' : 'Prazos ' + pct(X.cump) + ' <i>' + X.cumpOk + '/' + X.cumpN + '</i> · Pendências ' + pct(X.reg) + ' <i>' + X.pendReg + '/' + X.pendN + '</i>') + '</span></button>';
+    }).join('') + '</div>';
+    var colC = '<div class="pr-hC"><h3 class="pr-cap">Por período</h3>' + PER.map(function (p) {
+      var c = IPO.comparar(M, lista, p[0], M.hoje), x = c.atual, on = J.tipo === p[0] && (!u.ref || IPO.periodo(p[0], u.ref).a === IPO.periodo(p[0], M.hoje).a) && u.per !== 'custom';
+      return '<button type="button" class="pr-pl' + (on ? ' on' : '') + '" data-prd="per" data-v="' + p[0] + '" data-hoje="1" title="' + faixaTxt(x.a, x.b) + ' · anterior ' + pct(c.anterior.ipo) + '"><span>' + p[1] + '</span><b class="num" style="color:' + cor(x.classe) + '">' + pct(x.ipo) + '</b>' + deltaMini(c.dif) + '</button>';
+    }).join('') + '</div>';
+    out += '<section class="ec pr-hero">' + colA + colB + colC + '</section>';
 
-    // Faixa de períodos (dia → ano), sempre do momento atual
-    out += '<section class="ec pr-strip">' + PER.map(function (p) {
-      var c = IPO.comparar(M, lista, p[0], M.hoje), x = c.atual;
-      return '<button type="button" class="pr-pc' + (J.tipo === p[0] && (!u.ref || u.ref === M.hoje || IPO.periodo(p[0], u.ref).a === IPO.periodo(p[0], M.hoje).a) ? ' on' : '') + '" data-prd="per" data-v="' + p[0] + '" data-hoje="1"><span class="l">' + p[1] + '</span><b class="num" style="color:' + cor(x.classe) + '">' + pct(x.ipo) + '</b><small>' + delta(c.dif) + '</small></button>';
-    }).join('') + '</section>';
+    /* 2. Indicadores do período (tabela única) e pendências */
+    var S = R.cats.sv, P = R.cats.pt, Tt = R.tot;
+    var cel = function (v, k, tom) { return '<td><button type="button" data-prd="det" data-k="' + k + '" class="' + (tom && v ? tom : '') + '">' + v + '</button></td>'; };
+    var linhaInd = function (nome, X, cat) { return '<tr><th>' + nome + '</th>' + cel(X.prev, 'previstas:' + cat) + cel(X.real, 'realizadas:' + cat) + cel(X.noPrazo + X.ant, 'noprazo:' + cat, 'in') + cel(X.atr, 'atraso:' + cat, 'warn') + cel(X.venc, 'vencidas:' + cat, 'out') + '</tr>'; };
+    out += sec('Indicadores do período', '<span class="pr-h-s">' + faixaTxt(R.a, R.b) + '</span>', '<div class="pr-tw"><table class="pr-t pr-ti"><thead><tr><th></th><th>Previstas</th><th>Realizadas</th><th>No prazo</th><th>Com atraso</th><th>Vencidas</th></tr></thead><tbody>'
+      + linhaInd('Serviços', S, 'sv') + linhaInd('Portais', P, 'pt') + '</tbody><tfoot>' + linhaInd('Total', Tt, 'all') + '</tfoot></table></div>'
+      + '<p class="pr-note">' + [Tt.ant ? Tt.ant + (Tt.ant === 1 ? ' entrega antecipada' : ' entregas antecipadas') : '', Tt.atrasoMedio != null ? 'atraso médio de ' + n1(Tt.atrasoMedio) + (Tt.atrasoMedio === 1 ? ' dia' : ' dias') + ' nas regularizações' : '', R.itens.futuras.length ? R.itens.futuras.length + ' ainda no prazo, sem penalidade' : ''].filter(Boolean).join(' · ').replace(/^./, function (c) { return c.toUpperCase(); }) + '</p>', 'pr-w7');
+    out += pendencias(M, R);
 
-    // Indicadores operacionais
-    var S = R.cats.sv, P = R.cats.pt;
-    out += sec('Serviços acadêmicos <small class="pr-h-s">' + faixaTxt(R.a, R.b) + '</small>', '', '<div class="pr-ks k4">'
-      + kp('Previstos', S.prev, 'prazo no período', 'previstas:sv')
-      + kp('Realizados', S.real, 'concluídos no período', 'realizadas:sv', 'act', 'Produção efetiva: conclusões no período, inclusive antecipadas e regularizações.')
-      + kp('No prazo', S.noPrazo + S.ant, S.ant + ' antecipados', 'noprazo:sv', 'in')
-      + kp('Antecipados', S.ant, 'antes do prazo', 'antecipadas:sv', 'in')
-      + kp('Com atraso', S.atr, S.atrasoMedio != null ? 'atraso médio ' + n1(S.atrasoMedio) + ' d' : 'entregues após o prazo', 'atraso:sv', S.atr ? 'warn' : '')
-      + kp('Vencidos sem entrega', S.venc, 'no fim do período', 'vencidas:sv', S.venc ? 'out' : '')
-      + kp('Cumprimento', pct(S.cump), S.cumpOk + ' de ' + S.cumpN + ' avaliados', 'cump:sv', S.cump != null && S.cump < cfg.meta ? 'warn' : 'in')
-      + kp('Atraso médio', R.tot.atrasoMedio == null ? '—' : n1(R.tot.atrasoMedio) + ' d', 'das regularizações no período', 'regularizadas:all')
-      + '</div>');
-    out += sec('Pendências', '', '<div class="pr-ks pr-ks3">'
-      + kp('Abertas', R.tot.abertas, R.tot.abertas ? R.tot.diasAbertas + ' dias de atraso somados' : 'nenhuma vencida em aberto', 'abertas:all', R.tot.abertas ? 'out' : 'in')
-      + kp('Regularizadas', R.tot.regPer, 'concluídas após o prazo no período', 'regularizadas:all', R.tot.regPer ? 'act' : '')
-      + kp('Controle das pendências', pct(R.tot.pendN ? (S.pendReg + P.pendReg) / R.tot.pendN * 100 : null), (S.pendReg + P.pendReg) + ' de ' + R.tot.pendN + ' regularizadas', 'pend:all', '')
-      + '</div>' + listaAbertas(M, R));
-    out += sec('Conferências de portais <small class="pr-h-s">' + faixaTxt(R.a, R.b) + '</small>', '<a class="eh-m" href="#/produtividade/portais" aria-label="Regularidade por portal">' + ic('chev') + '</a>', '<div class="pr-ks k6">'
-      + kp('Previstas', P.prev, 'vencimento no período', 'previstas:pt')
-      + kp('Realizadas', P.real, 'conferências feitas', 'realizadas:pt', 'act')
-      + kp('No prazo', P.noPrazo + P.ant, P.ant + ' antecipadas', 'noprazo:pt', 'in')
-      + kp('Atrasadas', P.atr, 'feitas após a data', 'atraso:pt', P.atr ? 'warn' : '')
-      + kp('Vencidas sem conferir', P.venc, 'no fim do período', 'vencidas:pt', P.venc ? 'out' : '')
-      + kp('Cumprimento', pct(P.cump), P.cumpOk + ' de ' + P.cumpN + ' avaliadas', 'cump:pt', P.cump != null && P.cump < cfg.meta ? 'warn' : 'in')
-      + '</div>');
-
-    // Gráficos
-    var gran = u.gran, sr = serieGran(M, lista, gran), lab = sr.map(function (r) { return r.a; });
-    var tipSerie = function (i) {
-      var r = sr[i];
-      return CA.tipMonth(rotSerie(r, gran) + (r.parcial ? ' · parcial' : ''), [['Índice', '<b>' + pct(r.ipo) + '</b>', cor(r.classe)], ['Meta', cfg.meta + '%', 'var(--muted)'], ['Prazos cumpridos', r.tot.cumpOk + ' de ' + r.tot.cumpN, 'var(--in)'], ['Pendências regularizadas', (r.cats.sv.pendReg + r.cats.pt.pendReg) + ' de ' + (r.cats.sv.pendN + r.cats.pt.pendN), 'var(--warn)']], r.ipo == null ? 'Sem demanda avaliável' : r.classe.nome);
-    };
-    var gseg = seg('gran', gran, [['dia', 'Dias'], ['semana', 'Semanas'], ['mes', 'Meses'], ['ano', 'Anos']]);
-    out += sec('Evolução da produtividade', gseg, CA.chart('prdEvo', { height: 260, labels: lab, series: [{ key: 'ipo', label: 'Índice', color: 'var(--c-blue)', type: 'line', values: sr.map(function (r) { return r.ipo; }) }], hlines: [{ v: cfg.meta, label: 'Meta ' + cfg.meta + '%' }], yfmt: function (v) { return Math.round(v) + '%'; }, ticks: function (i, ev) { return i % ev === 0 ? tick(sr[i], gran) : ''; }, tip: tipSerie, onPick: function (i) { abrirPeriodo(M, lista, sr[i].a, sr[i].b); }, aria: 'Evolução do índice' })
-      + '<p class="pr-note">Clique em um ponto para ver as obrigações daquele ' + ({ dia: 'dia', semana: 'semana', mes: 'mês', ano: 'ano' })[gran] + '. Linha tracejada: meta.</p>', 'pr-w8');
-    var cats = [['Antecipadas', R.tot.ant, 'var(--c-green)', 'antecipadas:all'], ['No prazo', R.tot.noPrazo, '#14A89A', 'noprazo_exato:all'], ['Com atraso', R.tot.atr, 'var(--c-orange)', 'atraso:all'], ['Vencidas em aberto', R.tot.venc, 'var(--c-red)', 'vencidas:all']];
+    /* 3. Evolução (índice, produção e pendências) e pontualidade */
+    out += evolucao(M, lista, cfg, R);
+    var cats = [['Antecipadas', Tt.ant, 'var(--c-green)', 'antecipadas:all'], ['No dia do prazo', Tt.noPrazo, '#14A89A', 'noprazo_exato:all'], ['Com atraso', Tt.atr, 'var(--c-orange)', 'atraso:all'], ['Vencidas em aberto', Tt.venc, 'var(--c-red)', 'vencidas:all']];
     var totP = cats.reduce(function (t, c) { return t + c[1]; }, 0);
-    out += sec('Pontualidade das entregas', '', '<div class="pr-dn">' + CA.chart('prdPont', { kind: 'donut', size: 170, slices: cats.map(function (c) { return { label: c[0], value: c[1], color: c[2] }; }), center: { v: String(totP), l: 'obrigações' }, fmt: function (v) { return v + (v === 1 ? ' obrigação' : ' obrigações'); }, emptyText: 'Nenhum prazo vencido no período', aria: 'Pontualidade' })
-      + '<ul class="pr-leg">' + cats.map(function (c) { return '<li><button type="button" data-prd="det" data-k="' + c[3] + '"><i style="background:' + c[2] + '"></i><span>' + c[0] + '</span><b class="num">' + c[1] + '</b><small>' + (totP ? Math.round(c[1] / totP * 100) : 0) + '%</small></button></li>'; }).join('') + '</ul></div>', 'pr-w4');
-    var prodS = sr;
-    out += sec('Produção efetiva', '<span class="pr-leg-i"><i style="background:var(--c-sky)"></i>previstas <i style="background:var(--c-green)"></i>realizadas</span>', CA.chart('prdProd', { kind: 'gbars', height: 230, labels: prodS.map(function (r) { return r.a; }), series: [{ name: 'Previstas', color: 'var(--c-sky)', values: prodS.map(function (r) { return r.tot.prev; }) }, { name: 'Realizadas', color: 'var(--c-green)', values: prodS.map(function (r) { return r.tot.real; }) }], yfmt: function (v) { return String(Math.round(v)); }, vfmt: function (v) { return String(v); }, valueLabels: prodS.length <= 14 ? 'all' : 'none', ticks: function (i, ev) { return i % ev === 0 ? tick(prodS[i], gran) : ''; }, tip: function (i) { var r = prodS[i]; return CA.tipMonth(rotSerie(r, gran), [['Previstas', String(r.tot.prev), 'var(--c-sky)'], ['Realizadas', String(r.tot.real), 'var(--c-green)'], ['Regularizações', String(r.tot.regPer), 'var(--c-orange)']], 'Realizadas incluem entregas antecipadas e regularizações'); }, onPick: function (i) { abrirPeriodo(M, lista, prodS[i].a, prodS[i].b); }, pickWord: 'período', aria: 'Previstas e realizadas' }), 'pr-w6');
-    var pdA = DT.diff(R.a, R.b) >= 20 ? R.a : DT.add(R.b, -59), pd = IPO.pendenciasPorDia(M, lista, pdA < M.inicio ? M.inicio : pdA, R.b);
-    out += sec('Evolução das pendências', '<small class="pr-h-s">abertas ao fim de cada dia</small>', CA.chart('prdPend', { height: 230, labels: pd.map(function (x) { return x.d; }), series: [{ key: 'sv', label: 'Serviços', color: 'var(--c-orange)', type: 'area', values: pd.map(function (x) { return x.sv; }) }, { key: 'pt', label: 'Portais', color: 'var(--c-violet)', type: 'line', values: pd.map(function (x) { return x.pt; }) }], yfmt: function (v) { return String(Math.round(v)); }, ticks: function (i, ev) { return i % ev === 0 ? ds(pd[i].d) : ''; }, tip: function (i) { var x = pd[i]; return CA.tipMonth(CA.dbr(x.d), [['Serviços', String(x.sv), 'var(--c-orange)'], ['Portais', String(x.pt), 'var(--c-violet)']], x.total ? x.total + ' pendente(s) no fim do dia' : 'Nenhuma pendência'); }, onPick: function (i) { abrirAbertasEm(M, lista, pd[i].d); }, aria: 'Pendências abertas por dia' }), 'pr-w6');
-    var PP = IPO.porPortal(M, lista).sort(function (a, b) { return (a.taxa == null) - (b.taxa == null) || (a.taxa || 0) - (b.taxa || 0); });
-    var ppAval = PP.filter(function (p) { return p.avaliadas; });
-    out += sec('Regularidade dos portais', '<a class="eh-m" href="#/produtividade/portais" aria-label="Ver por portal">' + ic('chev') + '</a>', ppAval.length
-      ? CA.chart('prdPort', { kind: 'gbars', height: 230, labels: ppAval.map(function (p) { return p.uid; }), series: [{ name: 'No prazo', color: 'var(--c-green)', values: ppAval.map(function (p) { return p.taxa; }) }], yfmt: function (v) { return Math.round(v) + '%'; }, vfmt: function (v) { return Math.round(v) + '%'; }, valueLabels: 'all', ticks: function (i) { return String(ppAval[i].cliente || '').split(' ')[0]; }, tip: function (i) { var p = ppAval[i]; return CA.tipMonth(p.cliente + ' · ' + p.inst, [['No prazo', String(p.noPrazo), 'var(--c-green)'], ['Atrasadas', String(p.atrasadas), 'var(--c-orange)'], ['Vencidas sem conferir', String(p.vencidas), 'var(--c-red)']], 'Cumprimento ' + pct(p.taxa)); }, onPick: function (i) { abrirPortal(M, ppAval[i].uid); }, pickWord: 'portal', aria: 'Cumprimento por portal' })
-      : '<div class="pr-empty"><b>' + PP.length + (PP.length === 1 ? ' portal acompanhado' : ' portais acompanhados') + '</b>Nenhuma conferência venceu ainda. A regularidade aparece a partir da primeira data programada' + (PP.length ? ' (' + ds(PP.map(function (p) { return p.proxima; }).filter(Boolean).sort()[0]) + ')' : '') + '.</div>', 'pr-w6');
+    out += sec('Pontualidade', '', '<div class="pr-dn">' + CA.chart('prdPont', { kind: 'donut', size: 150, height: 150, slices: cats.map(function (c) { return { label: c[0], value: c[1], color: c[2] }; }), center: { v: totP ? Math.round((Tt.ant + Tt.noPrazo) / totP * 100) + '%' : '—', l: 'no prazo' }, fmt: function (v) { return v + (v === 1 ? ' obrigação' : ' obrigações'); }, emptyText: 'Nenhum prazo vencido', aria: 'Pontualidade' })
+      + '<ul class="pr-leg">' + cats.map(function (c) { return '<li><button type="button" data-prd="det" data-k="' + c[3] + '"><i style="background:' + c[2] + '"></i><span>' + c[0] + '</span><b class="num">' + c[1] + '</b></button></li>'; }).join('') + '</ul></div>', 'pr-w4');
+
+    /* 4. Portais e histórico anual */
+    out += portaisCard(M, lista);
     out += anual(M, lista, cfg);
 
-    // Comparações e diagnóstico
-    out += comparacoes(M, lista);
+    /* 5. Diagnóstico */
     out += diagnosticoHTML(M, lista);
-    out += '</div>';
-    out += '<p class="pr-foot">Critérios da versão ' + M.cfg.versao + ' (pesos: serviços ' + cfg.pesos.servicos + '%, portais ' + cfg.pesos.portais + '%; prazos ' + cfg.componentes.prazos + '%, pendências ' + cfg.componentes.pendencias + '%). Todos os períodos usam os mesmos critérios para comparação justa; o registro diário guarda o resultado com os critérios de cada época. Dados desde ' + dd(M.inicio) + '. <a href="#/produtividade/criterios">Ver fórmulas e critérios</a></p>';
+    out += comparadorLivre(M, lista);
+    out += '</div><p class="pr-foot">Critérios v' + M.cfg.versao + ' · serviços ' + cfg.pesos.servicos + '% e portais ' + cfg.pesos.portais + '% · prazos ' + cfg.componentes.prazos + '% e pendências ' + cfg.componentes.pendencias + '% · dados desde ' + dd(M.inicio) + ' · <a href="#/produtividade/criterios">fórmulas</a></p>';
     return out;
   };
 
+  function deltaMini(v) {
+    if (!v) return '<small class="pr-dm none">—</small>';
+    var up = v.pp > 0.049, dn = v.pp < -0.049;
+    return '<small class="pr-dm ' + (up ? 'up' : dn ? 'dn' : 'eq') + '">' + (up ? '▲' : dn ? '▼' : '=') + ' ' + n1(Math.abs(v.pp)) + '</small>';
+  }
+  function controles(M, J) {
+    var u = U(), n = Object.keys(u.f).filter(function (k) { return u.f[k]; }).length;
+    return '<div class="pr-ctl">' + seg('per', u.per, PER.concat([['custom', 'Período']]))
+      + (u.per === 'custom' ? '<span class="pr-cust"><input type="date" data-prdd="de" value="' + esc(u.de) + '" max="' + M.hoje + '" aria-label="Início"><span>a</span><input type="date" data-prdd="ate" value="' + esc(u.ate) + '" max="' + M.hoje + '" aria-label="Fim"></span>'
+        : '<span class="pr-nav"><button type="button" data-prd="nav" data-v="-1" aria-label="Período anterior">' + ic('left') + '</button><b>' + esc(rotuloPer(J, M)) + '</b><button type="button" data-prd="nav" data-v="1" aria-label="Próximo período"' + (J.fimP >= M.hoje ? ' disabled' : '') + '>' + ic('chev') + '</button></span>')
+      + '<button type="button" class="pr-fbtn' + (n ? ' on' : '') + '" data-prd="filtros" aria-expanded="' + !!u.filtros + '" aria-label="Filtros">' + ic('search') + '<span>Filtros' + (n ? ' · ' + n : '') + '</span></button></div>';
+  }
+  function caixaFiltros(M) {
+    var u = U(), f = u.f, O = opcoes(M), n = Object.keys(f).filter(function (k) { return f[k]; }).length;
+    if (!u.filtros) return '';
+    return '<div class="pr-filtros">' + sel('cid', 'Acadêmico', O.al, f.cid) + sel('inst', 'Instituição', O.inst.map(function (x) { return [x[0], x[0]]; }), f.inst) + sel('portal', 'Portal', O.pts, f.portal)
+      + sel('tipo', 'Tipo de serviço', O.tipos.map(function (x) { return [x[0], x[0]]; }), f.tipo)
+      + sel('situacao', 'Situação', [['abertas', 'Pendentes'], ['concluidas', 'Concluídas'], ['regularizadas', 'Regularizadas após atraso']], f.situacao)
+      + sel('pontualidade', 'Pontualidade', [['antecipada', 'Antecipadas'], ['no_prazo', 'No prazo'], ['atraso', 'Com atraso'], ['vencida', 'Vencidas em aberto'], ['a_vencer', 'A vencer']], f.pontualidade)
+      + '<button type="button" class="btn-ghost sm" data-prd="limpar"' + (n ? '' : ' disabled') + '>Limpar</button></div>';
+  }
   function atualizadoTxt() {
     var d = ST.em ? new Date(ST.em) : null;
     return d ? 'às ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '';
   }
   function serieGran(M, lista, gran) {
     var de = gran === 'dia' ? DT.add(M.hoje, -29) : gran === 'semana' ? DT.add(M.hoje, -7 * 15) : M.inicio;
-    if (de < M.inicio && gran !== 'ano') de = gran === 'dia' ? de : M.inicio;
+    if (de < M.inicio && gran !== 'dia') de = M.inicio;
     return IPO.serie(M, lista, gran, de, M.hoje);
   }
   function tick(r, gran) {
-    if (gran === 'dia') return ds(r.a);
-    if (gran === 'semana') return ds(r.a);
+    if (gran === 'dia' || gran === 'semana') return ds(r.a);
     if (gran === 'mes') return CA.MES3[+r.a.slice(5, 7) - 1] + '/' + r.a.slice(2, 4);
     return r.a.slice(0, 4);
   }
@@ -239,42 +213,62 @@
     if (gran === 'mes') return CA.ymLabel(r.a.slice(0, 7));
     return 'Ano de ' + r.a.slice(0, 4);
   }
-  function listaAbertas(M, R) {
-    var L = R.itens.abertasFim.slice().sort(function (a, b) { return a.D.localeCompare(b.D); });
-    if (!L.length) return '';
-    var ref = R.b < M.hoje ? R.b : M.hoje;
-    return '<div class="pr-rows">' + L.slice(0, 5).map(function (o) { var d = DT.diff(o.D, ref); return '<button type="button" class="pr-row" data-prd="ob" data-k="' + esc(o.k) + '"><span class="pr-dias out">' + d + '<small>' + (d === 1 ? 'dia' : 'dias') + '</small></span><span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente) + ' · ' + esc(o.origemNome) + ' · venceu ' + ds(o.D) + '</small></span></button>'; }).join('')
-      + (L.length > 5 ? '<button type="button" class="lnk" data-prd="det" data-k="abertas:all">e mais ' + (L.length - 5) + '</button>' : '') + '</div>';
+  function pendencias(M, R) {
+    var L = R.itens.abertasFim.slice().sort(function (a, b) { return a.D.localeCompare(b.D); }), ref = R.b < M.hoje ? R.b : M.hoje;
+    var topo = '<div class="pr-pn"><button type="button" data-prd="det" data-k="abertas:all"><span>Em aberto</span><b class="num' + (L.length ? ' bad' : '') + '">' + L.length + '</b><small>' + (L.length ? R.tot.diasAbertas + ' dias de atraso somados' : 'nenhuma vencida') + '</small></button>'
+      + '<button type="button" data-prd="det" data-k="regularizadas:all"><span>Regularizadas</span><b class="num">' + R.tot.regPer + '</b><small>no período</small></button>'
+      + '<button type="button" data-prd="det" data-k="pend:all"><span>Controle</span><b class="num">' + pct(R.tot.pendN ? (R.cats.sv.pendReg + R.cats.pt.pendReg) / R.tot.pendN * 100 : null) + '</b><small>' + (R.cats.sv.pendReg + R.cats.pt.pendReg) + ' de ' + R.tot.pendN + '</small></button></div>';
+    var lista = L.length ? '<div class="pr-rows">' + L.slice(0, 4).map(function (o) { var d = DT.diff(o.D, ref); return '<button type="button" class="pr-row" data-prd="ob" data-k="' + esc(o.k) + '"><span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente) + ' · venceu ' + ds(o.D) + '</small></span><span class="pr-dias">' + d + ' d</span></button>'; }).join('')
+      + (L.length > 4 ? '<button type="button" class="lnk" data-prd="det" data-k="abertas:all">Ver todas (' + L.length + ')</button>' : '') + '</div>'
+      : '<p class="pr-ok">' + ic('check') + 'Nenhuma obrigação vencida em aberto.</p>';
+    return sec('Pendências', '', topo + lista, 'pr-w5');
+  }
+  function evolucao(M, lista, cfg, R) {
+    var u = U(), gran = u.gran, graf = u.graf || 'indice', body;
+    var abas = '<div class="pr-tabs">' + [['indice', 'Índice'], ['producao', 'Produção'], ['pendencias', 'Pendências']].map(function (t) { return '<button type="button" data-prd="graf" data-v="' + t[0] + '" aria-pressed="' + (graf === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    var gseg = graf === 'pendencias' ? '' : seg('gran', gran, [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']]);
+    if (graf === 'pendencias') {
+      var pdA = DT.diff(R.a, R.b) >= 20 ? R.a : DT.add(R.b, -59), pd = IPO.pendenciasPorDia(M, lista, pdA < M.inicio ? M.inicio : pdA, R.b);
+      body = CA.chart('prdPend', { height: 250, labels: pd.map(function (x) { return x.d; }), series: [{ key: 'sv', label: 'Serviços', color: 'var(--c-orange)', type: 'area', values: pd.map(function (x) { return x.sv; }) }, { key: 'pt', label: 'Portais', color: 'var(--c-violet)', type: 'line', values: pd.map(function (x) { return x.pt; }) }], yfmt: function (v) { return String(Math.round(v)); }, ticks: function (i, ev) { return i % ev === 0 ? ds(pd[i].d) : ''; }, tip: function (i) { var x = pd[i]; return CA.tipMonth(CA.dbr(x.d), [['Serviços', String(x.sv), 'var(--c-orange)'], ['Portais', String(x.pt), 'var(--c-violet)']], x.total ? x.total + ' em aberto no fim do dia' : 'Nenhuma pendência'); }, onPick: function (i) { abrirAbertasEm(M, lista, pd[i].d); }, aria: 'Pendências abertas por dia' });
+    } else {
+      var sr = serieGran(M, lista, gran), tk = function (i, ev) { return i % ev === 0 ? tick(sr[i], gran) : ''; }, pick = function (i) { abrirPeriodo(M, lista, sr[i].a, sr[i].b); };
+      body = graf === 'indice'
+        ? CA.chart('prdEvo', { height: 250, labels: sr.map(function (r) { return r.a; }), series: [{ key: 'ipo', label: 'Índice', color: 'var(--c-blue)', type: 'line', values: sr.map(function (r) { return r.ipo; }) }], hlines: [{ v: cfg.meta, label: 'Meta ' + cfg.meta + '%' }], yfmt: function (v) { return Math.round(v) + '%'; }, ticks: tk, onPick: pick, aria: 'Evolução do índice',
+          tip: function (i) { var r = sr[i]; return CA.tipMonth(rotSerie(r, gran) + (r.parcial ? ' · parcial' : ''), [['Índice', '<b>' + pct(r.ipo) + '</b>', cor(r.classe)], ['Prazos cumpridos', r.tot.cumpOk + ' de ' + r.tot.cumpN, 'var(--in)'], ['Pendências regularizadas', (r.cats.sv.pendReg + r.cats.pt.pendReg) + ' de ' + (r.cats.sv.pendN + r.cats.pt.pendN), 'var(--warn)']], r.ipo == null ? 'Sem demanda' : r.classe.nome); } })
+        : CA.chart('prdProd', { kind: 'gbars', height: 250, labels: sr.map(function (r) { return r.a; }), series: [{ name: 'Previstas', color: 'var(--c-sky)', values: sr.map(function (r) { return r.tot.prev; }) }, { name: 'Realizadas', color: 'var(--c-green)', values: sr.map(function (r) { return r.tot.real; }) }], yfmt: function (v) { return String(Math.round(v)); }, vfmt: function (v) { return String(v); }, valueLabels: sr.length <= 12 ? 'all' : 'none', ticks: tk, onPick: pick, pickWord: 'período', aria: 'Previstas e realizadas',
+          tip: function (i) { var r = sr[i]; return CA.tipMonth(rotSerie(r, gran), [['Previstas', String(r.tot.prev), 'var(--c-sky)'], ['Realizadas', String(r.tot.real), 'var(--c-green)']], 'Realizadas incluem antecipações e regularizações'); } });
+    }
+    var leg = graf === 'producao' ? '<span class="pr-lg"><i style="background:var(--c-sky)"></i>Previstas<i style="background:var(--c-green)"></i>Realizadas</span>' : graf === 'pendencias' ? '<span class="pr-lg"><i style="background:var(--c-orange)"></i>Serviços<i style="background:var(--c-violet)"></i>Portais</span>' : '<span class="pr-lg"><i style="background:var(--c-blue)"></i>Índice<i class="dash"></i>Meta ' + cfg.meta + '%</span>';
+    return '<section class="ec pr-sec pr-w8"><div class="eh pr-evh">' + abas + gseg + '</div>' + body + '<div class="pr-evf">' + leg + '<span>Clique para ver as obrigações</span></div></section>';
+  }
+  function portaisCard(M, lista) {
+    var PP = IPO.porPortal(M, lista), av = PP.filter(function (p) { return p.avaliadas; }).sort(function (a, b) { return a.taxa - b.taxa; });
+    var link = '<a class="pr-more" href="#/produtividade/portais">Detalhar</a>';
+    if (!av.length) return sec('Regularidade dos portais', link, '<div class="pr-empty">' + PP.length + (PP.length === 1 ? ' portal acompanhado' : ' portais acompanhados') + '. A regularidade aparece quando a primeira conferência programada vencer' + (PP.length ? ' (' + ds(PP.map(function (p) { return p.proxima; }).filter(Boolean).sort()[0]) + ')' : '') + '.</div>', 'pr-w6');
+    return sec('Regularidade dos portais', link, '<div class="pr-pp">' + av.slice(0, 6).map(function (p) {
+      return '<button type="button" class="pr-ppi" data-prd="portal" data-k="' + esc(p.uid) + '"><span class="m"><b>' + esc(p.cliente) + '</b><small>' + esc(p.inst) + ' · ' + p.noPrazo + ' de ' + p.avaliadas + ' no prazo</small></span>' + barra(p.taxa, M.cfg.p.meta, cor(IPO.classe(M.cfg.p, p.taxa))) + '<b class="num">' + pct(p.taxa) + '</b></button>';
+    }).join('') + '</div>' + (av.length > 6 ? '<p class="pr-note">Mostrando os 6 com menor cumprimento de ' + av.length + '.</p>' : ''), 'pr-w6');
   }
   function anual(M, lista, cfg) {
     var anos = IPO.serie(M, lista, 'ano', M.inicio, M.hoje), hoje = M.hoje;
     var mesmo = anos.map(function (r) { var a = r.a, b = a.slice(0, 4) + hoje.slice(4); if (b > r.rotB) b = r.rotB; return IPO.avaliar(M, lista, a, b < hoje ? b : hoje); });
-    var body = CA.chart('prdAno', { kind: 'gbars', height: 210, labels: anos.map(function (r) { return r.a.slice(0, 4); }), series: [{ name: 'Ano', color: 'var(--c-blue)', values: anos.map(function (r) { return r.ipo; }) }, { name: 'Até ' + ds(hoje).split('/').reverse().join('/'), color: 'var(--c-violet)', values: mesmo.map(function (r) { return r.ipo; }) }], yfmt: function (v) { return Math.round(v) + '%'; }, vfmt: function (v) { return n1(v) + '%'; }, valueLabels: 'all', barMax: 44, tip: function (i) { return CA.tipMonth('Ano de ' + anos[i].a.slice(0, 4) + (anos[i].parcial ? ' · em andamento' : ''), [['Índice do ano', '<b>' + pct(anos[i].ipo) + '</b>', 'var(--c-blue)'], ['Até ' + ds(hoje) + ' (período equivalente)', pct(mesmo[i].ipo), 'var(--c-violet)'], ['Obrigações avaliadas', String(anos[i].tot.cumpN), 'transparent']], anos[i].classe.nome); }, onPick: function (i) { abrirPeriodo(M, lista, anos[i].a, anos[i].b); }, pickWord: 'ano', aria: 'Índice por ano' });
-    var nota = anos.length < 2 ? '<p class="pr-note">O histórico operacional começa em ' + dd(M.inicio) + '. A comparação entre anos aparece automaticamente a partir de ' + (+hoje.slice(0, 4) + 1) + '.</p>' : '<p class="pr-note">Barras lilases comparam o mesmo trecho de cada ano (1º/jan até ' + ds(hoje) + '), sem confrontar ano incompleto com ano completo.</p>';
-    return sec('Evolução histórica anual', '', body + nota, 'pr-w6');
+    var body = CA.chart('prdAno', { kind: 'gbars', height: 190, labels: anos.map(function (r) { return r.a.slice(0, 4); }), series: [{ name: 'Ano', color: 'var(--c-blue)', values: anos.map(function (r) { return r.ipo; }) }, { name: 'Mesmo trecho', color: 'var(--c-violet)', values: mesmo.map(function (r) { return r.ipo; }) }], yfmt: function (v) { return Math.round(v) + '%'; }, vfmt: function (v) { return n1(v) + '%'; }, valueLabels: 'all', barMax: 40, tip: function (i) { return CA.tipMonth('Ano de ' + anos[i].a.slice(0, 4) + (anos[i].parcial ? ' · em andamento' : ''), [['Ano', '<b>' + pct(anos[i].ipo) + '</b>', 'var(--c-blue)'], ['1º/jan a ' + ds(hoje), pct(mesmo[i].ipo), 'var(--c-violet)']], anos[i].classe.nome); }, onPick: function (i) { abrirPeriodo(M, lista, anos[i].a, anos[i].b); }, pickWord: 'ano', aria: 'Índice por ano' });
+    var nota = anos.length < 2 ? 'Comparação entre anos a partir de ' + (+hoje.slice(0, 4) + 1) + '.' : 'Lilás: mesmo trecho de cada ano (1º/jan a ' + ds(hoje) + ').';
+    return sec('Evolução anual', '<span class="pr-h-s">' + nota + '</span>', body, 'pr-w6');
   }
-  function comparacoes(M, lista) {
-    var u = U();
-    var linhas = PER.map(function (p) {
-      var c = IPO.comparar(M, lista, p[0], M.hoje);
-      return '<tr><th>' + p[1] + '</th><td><b>' + pct(c.atual.ipo) + '</b><small>' + faixaTxt(c.atual.a, c.atual.b) + '</small></td><td>' + pct(c.anterior.ipo) + '<small>' + faixaTxt(c.anterior.a, c.anterior.b) + '</small></td><td>' + delta(c.dif) + '</td></tr>';
-    }).join('');
-    var cust = '';
+  function comparadorLivre(M, lista) {
+    var u = U(), res = '';
     if (DT.isISO(u.ca) && DT.isISO(u.cb) && DT.isISO(u.cc) && DT.isISO(u.cd) && u.ca <= u.cb && u.cc <= u.cd) {
       var A = IPO.avaliar(M, lista, u.ca, u.cb), B = IPO.avaliar(M, lista, u.cc, u.cd);
-      cust = '<tr class="pr-cust-r"><th>Personalizado</th><td><b>' + pct(A.ipo) + '</b><small>' + faixaTxt(A.a, A.b) + '</small></td><td>' + pct(B.ipo) + '<small>' + faixaTxt(B.a, B.b) + '</small></td><td>' + delta(IPO.variacao(A.ipo, B.ipo)) + '</td></tr>';
+      res = '<span class="pr-cmpr"><b>' + pct(A.ipo) + '</b> × <b>' + pct(B.ipo) + '</b> ' + delta(IPO.variacao(A.ipo, B.ipo)) + '</span>';
     }
-    var form = '<div class="pr-cmpf"><span>Comparar</span><input type="date" data-prdc="ca" value="' + esc(u.ca) + '" aria-label="Período A, início"><span>a</span><input type="date" data-prdc="cb" value="' + esc(u.cb) + '" aria-label="Período A, fim"><span>com</span><input type="date" data-prdc="cc" value="' + esc(u.cc) + '" aria-label="Período B, início"><span>a</span><input type="date" data-prdc="cd" value="' + esc(u.cd) + '" aria-label="Período B, fim"></div>';
-    return sec('Comparações automáticas', '', '<div class="pr-tw"><table class="pr-t"><thead><tr><th></th><th>Atual</th><th>Anterior equivalente</th><th>Diferença</th></tr></thead><tbody>' + linhas + cust + '</tbody></table></div>' + form
-      + '<p class="pr-note">Período em andamento é comparado com o mesmo trecho do período anterior (ex.: 1º a ' + ds(M.hoje) + ' com o mesmo intervalo do mês passado). Diferença em pontos percentuais; entre parênteses, a variação relativa.</p>', 'pr-w6');
+    return '<details class="ec pr-sec pr-cmpd"' + (res ? ' open' : '') + '><summary>Comparar dois períodos quaisquer</summary><div class="pr-cmpf"><input type="date" data-prdc="ca" value="' + esc(u.ca) + '" aria-label="Período A, início"><span>a</span><input type="date" data-prdc="cb" value="' + esc(u.cb) + '" aria-label="Período A, fim"><span>com</span><input type="date" data-prdc="cc" value="' + esc(u.cc) + '" aria-label="Período B, início"><span>a</span><input type="date" data-prdc="cd" value="' + esc(u.cd) + '" aria-label="Período B, fim">' + res + '</div></details>';
   }
   function diagnosticoHTML(M, lista) {
     var g = IPO.diagnostico(M, lista);
     var bloco = function (t, arr, cls) { return arr.length ? '<div class="pr-dg ' + cls + '"><h3>' + t + '</h3><ul>' + arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : ''; };
-    var body = '<p class="pr-dg-r">' + g.resumo.map(esc).join(' ') + '</p>'
-      + bloco('Causas de queda', g.causas, 'out') + bloco('Fatores de melhoria', g.melhorias, 'in') + bloco('Pontos de atenção', g.pontos, 'info') + bloco('Recomendações e prioridades', g.recomendacoes, 'act')
-      + '<p class="pr-note">Diagnóstico gerado automaticamente a partir das obrigações registradas; nenhum dado é estimado.' + (g.tendencia && g.tendencia.estado !== 'insuficiente' ? ' Tendência: ' + esc(g.tendencia.texto.toLowerCase()) + ' (' + ppT(g.tendencia.variacao) + ' em ' + g.tendencia.meses + ' meses; oscilações menores que ' + n1(Math.max(g.tendencia.limiar, g.tendencia.ruido)) + ' p.p. são tratadas como estabilidade).' : '') + '</p>';
-    return sec('Diagnóstico da produtividade', '', body, 'pr-w6 pr-diag');
+    var esq = bloco('Recomendações', g.recomendacoes, 'act') + bloco('O que piorou', g.causas, 'out') + bloco('O que melhorou', g.melhorias, 'in');
+    return sec('Diagnóstico', '', '<p class="pr-dg-r">' + g.resumo.map(esc).join(' ') + '</p><div class="pr-dgg"><div>' + esq + '</div><div>' + bloco('Pontos de atenção', g.pontos, 'info') + '</div></div>', 'pr-diag');
   }
 
   /* ---------- Detalhamentos ---------- */
@@ -360,10 +354,10 @@
     };
     var L = base.filter(filtro).sort(function (a, b) { return String(b.D || '0').localeCompare(String(a.D || '0')); });
     var cont = function (g) { var s = u.obF; u.obF = g; var n = base.filter(filtro).length; u.obF = s; return n; };
-    var out = '<div class="page-head"><div><h1>Registro de obrigações</h1><p>' + M.lista.length + ' obrigações no registro permanente (serviços, prazos, agendamentos, atividades e conferências de portais). Clique para ver o histórico completo.</p></div></div>';
-    out += '<div class="pr-top">' + barraFiltros(M, janela(M), true) + '</div>';
+    var out = '<div class="pr-head"><div><h1>Registro de obrigações</h1><p>' + M.lista.length + ' obrigações registradas · clique para ver o histórico</p></div></div>';
+    var nF = Object.keys(u.f).filter(function (k) { return u.f[k]; }).length;
     out += '<div class="pr-obbar"><div class="seg es">' + grupos.map(function (g) { return '<button type="button" data-prd="obF" data-v="' + g[0] + '" aria-pressed="' + (u.obF === g[0]) + '">' + g[1] + ' <small>' + cont(g[0]) + '</small></button>'; }).join('') + '</div>'
-      + '<input type="search" class="pr-q" id="prdQ" placeholder="Buscar obrigação, aluno ou código" value="' + esc(u.q || '') + '"></div>';
+      + '<input type="search" class="pr-q" id="prdQ" placeholder="Buscar obrigação, aluno ou código" value="' + esc(u.q || '') + '"><button type="button" class="pr-fbtn' + (nF ? ' on' : '') + '" data-prd="filtros" aria-expanded="' + !!u.filtros + '">' + ic('search') + '<span>Filtros' + (nF ? ' · ' + nF : '') + '</span></button></div>' + caixaFiltros(M);
     out += '<section class="ec pr-sec">' + (L.length ? '<div class="pr-obs">' + L.slice(0, 400).map(function (o) { return linhaOb(o, M); }).join('') + '</div>' + (L.length > 400 ? '<p class="pr-note">Mostrando 400 de ' + L.length + '. Refine com os filtros.</p>' : '') : '<div class="empty"><b>Nenhuma obrigação</b>Ajuste os filtros.</div>') + '</section>';
     return out;
   };
@@ -373,7 +367,7 @@
     carregar();
     var M = ST.M; if (!M) return aguarde();
     var lista = IPO.filtrar(M, U().f), PP = IPO.porPortal(M, lista).sort(function (a, b) { return String(a.cliente).localeCompare(String(b.cliente), 'pt-BR'); });
-    var out = '<div class="page-head"><div><h1>Regularidade dos portais</h1><p>Cada portal é avaliado pela própria periodicidade: a obrigação vence na data programada na conferência anterior. Conferência atrasada pesa no índice até ser feita.</p></div></div>';
+    var out = '<div class="pr-head"><div><h1>Regularidade dos portais</h1><p>Cada portal é avaliado pela própria periodicidade</p></div></div>';
     if (!PP.length) return out + '<section class="ec pr-sec"><div class="empty"><b>Nenhum portal acompanhado</b>Cadastre portais em Agenda › Portais acadêmicos.</div></section>';
     out += '<section class="ec pr-sec"><div class="pr-tw"><table class="pr-t pr-tp"><thead><tr><th>Portal</th><th>Avaliadas</th><th>No prazo</th><th>Atrasadas</th><th>Vencidas</th><th>Cumprimento</th><th>Descumprimento</th><th>Atividades identificadas</th><th>Próxima</th></tr></thead><tbody>'
       + PP.map(function (p) {
@@ -389,7 +383,7 @@
     var M = ST.M; if (!M) return aguarde();
     var c = M.cfg.p, v = M.cfg;
     var num = function (id, lb, val, min, max, suf) { return '<label class="pr-f"><span>' + lb + '</span><span class="pr-in"><input type="number" id="' + id + '" value="' + val + '" min="' + min + '" max="' + max + '" step="1"><em>' + (suf || '%') + '</em></span></label>'; };
-    var out = '<div class="page-head"><div><h1>Critérios e histórico</h1><p>Pesos, meta e faixas são versionados: cada alteração cria uma nova versão, e as anteriores ficam preservadas com a data em que valeram.</p></div></div><div class="pr-grid">';
+    var out = '<div class="pr-head"><div><h1>Critérios e histórico</h1><p>Cada alteração cria uma nova versão; as anteriores ficam preservadas</p></div></div><div class="pr-grid">';
     out += sec('Critérios em vigor <small class="pr-h-s">versão ' + v.versao + ' · desde ' + dd(v.desde) + '</small>', '', '<div class="pr-form">'
       + '<fieldset><legend>Peso das categorias no índice</legend>' + num('cPs', 'Serviços acadêmicos', c.pesos.servicos, 0, 100) + num('cPp', 'Conferências de portais', c.pesos.portais, 0, 100) + '</fieldset>'
       + '<fieldset><legend>Dentro de cada categoria</legend>' + num('cCp', 'Cumprimento dos prazos', c.componentes.prazos, 0, 100) + num('cCr', 'Controle das pendências', c.componentes.pendencias, 0, 100) + '</fieldset>'
@@ -451,6 +445,7 @@
     if (k === 'per') { u.per = v; if (b.hasAttribute('data-hoje') || v !== 'custom') u.ref = ''; if (v === 'custom' && !u.de && M) { var J = janela(M); u.de = J.a; u.ate = J.b; } }
     else if (k === 'nav' && M) { var J2 = janela(M), ref = IPO.voltar(J2.tipo, J2.a, -Number(v)); if (ref > M.hoje) return; u.ref = ref; }
     else if (k === 'gran') u.gran = v;
+    else if (k === 'graf') u.graf = v;
     else if (k === 'filtros') u.filtros = !u.filtros;
     else if (k === 'limpar') u.f = {};
     else if (k === 'obF') u.obF = v;
@@ -480,5 +475,5 @@
     var antes = CA.S.revision;
     return pull0.apply(this, arguments).then(function (v) { if (CA.S.revision !== antes && CA.S.route.area === 'produtividade') carregar(true); return v; });
   };
-  setInterval(function () { if (CA.S.route && CA.S.route.area === 'produtividade' && ST.M && ST.M.hoje !== CA.hojeBA()) carregar(true); }, 60 * 1000);
+  setInterval(function () { if (CA.S.route && CA.S.route.area === 'produtividade' && ST.M && ST.M.hoje !== CA.hojeBA() && Date.now() - ST.em > 5 * 60 * 1000) carregar(true); }, 60 * 1000);
 })(window.CA);
