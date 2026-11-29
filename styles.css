@@ -2219,7 +2219,11 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .drawer .ec-x .aq-t > * { padding: 8px 0; }
 
 /* ===== Análise de receita v3.8.0: 5 quadros (modelo enviado) ===== */
-.ag { --aq-1: var(--c-sky); --aq-2: var(--c-green); --aq-3: var(--c-violet); --aq-4: var(--c-blue); --ap-hd: var(--surface-2); --ap-bg: var(--surface); --ap-bd: var(--line); }
+.ag { --aq-1: var(--c-sky); --aq-2: var(--c-violet); --aq-3: var(--c-orange); --aq-4: var(--c-green); --ap-hd: var(--surface-2); --ap-bg: var(--surface); --ap-bd: var(--line); }
+.ap-total { --aq-4: var(--st-g3); --aq-1: var(--c-green); }
+.ap-comparativo { --aq-4: var(--c-blue); --aq-1: color-mix(in srgb, var(--c-blue) 30%, var(--line-strong)); }
+.ap-servicos { --ranking-cor: var(--c-violet); }
+.ap-clientes { --ranking-cor: color-mix(in srgb, var(--c-orange) 65%, var(--gold-ink)); }
 .ec-an { grid-column: 1 / -1 !important; }
 .ec-la, .ec-me, .ec-sv { grid-column: span 4 !important; }
 .ag { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 8px; }
@@ -2252,7 +2256,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .acl.hov .col.on .hl, .chart-box.hov .ahb .hr.on .hl { fill: color-mix(in srgb, var(--aq-1) 30%, transparent); }
 .chart-box .ahb .ax { stroke: var(--line-strong); }
 .chart-box .ahb .hn { fill: var(--ink-2); font-size: 10px; font-weight: 600; }
-.chart-box .ahb .hb { fill: var(--c-blue); }
+.chart-box .ahb .hb { fill: var(--ranking-cor, var(--c-blue)); }
 .chart-box .ahb .hv { fill: var(--ink); font-size: 10px; font-weight: 700; }
 .chart-box .ahb .hr { cursor: default; }
 .drawer .ec-x .ag { grid-template-rows: 300px 300px; }
