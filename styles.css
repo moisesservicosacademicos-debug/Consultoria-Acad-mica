@@ -2282,3 +2282,10 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 @media (min-width: 1280px) and (min-height: 600px) {
   .erp { grid-template-rows: auto minmax(375px, 1fr) clamp(140px, 23vh, 220px) !important; }
 }
+.chart-box .agg .gc { fill: var(--muted); font-size: 9px; font-weight: 600; }
+/* painel sem barra de rolagem no computador (v3.8.6) */
+@media (min-width: 1280px) and (min-height: 600px) {
+  .erp { height: calc(100dvh - var(--hdr-h) - 52px) !important; }
+  body:has(.erp) { overflow: hidden; }
+  body:has(.erp) .main, body:has(.erp) main { overflow: hidden; }
+}

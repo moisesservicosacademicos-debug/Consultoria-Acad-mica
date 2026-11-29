@@ -404,16 +404,17 @@
   /* meio círculo (receita do ano) — cfg = { v, max, center, left, right, sub } */
   function drawGauge(box, cfg) {
     var W = Math.max(200, box.clientWidth), H = Math.max(80, box.clientHeight || 150);
-    var labelOffset = 22, arcHeight = H - labelOffset - 5;
-    var r = Math.max(32, Math.min(W / 2 - 60, arcHeight - 3)), th = Math.max(10, r * .2), cx = W / 2, cy = (arcHeight + r) / 2;
+    var foot = 30, r = Math.max(30, Math.min(W / 2 - 70, H - foot - 8)), th = Math.max(9, r * .17), cx = W / 2, cy = 4 + r + (H - foot - 4 - r) / 2;
     var p = cfg.max > 0 ? Math.max(0, Math.min(1, cfg.v / cfg.max)) : 0, rm = r - th / 2;
     var arc = function (f0, f1) { var a = Math.PI * (1 + f0), b = Math.PI * (1 + f1); return 'M' + (cx + rm * Math.cos(a)) + ',' + (cy + rm * Math.sin(a)) + 'A' + rm + ',' + rm + ' 0 0 1 ' + (cx + rm * Math.cos(b)) + ',' + (cy + rm * Math.sin(b)); };
-    var fs = Math.max(12, Math.min(17, r * .18)), inner = r - th - 4, subOk = cfg.sub && cfg.sub.length * 5.3 / 2 < Math.sqrt(Math.max(0, inner * inner - 9));
-    var s = svgOpen('agg', W, H, cfg.aria) + '<path class="gt" data-t="0" d="' + arc(0, 1) + '" style="stroke-width:' + th + '"/>' + (p > 0 ? '<path class="gf" data-t="0" d="' + arc(0, Math.max(.004, p)) + '" style="stroke-width:' + th + '"/>' : '')
-      + '<text class="gv" x="' + cx + '" y="' + (cy - (subOk ? 15 : 4)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(cfg.center) + '</text>'
-      + (subOk ? '<text class="gs" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>' : '')
-      + '<text class="ge" x="' + (cx - rm) + '" y="' + (cy + labelOffset) + '" text-anchor="middle">' + esc(cfg.left) + '</text>'
-      + '<text class="ge" x="' + (cx + rm) + '" y="' + (cy + labelOffset) + '" text-anchor="middle">' + esc(cfg.right) + '</text>';
+    var inner = r - th - 3, fs = Math.max(12, Math.min(17, inner * .26)), subOk = cfg.sub && cfg.sub.length * 5 / 2 < inner - 4;
+    var s = svgOpen('agg', W, H, cfg.aria) + '<path class="gt" data-t="0" d="' + arc(0, 1) + '" style="stroke-width:' + th + ';stroke-linecap:butt"/>' + (p > 0 ? '<path class="gf" data-t="0" d="' + arc(0, Math.max(.004, p)) + '" style="stroke-width:' + th + ';stroke-linecap:butt"/>' : '')
+      + '<text class="gv" x="' + cx + '" y="' + (cy - (subOk ? 14 : 3)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(cfg.center) + '</text>'
+      + (subOk ? '<text class="gs" x="' + cx + '" y="' + (cy - 1) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>' : '');
+    [[cx - rm, cfg.left, cfg.leftCap], [cx + rm, cfg.right, cfg.rightCap]].forEach(function (e) {
+      var x = Math.min(Math.max(e[0], 48), W - 48);
+      s += '<text class="ge" x="' + x + '" y="' + (cy + 15) + '" text-anchor="middle">' + esc(e[1]) + '</text>' + (e[2] ? '<text class="gc" x="' + x + '" y="' + (cy + 27) + '" text-anchor="middle">' + esc(e[2]) + '</text>' : '');
+    });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, [cfg.tip]);
   }
   /* colunas: agrupadas (2 séries) ou simples com tons — cfg = { cats:[], series:[{name,color,values}], shades:[], tips:[] } */
