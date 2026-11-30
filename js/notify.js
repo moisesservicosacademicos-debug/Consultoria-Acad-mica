@@ -70,9 +70,9 @@
       + '<div class="nc-top"><span class="nc-type"><span class="nc-ic">' + ICO[n.tipo] + '</span>' + rotulo(n) + '</span><span class="nc-badge">' + quandoCurto(n) + '</span></div>'
       + '<b class="nc-title">' + esc(n.titulo) + '</b>'
       + '<div class="nc-meta"><span class="nc-av">' + esc(ini) + '</span><span class="nc-who">' + esc(n.nome || 'Sem cliente') + '</span>'
-      + (n.data ? '<span class="nc-dot"></span><span class="nc-date">' + CA.dbr(n.data) + '</span>' : '') + (n.cod && n.cod.toLowerCase() !== rotulo(n).toLowerCase() ? '<span class="nc-code">' + esc(n.cod) + '</span>' : '') + '</div>'
+      + (n.data ? '<span class="nc-dot"></span><span class="nc-date">' + CA.dbr(n.data) + '</span>' : '') + (n.cod && n.cod.toLowerCase() !== rotulo(n).toLowerCase() ? '<span class="nc-code">' + esc(n.cod) + '</span>' : '')
+      + '<span class="nc-act"><button type="button" class="btn sm ghost" data-nact="' + n.abrir[0] + '" data-uid="' + esc(n.abrir[1]) + '">Abrir</button><button type="button" class="btn sm primary" data-nact="' + n.resolver[0] + '" data-uid="' + esc(n.resolver[1]) + '">' + acao + '</button></span></div>'
       + (n.linhas && n.linhas.length ? '<ul class="nc-items">' + n.linhas.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
-      + '<div class="nc-act"><button type="button" class="btn sm ghost" data-nact="' + n.abrir[0] + '" data-uid="' + esc(n.abrir[1]) + '">Abrir</button><button type="button" class="btn sm primary" data-nact="' + n.resolver[0] + '" data-uid="' + esc(n.resolver[1]) + '">' + acao + '</button></div>'
       + '</article>';
   }
 
@@ -212,13 +212,21 @@
       + (prox ? ' · ' + prox + (prox === 1 ? ' próximo do prazo' : ' próximos do prazo') : '');
     document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\)\s*/, '');
   }
+  /* redesenha o painel sem perder a posição da rolagem (e não redesenha se nada mudou) */
+  function pintar(p, html) {
+    if (!p || p.hidden) return;
+    if (p._html === html) return;
+    var l = p.querySelector('.nt-l'), top = l ? l.scrollTop : 0;
+    p._html = html; p.innerHTML = html;
+    var l2 = p.querySelector('.nt-l'); if (l2 && top) l2.scrollTop = top;
+  }
   function sincronizar() {
     if (!CA.S || !CA.S.data) return;
     var L = itens(); contar(L);
-    var p = $('notifPanel'); if (p && !p.hidden) p.innerHTML = painelHTML(L);
+    var p = $('notifPanel'); pintar(p, painelHTML(L));
   }
   CA.sincronizarSino = sincronizar;
-  function refreshPainel() { var p = $('notifPanel'); if (p && !p.hidden) { var L = itens(); contar(L); p.innerHTML = painelHTML(L); } }
+  function refreshPainel() { var p = $('notifPanel'); if (p && !p.hidden) { var L = itens(); contar(L); pintar(p, painelHTML(L)); } }
   document.addEventListener('click', async function (e) {
     var b = e.target.closest('[data-np]'); if (!b || P.busy) return;
     e.stopPropagation();
@@ -238,17 +246,17 @@
     var A = atrasados(L), prox = L.filter(function (n) { return n.dias >= 0; });
     var pills = (A.length ? '<span class="nt-pill late">' + A.length + ' em atraso</span>' : '<span class="nt-pill ok">Nada em atraso</span>')
       + (prox.length ? '<span class="nt-pill">' + prox.length + ' a vencer' + '</span>' : '');
-    var sec = function (t, lista) { return lista.length ? '<div class="nt-sec">' + t + '</div>' + lista.map(function (n) { return linha(n); }).join('') : ''; };
-    return '<div class="nt-h"><b>Notificações</b><span class="nt-pills">' + pills + '</span></div>'
+    var sec = function (t, lista) { return lista.length ? '<div class="nt-sec"><span>' + t + '</span><em>' + lista.length + '</em></div>' + lista.map(function (n) { return linha(n); }).join('') : ''; };
+    return '<div class="nt-h"><div><b>Notificações</b><small>' + (L.length ? L.length + (L.length === 1 ? ' pendência' : ' pendências') + ' para acompanhar' : 'Tudo em dia') + '</small></div><span class="nt-pills">' + pills + '</span></div>'
       + pushBox()
-      + (L.length ? '<div class="nt-l">' + (A.length && prox.length ? sec('Em atraso', A) + sec('Próximos prazos', prox) : L.map(function (n) { return linha(n); }).join('')) + '</div>'
+      + (L.length ? '<div class="nt-l">' + sec('Em atraso', A) + sec('A vencer', prox) + '</div>'
         : '<div class="nt-e"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b>Nenhuma notificação no momento</b><span>Você será avisado 2 dias antes de cada entrega, prova, agendamento e conferência de portal.</span></div>')
-      + '<div class="nt-f"><span>O sino conta só os atrasados · prazos aparecem 2 dias antes</span><a href="#/agenda/prazos" data-nclose>Ver agenda <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>';
+      + '<div class="nt-f"><span>O sino conta só os atrasados</span><a href="#/agenda/prazos" data-nclose>Ver agenda <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>';
   }
   function abrirPainel() {
     var p = $('notifPanel'), b = $('btnNotif');
     var L = itens(); contar(L);
-    p.innerHTML = painelHTML(L); p.hidden = false; b.setAttribute('aria-expanded', 'true');
+    p._html = painelHTML(L); p.innerHTML = p._html; p.hidden = false; b.setAttribute('aria-expanded', 'true');
     fecharAlerta(true);
   }
   function fecharPainel() { var p = $('notifPanel'); if (!p || p.hidden) return; p.hidden = true; $('btnNotif').setAttribute('aria-expanded', 'false'); }
@@ -264,10 +272,10 @@
     var a = $('notifAlert'), atr = L.length;
     var tit = atr === 1 ? '1 item em atraso' : atr + ' itens em atraso';
     a.className = 'nt-alert late';
-    a.innerHTML = '<div class="na-h"><span class="na-ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><div><b>Atenção: ' + tit + '</b><span>Confira e não deixe passar. O aviso continua até ser marcado como resolvido.</span></div>'
+    a.innerHTML = '<div class="na-h"><span class="na-ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><div><b>' + tit + '</b><span>O aviso volta até cada item ser resolvido.</span></div>'
       + '<button type="button" class="na-x" data-nx aria-label="Fechar aviso"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
-      + '<div class="na-l">' + L.slice(0, 4).map(function (n) { return linha(n, true); }).join('') + '</div>'
-      + '<div class="na-f">' + (L.length > 4 ? '<span>e mais ' + (L.length - 4) + '</span>' : '<span></span>') + '<button type="button" class="btn sm primary" data-nall>Ver notificações</button></div>';
+      + '<div class="na-l">' + L.slice(0, 3).map(function (n) { return linha(n, true); }).join('') + '</div>'
+      + '<div class="na-f">' + (L.length > 3 ? '<span>+ ' + (L.length - 3) + (L.length - 3 === 1 ? ' item' : ' itens') + ' na central</span>' : '<span></span>') + '<button type="button" class="btn sm ghost" data-nx>Depois</button><button type="button" class="btn sm primary" data-nall>Ver notificações</button></div>';
     a.hidden = false;
   }
 
@@ -275,7 +283,7 @@
     var b = $('btnNotif'); if (!b || !CA.S.data) return;
     if (CA.push && !CA.push.synced) CA.push.sync();
     var T = itens(); contar(T);
-    var p = $('notifPanel'); if (p && !p.hidden) p.innerHTML = painelHTML(T);
+    var p = $('notifPanel'); pintar(p, painelHTML(T));
     // o alerta automático só aparece para o que já venceu; prazos a vencer ficam apenas na central
     var L = atrasados(T);
     ultimaAssin = L.map(function (n) { return n.k + '@' + n.dias; }).join('|');
