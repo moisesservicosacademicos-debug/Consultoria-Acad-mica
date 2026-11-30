@@ -39,7 +39,7 @@
         + (b[a.id] ? '<span class="badge" title="Itens em atraso">' + b[a.id] + '</span>' : '') + (many ? '<svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' : '') + '</a>'
         + (on && many ? '<div class="ssub">' + a.subs.map(function (sb) { return '<a href="#/' + a.id + '/' + sb[0] + '"' + (sb[0] === R.sub ? ' aria-current="page"' : '') + '>' + esc(sb[1]) + '</a>'; }).join('') + '</div>' : '');
     }).join('');
-    $('sideTasks').innerHTML = sideTasks(M); $('sideTasks').hidden = R.area === 'painel';
+    $('sideTasks').innerHTML = ''; $('sideTasks').hidden = true;
     $('bottomnav').innerHTML = AREAS.filter(function (a) { return MOBILE.indexOf(a.id) >= 0; }).map(function (a) {
       return '<a href="#/' + a.id + '"' + (a.id === R.area ? ' aria-current="page"' : '') + '>' + ic(a.icon) + '<span>' + esc(a.label === 'Mensalidades' ? 'Mensal.' : a.label) + '</span>' + (b[a.id] ? '<span class="badge">' + b[a.id] + '</span>' : '') + '</a>';
     }).join('');
