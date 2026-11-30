@@ -2280,7 +2280,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 
 .ap-servicos .ap-n { font-size: .67rem; }
 @media (min-width: 1280px) and (min-height: 600px) {
-  .erp { grid-template-rows: auto minmax(375px, 1fr) clamp(140px, 23vh, 220px) !important; }
+  .erp { grid-template-rows: auto minmax(0, 1fr) clamp(132px, 21vh, 220px) !important; }
 }
 .chart-box .agg .gc { fill: var(--muted); font-size: 9px; font-weight: 600; }
 /* painel sem barra de rolagem no computador (v3.8.6) */
@@ -2354,3 +2354,23 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 /* receita por tipo: cor própria (verde-azulado), sem repetir as cores dos outros quadros */
 .ap-servicos { --ranking-cor: #0F9B8E !important; }
 [data-theme="dark"] .ap-servicos { --ranking-cor: #2CC5B4 !important; }
+/* acabamento v3.9.0: nada transborda do painel; cantos, bordas e alinhamentos consistentes */
+@media (min-width: 1280px) and (min-height: 600px) {
+  .erp > .ec { min-height: 0; overflow: hidden; }
+  .ec-an { display: flex; flex-direction: column; }
+  .ec-an .ag { flex: 1 1 0; min-height: 0; }
+  .ap-b { min-height: 0 !important; }
+}
+.ap { border-radius: 8px; }
+.ap-h { min-height: 30px; align-items: center; }
+.chart-box svg { display: block; shape-rendering: geometricPrecision; }
+.chart-box line.gl, .chart-box .ax { shape-rendering: crispEdges; }
+.chart-box .tip { border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, .18); }
+@media (min-width: 1280px) and (min-height: 600px) and (max-height: 660px) {
+  .erp { grid-template-rows: auto minmax(0, 1fr) 106px !important; gap: 8px; }
+  .ek { padding: 6px 12px 5px; } .ek-t b { font-size: 1.05rem; line-height: 1.2; }
+  .ec-an .ap-n { display: none; }
+  .ec-an .ag { gap: 8px; margin-top: 6px; }
+  .ec-an .eh { padding-bottom: 4px; }
+  .ap-h { min-height: 26px; padding: 3px 8px; }
+}
