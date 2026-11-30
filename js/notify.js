@@ -272,7 +272,7 @@
     var a = $('notifAlert'), atr = L.length;
     var tit = atr === 1 ? '1 item em atraso' : atr + ' itens em atraso';
     a.className = 'nt-alert late';
-    a.innerHTML = '<div class="na-h"><span class="na-ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><div><b>' + tit + '</b><span>O aviso volta até cada item ser resolvido.</span></div>'
+    a.innerHTML = '<div class="na-h"><span class="na-ic"><svg viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10.2v4.1"/><circle cx="12" cy="16.9" r=".4"/></svg></span><div><b>' + tit + '</b><span>O aviso volta até cada item ser resolvido.</span></div>'
       + '<button type="button" class="na-x" data-nx aria-label="Fechar aviso"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
       + '<div class="na-l">' + L.slice(0, 3).map(function (n) { return linha(n, true); }).join('') + '</div>'
       + '<div class="na-f">' + (L.length > 3 ? '<span>+ ' + (L.length - 3) + (L.length - 3 === 1 ? ' item' : ' itens') + ' na central</span>' : '<span></span>') + '<button type="button" class="btn sm ghost" data-nx>Depois</button><button type="button" class="btn sm primary" data-nall>Ver notificações</button></div>';
