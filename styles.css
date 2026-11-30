@@ -2374,3 +2374,15 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
   .ec-an .eh { padding-bottom: 4px; }
   .ap-h { min-height: 26px; padding: 3px 8px; }
 }
+/* balão de detalhes único, flutuante e suave (v3.9.1) */
+.chart-box .tip, .rt2 .rt-tip { visibility: hidden !important; opacity: 0 !important; }
+#ftip { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; min-width: 200px; max-width: 300px; background: var(--navy); color: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, .24), 0 2px 6px rgba(15, 23, 42, .12); font-size: var(--fs-xs); opacity: 0; transition: opacity .16s ease, transform .12s cubic-bezier(.2, .7, .3, 1); will-change: transform, opacity; }
+#ftip.on { opacity: 1; }
+#ftip.nomove { transition: opacity .16s ease; }
+#ftip > b { display: block; font-size: var(--fs-s); margin-bottom: 6px; }
+#ftip .tr { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; padding: 2px 0; }
+#ftip .sw { width: 10px; height: 10px; border-radius: 3px; }
+#ftip .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ftip .tf { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .15); color: rgba(255, 255, 255, .8); }
+#ftip .in { color: #6EF0BE; } #ftip .out { color: #FF9DB0; }
+@media (prefers-reduced-motion: reduce) { #ftip { transition: none; } }

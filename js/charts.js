@@ -801,3 +801,44 @@
     return '<b>' + esc(title) + '</b>' + rows.map(function (r) { return '<div class="tr"><span class="sw" style="background:' + r[2] + '"></span><span>' + esc(r[0]) + '</span><span class="v">' + r[1] + '</span></div>'; }).join('') + (foot ? '<div class="tf">' + foot + '</div>' : '');
   };
 })(window.CA);
+
+/* Quadro de detalhes flutuante único (v3.9.1): todos os gráficos usam o mesmo balão, desenhado por cima da página
+   (nunca é cortado pelo card), que segue o cursor, troca de conteúdo sem piscar e entra/sai com transição suave. */
+(function () {
+  if (window.__ftip) return; window.__ftip = 1;
+  var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip'); document.body.appendChild(ft);
+  var px = 0, py = 0, cur = null, hideT = 0, raf = 0;
+  function place() {
+    raf = 0; if (!ft.classList.contains('on')) return;
+    var w = ft.offsetWidth, h = ft.offsetHeight, vw = innerWidth, vh = innerHeight, x = px + 16, y = py + 14;
+    if (x + w > vw - 8) x = px - w - 16; if (x < 8) x = 8;
+    if (y + h > vh - 8) y = py - h - 14; if (y < 8) y = 8;
+    ft.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+  }
+  function sched() { if (!raf) raf = requestAnimationFrame(place); }
+  document.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
+  document.addEventListener('pointerdown', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
+  function sync(tip) {
+    if (!tip.hidden && tip.innerHTML.trim()) {
+      clearTimeout(hideT); cur = tip;
+      if (ft._src !== tip.innerHTML) {
+        ft._src = tip.innerHTML; ft.innerHTML = tip.innerHTML;
+        var a = tip.querySelectorAll('.sw'), z = ft.querySelectorAll('.sw');
+        a.forEach(function (sw, i) { if (z[i]) z[i].style.background = getComputedStyle(sw).backgroundColor; });
+      }
+      var first = !ft.classList.contains('on'); ft.classList.add('on');
+      if (first) { ft.classList.add('nomove'); place(); void ft.offsetWidth; ft.classList.remove('nomove'); } else sched();
+    } else if (tip === cur) {
+      clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; } }, 90);
+    }
+  }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      while (t && !(t.classList && t.classList.contains('tip'))) t = t.parentElement;
+      if (t && t.closest('.chart-box, .rt2')) sync(t);
+    });
+  }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('scroll', function () { ft.classList.remove('on'); cur = null; }, { passive: true, capture: true });
+  addEventListener('hashchange', function () { ft.classList.remove('on'); cur = null; });
+})();
