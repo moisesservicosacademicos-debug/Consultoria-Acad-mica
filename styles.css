@@ -2327,3 +2327,12 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .rt2 .rt-r b { font-size: .74rem; margin-left: 10px; }
 .rt-in b { font-size: .95rem; letter-spacing: -.02em; }
 .rt-in small { font-size: .56rem; }
+.rt-ring { background: none !important; position: relative; display: block; }
+.rt-ring .chart-box.fill { position: absolute; inset: 0; }
+.chart-box .arg .rs { fill: none; cursor: pointer; transition: opacity .15s; }
+.chart-box.hov .arg .rs:not(.on) { opacity: .45; }
+.chart-box .arg .rv { fill: var(--ink); font-weight: 800; letter-spacing: -.02em; }
+.chart-box .arg .rv.up { fill: var(--in); } .chart-box .arg .rv.dn { fill: var(--out); }
+.chart-box .arg .rsb { fill: var(--muted); font-size: 9px; font-weight: 600; }
+.rt-ring .tip { white-space: nowrap; z-index: 5; }
+.ap-b:has(.rt2), .ap.ap-total { overflow: visible; }

@@ -86,7 +86,7 @@
   CA.mountCharts = function (root) {
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
-    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
+    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'ring' ? drawRing : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
   };
   var rT;
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { CA.mountCharts(); }, 150); });
@@ -416,6 +416,16 @@
       s += '<text class="ge" x="' + x + '" y="' + (cy + 15) + '" text-anchor="middle">' + esc(e[1]) + '</text>' + (e[2] ? '<text class="gc" x="' + x + '" y="' + (cy + 27) + '" text-anchor="middle">' + esc(e[2]) + '</text>' : '');
     });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, [cfg.tip]);
+  }
+  /* anel (receita total) — cfg = { parts:[{ v, color, tip }], center, sub, cls } */
+  function drawRing(box, cfg) {
+    var W = Math.max(60, box.clientWidth), H = Math.max(60, box.clientHeight || 120), r = Math.min(W, H) / 2 - 3, th = r * .28, rm = r - th / 2, cx = W / 2, cy = H / 2;
+    var P = cfg.parts.filter(function (p) { return p.v > 0; }), tot = P.reduce(function (t, p) { return t + p.v; }, 0) || 1, a0 = -Math.PI / 2;
+    var s = svgOpen('arg', W, H, cfg.aria);
+    if (P.length === 1) s += '<circle class="rs" data-t="0" cx="' + cx + '" cy="' + cy + '" r="' + rm + '" style="stroke:' + P[0].color + ';stroke-width:' + th + '"/>';
+    else P.forEach(function (p, i) { var a1 = a0 + p.v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0; s += '<path class="rs" data-t="' + i + '" d="M' + (cx + rm * Math.cos(a0)) + ',' + (cy + rm * Math.sin(a0)) + 'A' + rm + ',' + rm + ' 0 ' + big + ' 1 ' + (cx + rm * Math.cos(a1)) + ',' + (cy + rm * Math.sin(a1)) + '" style="stroke:' + p.color + ';stroke-width:' + th + '"/>'; a0 = a1; });
+    s += '<text class="rv ' + (cfg.cls || '') + '" x="' + cx + '" y="' + (cy + 2) + '" text-anchor="middle" style="font-size:' + Math.max(11, Math.min(17, r * .3)) + 'px">' + esc(cfg.center) + '</text><text class="rsb" x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>';
+    box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, P.map(function (p) { return p.tip; }));
   }
   /* colunas: agrupadas (2 séries) ou simples com tons — cfg = { cats:[], series:[{name,color,values}], shades:[], tips:[] } */
   function drawCols(box, cfg) {
