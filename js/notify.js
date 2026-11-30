@@ -69,8 +69,8 @@
     return '<article class="nc ' + sev(n) + '">'
       + '<div class="nc-top"><span class="nc-type"><span class="nc-ic">' + ICO[n.tipo] + '</span>' + rotulo(n) + '</span><span class="nc-badge">' + quandoCurto(n) + '</span></div>'
       + '<b class="nc-title">' + esc(n.titulo) + '</b>'
-      + '<div class="nc-meta"><span class="nc-av">' + esc(ini) + '</span><span class="nc-who">' + esc(n.nome || 'Sem cliente') + '</span>'
-      + (n.data ? '<span class="nc-dot"></span><span class="nc-date">' + CA.dbr(n.data) + '</span>' : '') + (n.cod && n.cod.toLowerCase() !== rotulo(n).toLowerCase() ? '<span class="nc-code">' + esc(n.cod) + '</span>' : '')
+      + '<div class="nc-meta"><span class="nc-av">' + esc(ini) + '</span><span class="nc-who" title="' + esc(n.nome || '') + '">' + esc(n.nome || 'Sem cliente') + '</span></div>'
+      + '<div class="nc-foot">' + (n.data ? '<span class="nc-date">' + CA.dbr(n.data) + '</span>' : '<span></span>') + (n.cod && n.cod.toLowerCase() !== rotulo(n).toLowerCase() ? '<span class="nc-code">' + esc(n.cod) + '</span>' : '')
       + '<span class="nc-act"><button type="button" class="btn sm ghost" data-nact="' + n.abrir[0] + '" data-uid="' + esc(n.abrir[1]) + '">Abrir</button><button type="button" class="btn sm primary" data-nact="' + n.resolver[0] + '" data-uid="' + esc(n.resolver[1]) + '">' + acao + '</button></span></div>'
       + (n.linhas && n.linhas.length ? '<ul class="nc-items">' + n.linhas.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
       + '</article>';
