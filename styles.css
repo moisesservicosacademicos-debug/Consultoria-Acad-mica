@@ -2478,3 +2478,8 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .nc-foot .nc-act { margin-left: auto; display: flex; gap: 6px; border: 0; padding: 0; }
 .nc-foot .nc-act .btn { min-height: 26px; padding: 0 11px; font-size: .72rem; }
 .nc-foot .nc-date { white-space: nowrap; }
+/* receita por tipo em colunas lado a lado; ranking de clientes mais leve (v3.9.6) */
+.ag { --tp-a: #1F77B4; --tp-b: #FF8A1F; }
+[data-theme="dark"] .ag { --tp-a: #4A9BE0; --tp-b: #FFA14D; }
+.ap-servicos .chart-box .acl .yt { font-size: 9px; }
+.ap-clientes .chart-box .ahb .hb { rx: 3; }

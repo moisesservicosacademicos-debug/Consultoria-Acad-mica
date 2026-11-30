@@ -324,7 +324,7 @@
         cli[nome] = (cli[nome] || 0) + f.rec;
       }
     });
-    var tops = Object.keys(cli).map(function (k) { return [k, cli[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    var tops = Object.keys(cli).map(function (k) { return [k, cli[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
     var tipQ = function (t) { return CA.tipMonth(QN[t.q] + ' de ' + Y + (t.parc ? ' · até ' + dm : ''), [['Receita', '<b>' + brl(t.a) + '</b>', QC[t.q]], ['Participação no ano', totY ? pc(t.a / totY * 100) : '—', 'transparent']], ''); };
     var tipG = function (t) { var v = t.b ? (t.a - t.b) / t.b * 100 : null; return CA.tipMonth(QN[t.q] + (t.parc ? ' · até ' + dm + ' nos dois anos' : ''), [[String(Y), '<b>' + brl(t.a) + '</b>', 'var(--aq-4)'], [String(Y - 1), brl(t.b), 'var(--aq-1)']], v == null ? (t.fut ? 'Trimestre ainda não começou' : 'Sem receita em ' + (Y - 1) + ' para comparar') : (v >= 0 ? 'Alta de ' : 'Queda de ') + pc(v) + ' sobre ' + (Y - 1)); };
     var ph = function (t, extra, cls) { return '<div class="ap' + (cls ? ' ' + cls : '') + '"><div class="ap-h"><b>' + t + '</b>' + (extra || '') + '</div><div class="ap-b">'; };
@@ -345,10 +345,14 @@
         })() + '</div></div>'
         + ph(Y + ' × ' + (Y - 1) + ' por trimestre', isCur ? '<small>' + QN[qAt] + ' até ' + dm + '</small>' : '', 'ap-comparativo') + CA.chart('anC' + sfx, { kind: 'cols', fill: true, legend: true, aria: 'Receita por trimestre comparada com o ano anterior', cats: QN, series: [{ name: String(Y), color: 'var(--aq-4)', values: qs.map(function (t) { return t.a; }) }, { name: String(Y - 1), color: 'var(--aq-1)', values: qs.map(function (t) { return t.b; }) }], tips: qs.map(tipG) }) + '</div></div>'
         + ph('Receita por tipo de serviço', '<small>' + Y + '</small>', 'w ap-servicos')
-        + (linhasTipos.length ? CA.chart('anT' + sfx, { kind: 'hbars', fill: true, aria: 'Receita identificada por tipo de serviço', rows: linhasTipos })
-          : '<p class="ap-e">Nenhum recebimento com tipo identificado em ' + Y + '.</p>') + '</div>'
-        + (linhasTipos.length ? '<p class="ap-n">Registros de ' + periodoTipos + ' · Total identificado <b class="pv">' + brl(recebidos.total) + '</b></p>' : '') + '</div>'
-        + ph('Clientes que mais pagaram', '<small>' + Y + '</small>', 'w ap-clientes') + CA.chart('anH' + sfx, { kind: 'hbars', fill: true, aria: 'Cinco clientes que mais pagaram no ano', rows: tops.map(function (t, i) { return { name: t[0], v: t[1], tip: CA.tipMonth(t[0], [['Pago em ' + Y, '<b>' + brl(t[1]) + '</b>', 'var(--ranking-cor)'], ['Parte da receita do ano', totY ? pc(t[1] / totY * 100) : '—', 'transparent']], (i + 1) + 'º no ranking') }; }) }) + '</div></div>'
+        + (tipos.length ? (function () {
+            var ant = CA.receitaPorTipo(M, (Y - 1) + '-01-01', isCur ? (Y - 1) + hoje.slice(4) : (Y - 1) + '-12-31'), ga = ant.grupos || {}, KEY = { 'Mensalidades': 'mensalidades', 'TCC': 'tcc', 'Relatórios': 'relatorios', 'Atividades': 'atividades', 'Outros': 'outros' };
+            var vb = tipos.map(function (t) { return ga[KEY[t[0]]] || 0; }), temB = vb.some(function (v) { return v > 0; }), lb = isCur ? ' até ' + dm : '';
+            var series = [{ name: String(Y), color: 'var(--tp-a)', values: tipos.map(function (t) { return t[1]; }) }].concat(temB ? [{ name: String(Y - 1), color: 'var(--tp-b)', values: vb }] : []);
+            return CA.chart('anT' + sfx, { kind: 'cols', fill: true, legend: temB, aria: 'Receita por tipo de serviço', cats: tipos.map(function (t) { return t[0]; }), series: series,
+              tips: tipos.map(function (t, i) { return CA.tipMonth(t[0], [[Y + lb, '<b>' + brl(t[1]) + '</b>', 'var(--tp-a)']].concat(temB ? [[(Y - 1) + lb, brl(vb[i]), 'var(--tp-b)']] : []).concat([['Parte da receita identificada', pc(t[1] / recebidos.total * 100), 'transparent']]), temB ? '' : 'Lançamentos de ' + (Y - 1) + ' não têm tipo de serviço'); }) });
+          })() : '<p class="ap-e">Nenhum recebimento com tipo identificado em ' + Y + '.</p>') + '</div></div>'
+        + ph('Clientes que mais pagaram', '<small>' + Y + '</small>', 'w ap-clientes') + CA.chart('anH' + sfx, { kind: 'hbars', fill: true, aria: 'Quatro clientes que mais pagaram no ano', rows: tops.map(function (t, i) { return { name: t[0], v: t[1], tip: CA.tipMonth(t[0], [['Pago em ' + Y, '<b>' + brl(t[1]) + '</b>', 'var(--ranking-cor)'], ['Parte da receita do ano', totY ? pc(t[1] / totY * 100) : '—', 'transparent']], (i + 1) + 'º no ranking') }; }) }) + '</div></div>'
         + '</div>';
     };
     var PX = CA.painelX = { an: function () { return anIn('X'); }, anSub: isCur ? Y + ' até ' + CA.dbr(hoje) : 'Ano de ' + Y };
