@@ -55,6 +55,7 @@
     bindView();
     CA.mountCharts($('view'));
     if (CA.fitLists) CA.fitLists($('view'));
+    if (CA.bindRt) CA.bindRt($('view'));
     if (scrollTop) window.scrollTo(0, 0); else window.scrollTo(0, y);
     document.title = area.label + ' · Consultoria Acadêmica';
   };
@@ -239,9 +240,25 @@
     });
   };
   var fitT; window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(function () { CA.fitLists(document.getElementById('view')); }, 180); });
+  /* receita total: o quadro de detalhes aparece em qualquer ponto do quadro (anel e lista) */
+  CA.bindRt = function (root) {
+    (root || document).querySelectorAll('.rt2').forEach(function (box) {
+      if (box._rt) return; box._rt = 1;
+      var src = box.querySelector('[data-rtip]'); if (!src) return;
+      var tip = document.createElement('div'); tip.className = 'tip rt-tip'; tip.hidden = true; tip.innerHTML = src.getAttribute('data-rtip'); box.appendChild(tip);
+      box.addEventListener('pointermove', function (e) {
+        var r = box.getBoundingClientRect(); tip.hidden = false;
+        var x = e.clientX - r.left + 14, y = e.clientY - r.top + 10, tw = tip.offsetWidth, th = tip.offsetHeight;
+        if (x + tw > r.width) x = e.clientX - r.left - tw - 14; if (x < 0) x = 0;
+        if (y + th > r.height + 40) y = Math.max(-10, r.height + 40 - th);
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      });
+      box.addEventListener('pointerleave', function () { tip.hidden = true; });
+    });
+  };
   CA.painelExpand = function (k) {
     var X = CA.painelX || {}, tt = { an: 'Análise de receita', la: 'Últimos lançamentos', me: 'Mensalistas', sv: 'Serviços em andamento', cl: 'Clientes que mais pagaram' };
-    if (k === 'an') { CA.drawer({ title: tt.an, sub: X.anSub || '', wide: true, body: '<div class="ec ec-an ec-x">' + X.an() + '</div>', mount: function (d) { setTimeout(function () { CA.mountCharts(d); }, 40); } }); return; }
+    if (k === 'an') { CA.drawer({ title: tt.an, sub: X.anSub || '', wide: true, body: '<div class="ec ec-an ec-x">' + X.an() + '</div>', mount: function (d) { setTimeout(function () { CA.mountCharts(d); CA.bindRt(d); }, 40); } }); return; }
     CA.drawer({ title: tt[k] || '', sub: X[k + 'Sub'] || '', body: '<div class="el-list el-x">' + (X[k] || '') + '</div>' });
   };
   VIEWS['painel/visao'] = function (M) {
@@ -322,7 +339,7 @@
             var lb = isCur ? ' até ' + dm : '', ex = [[String(Y) + lb, '<b>' + brl(totY) + '</b>', 'var(--c-green)'], [String(Y - 1) + lb, brl(base), 'var(--c-blue)']].concat(isCur && totP ? [[(Y - 1) + ' inteiro', brl(totP), 'transparent']] : []);
             var nota = v == null ? '' : (v >= 0 ? 'Alta de ' : 'Queda de ') + pc(v) + ' sobre ' + (Y - 1) + (isCur ? ' no mesmo período' : '');
             return CA.chart('anR' + sfx, { kind: 'ring', fill: true, aria: 'Receita total comparada com o ano anterior', center: v == null ? '—' : (v >= 0 ? '+' : '−') + Math.round(Math.abs(v)) + '%', sub: v == null ? 'sem ' + (Y - 1) : 'vs. ' + (Y - 1), cls: v == null ? '' : v >= 0 ? 'up' : 'dn',
-              parts: [{ v: totY, color: 'var(--c-green)', tip: CA.tipMonth('Receita de ' + Y + lb, ex, nota) }, { v: base, color: 'var(--c-blue)', tip: CA.tipMonth('Receita de ' + (Y - 1) + lb, ex, nota) }] });
+              parts: [{ v: totY, color: 'var(--c-green)', tip: CA.tipMonth('Receita de ' + Y + lb, ex, nota) }, { v: base, color: 'var(--c-blue)', tip: CA.tipMonth('Receita de ' + (Y - 1) + lb, ex, nota) }] }).replace('<', '<i hidden data-rtip="' + esc(CA.tipMonth('Receita total' + lb, ex, nota)) + '"></i><');
           })() + '</div>'
             + '<div class="rt-list">' + row('var(--c-green)', Y + (isCur ? ' até ' + dm : ''), totY) + (base ? row('var(--c-blue)', (Y - 1) + (isCur ? ' até ' + dm : ''), base) : '') + (isCur && totP ? row('transparent', (Y - 1) + ' inteiro', totP) : '') + '</div></div>';
         })() + '</div></div>'

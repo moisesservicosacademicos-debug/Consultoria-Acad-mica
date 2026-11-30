@@ -2336,3 +2336,18 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .arg .rsb { fill: var(--muted); font-size: 9px; font-weight: 600; }
 .rt-ring .tip { white-space: nowrap; z-index: 5; }
 .ap-b:has(.rt2), .ap.ap-total { overflow: visible; }
+.rt2 .chart-box .tip { display: none !important; }
+.rt2 { cursor: default; }
+.rt-tip { position: absolute; z-index: 6; pointer-events: none; white-space: nowrap; }
+
+.rt2 .rt-tip {
+  position: absolute; top: 8px; z-index: 5; min-width: 200px; max-width: 280px; pointer-events: none;
+  background: var(--navy); color: #fff; border-radius: var(--radius); padding: 10px 12px; box-shadow: var(--shadow-pop); font-size: var(--fs-xs);
+}
+.rt2 .rt-tip > b { display: block; font-size: var(--fs-s); margin-bottom: 6px; }
+.rt2 .rt-tip .tr { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; padding: 2px 0; }
+.rt2 .rt-tip .sw { width: 10px; height: 10px; border-radius: 3px; }
+.rt2 .rt-tip .v { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.rt2 .rt-tip .tf { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .15); color: rgba(255, 255, 255, .8); }
+.rt2 .rt-tip .in { color: #6EF0BE; } .rt2 .rt-tip .out { color: #FF9DB0; }
+.rt2 .rt-tip { position: absolute; z-index: 6; pointer-events: none; white-space: nowrap; }
