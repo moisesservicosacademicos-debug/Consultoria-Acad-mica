@@ -2289,3 +2289,20 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
   body:has(.erp) { overflow: hidden; }
   body:has(.erp) .main, body:has(.erp) main { overflow: hidden; }
 }
+/* receita total: número grande + comparação em barras (v3.8.7) */
+.rt { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 0 6px; }
+.rt-top { display: flex; align-items: baseline; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+.rt-top b { font-size: 1.35rem; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+.rt-c { font-size: .66rem; font-weight: 800; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+.rt-c.up { color: var(--in); background: color-mix(in srgb, var(--c-green) 14%, transparent); }
+.rt-c.dn { color: var(--out); background: color-mix(in srgb, var(--c-red) 12%, transparent); }
+.rt-c.nt { color: var(--muted); background: var(--surface-2); }
+.rt-r { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.rt-l { font-size: .66rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.rt-b { height: 9px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.rt-b i { display: block; height: 100%; border-radius: 99px; }
+.rt-b i.a { background: var(--c-green); } .rt-b i.b { background: var(--c-blue); } .rt-b i.c { background: color-mix(in srgb, var(--c-blue) 40%, var(--surface-2)); }
+.rt-v { font-size: .68rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.drawer .rt { position: static; padding: 20px 10px; }
+.rt-top { flex-wrap: nowrap; }
+@media (max-width: 1400px) { .rt { gap: 4px; } .rt-top b { font-size: 1.1rem; } .rt-c { font-size: .6rem; padding: 0 5px; } .rt-r { grid-template-columns: 80px minmax(0, 1fr) auto; } }
