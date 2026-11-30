@@ -2306,3 +2306,24 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .drawer .rt { position: static; padding: 20px 10px; }
 .rt-top { flex-wrap: nowrap; }
 @media (max-width: 1400px) { .rt { gap: 4px; } .rt-top b { font-size: 1.1rem; } .rt-c { font-size: .6rem; padding: 0 5px; } .rt-r { grid-template-columns: 80px minmax(0, 1fr) auto; } }
+/* receita total em anel (v3.8.8) */
+.rt2 { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 8px; }
+.rt-ring { --s: clamp(84px, 11vh, 118px); flex: none; width: var(--s); height: var(--s); border-radius: 50%; background: conic-gradient(var(--c-green) calc(var(--p) * 1%), var(--c-blue) 0); display: grid; place-items: center; }
+.rt-in { width: 72%; height: 72%; border-radius: 50%; background: var(--ap-bg, var(--surface)); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.rt-in b { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
+.rt-in b.up { color: var(--in); } .rt-in b.dn { color: var(--out); }
+.rt-in small { font-size: .6rem; color: var(--muted); font-weight: 600; }
+.rt-list { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rt2 .rt-r { display: grid; grid-template-columns: 9px auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
+.rt2 .rt-r i { width: 9px; height: 9px; border-radius: 2px; grid-row: 1; }
+.rt2 .rt-l { font-size: .64rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.rt2 .rt-r b { grid-column: 2; font-size: .8rem; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.drawer .rt2 { position: static; padding: 30px 10px; }
+.drawer .rt-ring { --s: 160px; }
+.rt2 .rt-list { gap: 3px; }
+.rt2 .rt-r { display: flex; align-items: center; gap: 6px; grid-template-columns: none; grid-template-rows: none; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.rt2 .rt-r:last-child { border-bottom: 0; }
+.rt2 .rt-l { flex: 1 1 auto; min-width: 70px; }
+.rt2 .rt-r b { font-size: .74rem; margin-left: 10px; }
+.rt-in b { font-size: .95rem; letter-spacing: -.02em; }
+.rt-in small { font-size: .56rem; }

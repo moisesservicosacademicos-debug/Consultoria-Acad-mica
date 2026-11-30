@@ -316,11 +316,10 @@
       return '<div class="ag">'
         + ph('Receita por trimestre', isCur ? '<small>' + Y + ' até ' + dm + '</small>' : '<small>' + Y + '</small>') + CA.chart('anQ' + sfx, { kind: 'pieq', fill: true, aria: 'Receita por trimestre', parts: qs.filter(function (t) { return !t.fut; }).map(function (t) { return { label: QN[t.q], v: t.a, color: QC[t.q], tip: tipQ(t) }; }) }) + '</div></div>'
         + ph('Receita total', '<small>' + Y + (isCur ? ' até ' + dm : '') + '</small>', 'ap-total') + (function () {
-          var rows = [[Y + (isCur ? ' até ' + dm : ''), totY, 'a']].concat(isCur && totP ? [[(Y - 1) + ' até ' + dm, totPm, 'b']] : []).concat(totP ? [[(Y - 1) + ' inteiro', totP, 'c']] : []);
-          var mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
-          var base = isCur ? totPm : totP, v = base ? (totY - base) / base * 100 : null;
-          return '<div class="rt"><div class="rt-top"><b class="num pv">' + brl(totY) + '</b>' + (v == null ? '<span class="rt-c nt">primeiro ano com receita</span>' : '<span class="rt-c ' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '▲ ' : '▼ ') + pc(v) + ' vs. ' + (isCur ? 'mesmo período de ' : '') + (Y - 1) + '</span>') + '</div>'
-            + rows.map(function (r) { return '<div class="rt-r"><span class="rt-l">' + r[0] + '</span><span class="rt-b"><i class="' + r[2] + '" style="width:' + Math.max(1, r[1] / mx * 100) + '%"></i></span><span class="rt-v num pv">' + brl(r[1]) + '</span></div>'; }).join('') + '</div>';
+          var base = isCur ? totPm : totP, v = base ? (totY - base) / base * 100 : null, sh = totY + base ? totY / (totY + base) * 100 : 100;
+          var row = function (c, l, val) { return '<div class="rt-r"><i style="background:' + c + '"></i><span class="rt-l">' + l + '</span><b class="num pv">' + brl(val) + '</b></div>'; };
+          return '<div class="rt2"><div class="rt-ring" style="--p:' + sh.toFixed(2) + '" title="' + (base ? 'Verde: ' + Y + ' · Azul: ' + (Y - 1) + ' no mesmo período' : '') + '"><div class="rt-in">' + (v == null ? '<b>—</b><small>sem ' + (Y - 1) + '</small>' : '<b class="' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '+' : '−') + Math.round(Math.abs(v)) + '%</b><small>vs. ' + (Y - 1) + '</small>') + '</div></div>'
+            + '<div class="rt-list">' + row('var(--c-green)', Y + (isCur ? ' até ' + dm : ''), totY) + (base ? row('var(--c-blue)', (Y - 1) + (isCur ? ' até ' + dm : ''), base) : '') + (isCur && totP ? row('transparent', (Y - 1) + ' inteiro', totP) : '') + '</div></div>';
         })() + '</div></div>'
         + ph(Y + ' × ' + (Y - 1) + ' por trimestre', isCur ? '<small>' + QN[qAt] + ' até ' + dm + '</small>' : '', 'ap-comparativo') + CA.chart('anC' + sfx, { kind: 'cols', fill: true, legend: true, aria: 'Receita por trimestre comparada com o ano anterior', cats: QN, series: [{ name: String(Y), color: 'var(--aq-4)', values: qs.map(function (t) { return t.a; }) }, { name: String(Y - 1), color: 'var(--aq-1)', values: qs.map(function (t) { return t.b; }) }], tips: qs.map(tipG) }) + '</div></div>'
         + ph('Receita por tipo de serviço', '<small>' + Y + '</small>', 'w ap-servicos')
