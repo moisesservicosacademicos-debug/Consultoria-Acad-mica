@@ -2436,3 +2436,18 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .nt-sec { padding-top: 8px; }
 .nc-meta .nc-act { border: 0 !important; padding-top: 0 !important; }
 .nc-top { margin-bottom: 1px; }
+/* análise expandida: receita total cabe no quadro como os demais (v3.9.3) */
+.drawer .rt2 { position: absolute !important; inset: 0; padding: 0 12px !important; gap: 22px; }
+.drawer .rt-ring { --s: clamp(110px, 62%, 150px) !important; width: min(150px, 42%); height: auto; aspect-ratio: 1; }
+.drawer .rt2 .rt-list { min-width: 0; }
+.drawer .rt2 .rt-r b { font-size: .82rem; }
+.drawer .rt2 { gap: 16px; padding: 0 16px !important; }
+.drawer .rt-ring { width: min(140px, 36%) !important; }
+.drawer .rt2 .rt-list { flex: 0 1 auto; max-width: 60%; }
+.rt2 .rt-r > i { display: inline-block !important; flex: none; width: 9px !important; height: 9px !important; border-radius: 2px; }
+.rt2 .rt-r b { flex: none; }
+.drawer .rt2 .rt-r b { font-size: .78rem; margin-left: 6px; }
+.drawer .rt2 { justify-content: center; }
+.drawer .ec-x { height: auto !important; max-height: none !important; min-height: 0; overflow: visible !important; }
+.drawer .ec-x .ag { flex: none !important; }
+@media (max-width: 760px) { .rt2 .rt-l { white-space: normal; min-width: 0; } .drawer .rt2 .rt-list { max-width: none; } }
