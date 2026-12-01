@@ -2483,3 +2483,10 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 [data-theme="dark"] .ag { --tp-a: #4A9BE0; --tp-b: #FFA14D; }
 .ap-servicos .chart-box .acl .yt { font-size: 9px; }
 .ap-clientes .chart-box .ahb .hb { rx: 3; }
+/* bordas lisas (v4.0.0): fatias e anel sem contorno; divisórias finas por cima */
+.chart-box .apq .sl { stroke: none !important; }
+.chart-box .apq .sep { fill: none; stroke: var(--ap-bg, var(--surface)); stroke-width: 1.6; stroke-linecap: butt; pointer-events: none; }
+.chart-box .arg .rs { stroke: none !important; }
+.chart-box svg { shape-rendering: geometricPrecision; }
+.chart-box svg text { text-rendering: geometricPrecision; }
+.chart-box .dn { stroke: none !important; }

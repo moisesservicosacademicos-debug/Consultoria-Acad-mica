@@ -377,16 +377,19 @@
     var tot = P.reduce(function (t, p) { return t + p.v; }, 0);
     var s = svgOpen('apq', W, H, cfg.aria);
     if (!tot) { box.innerHTML = s + '<text class="em" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Sem receita no ano</text></svg>'; return; }
-    var lw = Math.max.apply(null, P.map(function (p) { return Math.max(CA.brl(p.v).length * 6.2, (p.label.length + 9) * 5.2); })) + 24, r = Math.max(28, Math.min(H / 2 - 10, W / 2 - lw - 6)), cx = W / 2, cy = H / 2, a0 = -Math.PI / 2, lab = [];
+    var lw = Math.max.apply(null, P.map(function (p) { return Math.max(CA.brl(p.v).length * 6.2, (p.label.length + 9) * 5.2); })) + 24, r = Math.max(28, Math.min(H / 2 - 10, W / 2 - lw - 6)), cx = Math.round(W / 2), cy = Math.round(H / 2), a0 = -Math.PI / 2, lab = [], sep = [];
+    r = Math.round(r);
     P.forEach(function (p, i) {
       var a1 = a0 + p.v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0, am = (a0 + a1) / 2;
-      var d = P.length === 1 ? 'M' + cx + ',' + (cy - r) + 'A' + r + ',' + r + ' 0 1 1 ' + (cx - .01) + ',' + (cy - r) + 'Z'
+      var d = P.length === 1 ? 'M' + (cx - r) + ',' + cy + 'a' + r + ',' + r + ' 0 1 0 ' + (2 * r) + ',0a' + r + ',' + r + ' 0 1 0 ' + (-2 * r) + ',0Z'
         : 'M' + cx + ',' + cy + 'L' + (cx + r * Math.cos(a0)) + ',' + (cy + r * Math.sin(a0)) + 'A' + r + ',' + r + ' 0 ' + big + ' 1 ' + (cx + r * Math.cos(a1)) + ',' + (cy + r * Math.sin(a1)) + 'Z';
       s += '<path class="sl" data-t="' + i + '" d="' + d + '" style="fill:' + p.color + '"/>';
+      if (P.length > 1) sep.push('M' + cx + ',' + cy + 'L' + (cx + r * Math.cos(a0)) + ',' + (cy + r * Math.sin(a0)));
       var right = Math.cos(am) >= 0;
       lab.push({ i: i, p: p, am: am, right: right, x0: cx + r * Math.cos(am), y0: cy + r * Math.sin(am), y: cy + (r + 10) * Math.sin(am) });
       a0 = a1;
     });
+    if (sep.length) s += '<path class="sep" d="' + sep.join('') + '"/>';
     [true, false].forEach(function (side) {
       var L = lab.filter(function (l) { return l.right === side; }).sort(function (a, b) { return a.y - b.y; }), gap = 27;
       L.forEach(function (l, k) { if (k && l.y < L[k - 1].y + gap) l.y = L[k - 1].y + gap; });
@@ -419,11 +422,15 @@
   }
   /* anel (receita total) — cfg = { parts:[{ v, color, tip }], center, sub, cls } */
   function drawRing(box, cfg) {
-    var W = Math.max(60, box.clientWidth), H = Math.max(60, box.clientHeight || 120), r = Math.min(W, H) / 2 - 3, th = r * .28, rm = r - th / 2, cx = W / 2, cy = H / 2;
+    var W = Math.max(60, box.clientWidth), H = Math.max(60, box.clientHeight || 120), r = Math.floor(Math.min(W, H) / 2 - 3), th = Math.round(r * .28), rm = r - th / 2, cx = Math.round(W / 2), cy = Math.round(H / 2);
     var P = cfg.parts.filter(function (p) { return p.v > 0; }), tot = P.reduce(function (t, p) { return t + p.v; }, 0) || 1, a0 = -Math.PI / 2;
     var s = svgOpen('arg', W, H, cfg.aria);
-    if (P.length === 1) s += '<circle class="rs" data-t="0" cx="' + cx + '" cy="' + cy + '" r="' + rm + '" style="stroke:' + P[0].color + ';stroke-width:' + th + '"/>';
-    else P.forEach(function (p, i) { var a1 = a0 + p.v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0; s += '<path class="rs" data-t="' + i + '" d="M' + (cx + rm * Math.cos(a0)) + ',' + (cy + rm * Math.sin(a0)) + 'A' + rm + ',' + rm + ' 0 ' + big + ' 1 ' + (cx + rm * Math.cos(a1)) + ',' + (cy + rm * Math.sin(a1)) + '" style="stroke:' + p.color + ';stroke-width:' + th + '"/>'; a0 = a1; });
+    // anel desenhado como setores preenchidos (sem contorno): bordas lisas e simétricas em qualquer resolução
+    var f = function (v) { return Math.round(v * 100) / 100; }, ro = r, ri = r - th;
+    var pt = function (rr, a) { return f(cx + rr * Math.cos(a)) + ',' + f(cy + rr * Math.sin(a)); };
+    var sector = function (a0, a1) { var big = a1 - a0 > Math.PI ? 1 : 0; return 'M' + pt(ro, a0) + 'A' + f(ro) + ',' + f(ro) + ' 0 ' + big + ' 1 ' + pt(ro, a1) + 'L' + pt(ri, a1) + 'A' + f(ri) + ',' + f(ri) + ' 0 ' + big + ' 0 ' + pt(ri, a0) + 'Z'; };
+    if (P.length === 1) s += '<path class="rs" data-t="0" fill-rule="evenodd" d="M' + f(cx - ro) + ',' + f(cy) + 'a' + f(ro) + ',' + f(ro) + ' 0 1 0 ' + f(ro * 2) + ',0a' + f(ro) + ',' + f(ro) + ' 0 1 0 ' + f(-ro * 2) + ',0ZM' + f(cx - ri) + ',' + f(cy) + 'a' + f(ri) + ',' + f(ri) + ' 0 1 0 ' + f(ri * 2) + ',0a' + f(ri) + ',' + f(ri) + ' 0 1 0 ' + f(-ri * 2) + ',0Z" style="fill:' + P[0].color + '"/>';
+    else { var gap = 1.6 / ro; P.forEach(function (p, i) { var a1 = a0 + p.v / tot * Math.PI * 2; s += '<path class="rs" data-t="' + i + '" d="' + sector(a0 + gap / 2, a1 - gap / 2) + '" style="fill:' + p.color + '"/>'; a0 = a1; }); }
     s += '<text class="rv ' + (cfg.cls || '') + '" x="' + cx + '" y="' + (cy + 2) + '" text-anchor="middle" style="font-size:' + Math.max(11, Math.min(17, r * .3)) + 'px">' + esc(cfg.center) + '</text><text class="rsb" x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, P.map(function (p) { return p.tip; }));
   }
@@ -778,7 +785,7 @@
     sl.forEach(function (x, k) {
       var frac = x.value / tot, a1 = a0 + frac * Math.PI * 2;
       if (sl.length === 1) s += '<circle class="dn" data-k="0" cx="' + c + '" cy="' + c + '" r="' + ((r + ri) / 2) + '" style="fill:none;stroke:' + x.color + ';stroke-width:' + (r - ri) + '"/>';
-      else { var big = a1 - a0 > Math.PI ? 1 : 0; s += '<path class="dn" data-k="' + k + '" d="M' + pt(a0, r) + 'A' + r + ',' + r + ' 0 ' + big + ' 1 ' + pt(a1, r) + 'L' + pt(a1, ri) + 'A' + ri + ',' + ri + ' 0 ' + big + ' 0 ' + pt(a0, ri) + 'Z" style="fill:' + x.color + '"/>'; }
+      else { var big = a1 - a0 > Math.PI ? 1 : 0, g = 1.4 / r, b0 = a0 + g / 2, b1 = a1 - g / 2, gi = 1.4 / ri, c0 = a0 + gi / 2, c1 = a1 - gi / 2; s += '<path class="dn" data-k="' + k + '" d="M' + pt(b0, r) + 'A' + r + ',' + r + ' 0 ' + big + ' 1 ' + pt(b1, r) + 'L' + pt(c1, ri) + 'A' + ri + ',' + ri + ' 0 ' + big + ' 0 ' + pt(c0, ri) + 'Z" style="fill:' + x.color + '"/>'; }
       a0 = a1;
     });
     s += '</svg>';
