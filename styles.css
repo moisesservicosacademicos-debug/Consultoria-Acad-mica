@@ -2490,3 +2490,6 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box svg { shape-rendering: geometricPrecision; }
 .chart-box svg text { text-rendering: geometricPrecision; }
 .chart-box .dn { stroke: none !important; }
+/* sem divisórias brancas finas (em telas de computador elas viram serrilhado); cores encostadas */
+.chart-box .apq .sep { display: none; }
+.chart-box .apq .ldd { fill: var(--muted); stroke: none; r: 2.5; }
