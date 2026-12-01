@@ -283,10 +283,10 @@
     var nEnt = M.prazos.length, nAtr = M.prazos.filter(function (p) { return p.dias < 0; }).length;
     var atrVal = M.atrasados.reduce(function (t, x) { return t + x.cobrar; }, 0);
     out += '<div class="ek-row">'
-      + kpi('Receita de ' + mesNome, brl(M.now.rec), (media ? Math.round(M.now.rec / media * 100) + '% da média · ' : '') + 'projeção <span class="pv">' + brl(proj) + '</span>', 'up', 'var(--c-green)', 'financeiro/resumo')
-      + kpi('Despesas de ' + mesNome, brl(M.now.desp), 'lucro do mês <span class="pv">' + brl(M.now.res) + '</span>', 'dn', 'var(--c-red)', 'financeiro/despesas')
-      + kpi('Entregas em aberto', String(nEnt), nAtr ? '<em class="bad">' + nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas') + '</em>' : 'nenhuma atrasada', 'ent', nAtr ? 'var(--c-red)' : 'var(--c-blue)', 'agenda/prazos')
-      + kpi('Mensalidades em atraso', String(M.atrasados.length), M.atrasados.length ? '<span class="pv">' + brl(atrVal) + '</span> a cobrar' : (M.ativos.length === 1 ? 'o mensalista está em dia' : 'todos os ' + M.ativos.length + ' mensalistas em dia'), 'mens', M.atrasados.length ? 'var(--c-red)' : 'var(--c-green)', 'mensalidades/situacao', M.atrasados.length ? 'bad' : '')
+      + kpi('Receita de ' + mesNome, brl(M.now.rec), (media ? Math.round(M.now.rec / media * 100) + '% da média · ' : '') + 'projeção <span class="pv">' + brl(proj) + '</span>', 'up', 'var(--c-green)', 'financeiro/resumo', 'ek-rec')
+      + kpi('Despesas de ' + mesNome, brl(M.now.desp), 'lucro do mês <span class="pv">' + brl(M.now.res) + '</span>', 'dn', 'var(--c-red)', 'financeiro/despesas', 'ek-desp')
+      + kpi('Entregas em aberto', String(nEnt), nAtr ? '<em class="bad">' + nAtr + (nAtr === 1 ? ' atrasada' : ' atrasadas') + '</em>' : 'nenhuma atrasada', 'ent', 'var(--c-blue)', 'agenda/prazos', 'ek-ent' + (nAtr ? ' has-bad' : ''))
+      + kpi('Mensalidades em atraso', String(M.atrasados.length), M.atrasados.length ? '<span class="pv">' + brl(atrVal) + '</span> a cobrar' : (M.ativos.length === 1 ? 'o mensalista está em dia' : 'todos os ' + M.ativos.length + ' mensalistas em dia'), 'mens', M.atrasados.length ? 'var(--c-red)' : 'var(--c-green)', 'mensalidades/situacao', 'ek-mens' + (M.atrasados.length ? ' bad' : ''))
       + '</div>';
     // Análise de receita: 5 quadros do ano escolhido (trimestres, total do ano, ano × ano anterior, tipos de serviço e clientes)
     var pc = function (v) { return (Math.round(Math.abs(v) * 10) / 10).toString().replace('.', ',') + '%'; };
