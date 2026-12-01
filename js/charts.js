@@ -429,9 +429,9 @@
     // anel desenhado como setores preenchidos (sem contorno): bordas lisas e simétricas em qualquer resolução
     var f = function (v) { return Math.round(v * 100) / 100; }, ro = r, ri = r - th;
     var pt = function (rr, a) { return f(cx + rr * Math.cos(a)) + ',' + f(cy + rr * Math.sin(a)); };
-    var sector = function (a0, a1) { var big = a1 - a0 > Math.PI ? 1 : 0; return 'M' + pt(ro, a0) + 'A' + f(ro) + ',' + f(ro) + ' 0 ' + big + ' 1 ' + pt(ro, a1) + 'L' + pt(ri, a1) + 'A' + f(ri) + ',' + f(ri) + ' 0 ' + big + ' 0 ' + pt(ri, a0) + 'Z'; };
+    var sector = function (a0, a1, w) { var go = w / 2 / ro, gi = w / 2 / ri, big = a1 - a0 > Math.PI ? 1 : 0; return 'M' + pt(ro, a0 + go) + 'A' + f(ro) + ',' + f(ro) + ' 0 ' + big + ' 1 ' + pt(ro, a1 - go) + 'L' + pt(ri, a1 - gi) + 'A' + f(ri) + ',' + f(ri) + ' 0 ' + big + ' 0 ' + pt(ri, a0 + gi) + 'Z'; };
     if (P.length === 1) s += '<path class="rs" data-t="0" fill-rule="evenodd" d="M' + f(cx - ro) + ',' + f(cy) + 'a' + f(ro) + ',' + f(ro) + ' 0 1 0 ' + f(ro * 2) + ',0a' + f(ro) + ',' + f(ro) + ' 0 1 0 ' + f(-ro * 2) + ',0ZM' + f(cx - ri) + ',' + f(cy) + 'a' + f(ri) + ',' + f(ri) + ' 0 1 0 ' + f(ri * 2) + ',0a' + f(ri) + ',' + f(ri) + ' 0 1 0 ' + f(-ri * 2) + ',0Z" style="fill:' + P[0].color + '"/>';
-    else { var gap = 1.6 / ro; P.forEach(function (p, i) { var a1 = a0 + p.v / tot * Math.PI * 2; s += '<path class="rs" data-t="' + i + '" d="' + sector(a0 + gap / 2, a1 - gap / 2) + '" style="fill:' + p.color + '"/>'; a0 = a1; }); }
+    else { P.forEach(function (p, i) { var a1 = a0 + p.v / tot * Math.PI * 2; s += '<path class="rs" data-t="' + i + '" d="' + sector(a0, a1, 2) + '" style="fill:' + p.color + '"/>'; a0 = a1; }); }
     s += '<text class="rv ' + (cfg.cls || '') + '" x="' + cx + '" y="' + (cy + 2) + '" text-anchor="middle" style="font-size:' + Math.max(11, Math.min(17, r * .3)) + 'px">' + esc(cfg.center) + '</text><text class="rsb" x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle">' + esc(cfg.sub) + '</text>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, P.map(function (p) { return p.tip; }));
   }
