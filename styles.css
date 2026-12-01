@@ -2493,3 +2493,14 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 /* sem divisórias brancas finas (em telas de computador elas viram serrilhado); cores encostadas */
 .chart-box .apq .sep { display: none; }
 .chart-box .apq .ldd { fill: var(--muted); stroke: none; r: 2.5; }
+/* ===== Efeito 3D nos gráficos da análise (v4.1.0) ===== */
+.chart-box .a3d .sl3 { cursor: pointer; transition: opacity .18s ease; }
+.chart-box.hov .a3d .sl3:not(.on) { opacity: .45; }
+.chart-box .a3d .cl { cursor: pointer; }
+.chart-box .a3d .cl-l { fill: none; stroke-width: 1.4; stroke-linejoin: round; }
+.chart-box .a3d .cl-b { fill: var(--ap-bg, var(--surface)); stroke-width: 1.5; }
+.chart-box .a3d .cl-t { fill: var(--muted); font-size: 8.5px; font-weight: 700; letter-spacing: .04em; }
+.chart-box .a3d .cl-v { fill: var(--ink); font-size: 12.5px; font-weight: 800; letter-spacing: -.01em; }
+.chart-box .acl .cb { transition: opacity .15s; }
+.chart-box .ahb .hb3 { transition: opacity .15s; }
+.chart-box .arg .rz { pointer-events: none; }
