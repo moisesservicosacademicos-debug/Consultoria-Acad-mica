@@ -729,7 +729,7 @@
     var accYm = { rec: 0, desp: 0 }; M.months.forEach(function (x) { if (x.ym <= ym) { accYm.rec += x.rec; accYm.desp += x.desp; } });
     var out = head('Resultado do mês', 'Receita recebida menos despesas pagas no mês.', monthNav('fres', ym) + btn(ic('receipt') + 'Lançar despesa', 'newDesp', 'primary'));
     out += '<div class="grid">';
-    out += '<section class="ledger"><div><div class="lb">Receita de ' + esc(CA.MES[+ym.slice(5, 7) - 1].toLowerCase()) + '</div><div class="vl num pv">' + brl(m.rec) + '</div><div class="ft">' + (delta(m.rec, p.rec) || 'sem mês anterior para comparar') + '</div></div>'
+    out += '<section class="ledger"><div><div class="lb">Receita de ' + esc(CA.MES[+ym.slice(5, 7) - 1].toLowerCase()) + '</div><div class="vl num pv">' + brl(m.rec) + '</div><div class="ft">' + (function () { var hj = CA.today(); if (ym === hj.slice(0, 7)) { var d = hj.slice(8, 10), pa = 0, py = CA.ymAdd(ym, -1); M.fin.forEach(function (f) { if (f.ym === py && f.rec > 0 && f.data.slice(8, 10) <= d) pa += f.rec; }); return pa ? delta(m.rec, pa).replace('mês anterior', 'mesmo período do mês anterior') : 'mês em andamento · ' + brl(p.rec) + ' no mês anterior'; } return delta(m.rec, p.rec) || 'sem mês anterior para comparar'; })() + '</div></div>'
       + '<div><div class="lb">Despesas</div><div class="vl sm num pv">' + brl(m.desp) + '</div><div class="ft">' + desp.length + ' lançamentos</div></div>'
       + '<div><div class="lb">Lucro líquido do mês</div><div class="vl sm num pv ' + (m.res >= 0 ? 'pos' : 'neg') + '">' + brl(m.res) + '</div><div class="ft">margem de ' + (m.rec ? Math.round(m.res / m.rec * 100) : 0) + '%' + (m.pl > 0 && m.rec ? ' · antes do pró-labore ' + Math.round((m.res + m.pl) / m.rec * 100) + '%' : '') + '</div></div>'
       + '<div><div class="lb">Lucro acumulado até este mês</div><div class="vl sm num pv gold">' + brl0(accYm.rec - accYm.desp) + '</div><div class="ft">receita acumulada de ' + brl0(accYm.rec) + '</div></div></section>';
@@ -793,7 +793,7 @@
     out += '<section class="panel c4"><div class="panel-h"><div><h2>' + esc(CA.ymLabel(m.ym)) + '</h2><span class="muted">' + (partial ? 'Mês em andamento' : 'Detalhamento do mês') + '</span></div>' + nav + '</div><div class="panel-b"><dl class="dt">'
       + dl('Receita', '<span class="in">' + brl(m.rec) + '</span>', prevM.rec ? varPct(m.rec, prevM.rec) + ' sobre ' + CA.MES3[+prevM.ym.slice(5, 7) - 1] : '')
       + dl('Despesas', '<span class="out">' + brl(m.desp) + '</span>', m.rec ? (Math.round(m.desp / m.rec * 1000) / 10).toString().replace('.', ',') + '% da receita' : '')
-      + dl('Lucro líquido', '<b>' + brl(m.res) + '</b>', 'margem de ' + (m.rec ? Math.round(m.res / m.rec * 100) : 0) + '%')
+      + dl('Lucro líquido', '<b>' + brl(m.res) + '</b>', (m.rec ? 'margem de ' + Math.round(m.res / m.rec * 100) + '%' : 'sem receita no período'))
       + dl('Mesmo mês de ' + lyM.ym.slice(0, 4), lyM.ym >= start ? brl(lyM.rec) : '—', lyM.ym >= start && lyM.rec ? 'receita ' + varPct(m.rec, lyM.rec) : 'sem histórico')
       + dl('Acumulado até aqui', brl(accArr[full.indexOf(full.filter(function (x) { return x.ym === m.ym; })[0])] || 0), 'lucro somado desde o início')
       + '</dl></div></section>';
