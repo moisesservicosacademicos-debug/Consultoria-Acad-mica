@@ -87,6 +87,7 @@
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
     (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'ring' ? drawRing : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
+    CA.snapCharts(root);
   };
   var rT;
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { CA.mountCharts(); }, 150); });
@@ -809,6 +810,17 @@
   };
 })(window.CA);
 
+/* Alinha cada gráfico à grade de pixels da tela (evita bordas "escovadas" em telas com escala de 125%, 150%...) */
+CA.snapCharts = function (root) {
+  requestAnimationFrame(function () {
+    var dpr = window.devicePixelRatio || 1;
+    (root || document).querySelectorAll('.chart-box svg').forEach(function (sv) {
+      sv.style.transform = '';
+      var r = sv.getBoundingClientRect(), dx = Math.round(r.left * dpr) / dpr - r.left, dy = Math.round(r.top * dpr) / dpr - r.top;
+      if (Math.abs(dx) > .01 || Math.abs(dy) > .01) sv.style.transform = 'translate(' + dx.toFixed(3) + 'px,' + dy.toFixed(3) + 'px)';
+    });
+  });
+};
 /* Quadro de detalhes flutuante único (v3.9.1): todos os gráficos usam o mesmo balão, desenhado por cima da página
    (nunca é cortado pelo card), que segue o cursor, troca de conteúdo sem piscar e entra/sai com transição suave. */
 (function () {
