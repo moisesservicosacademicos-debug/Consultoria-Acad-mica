@@ -2513,3 +2513,5 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 [data-theme="dark"] .chart-box svg .x3s { fill: rgba(0, 0, 0, .42) !important; }
 [data-theme="dark"] .chart-box svg .x3t { fill: rgba(255, 255, 255, .22) !important; }
 .chart-box .dn-w svg { filter: drop-shadow(0 4px 0 rgba(15, 23, 42, .16)) drop-shadow(0 6px 10px rgba(15, 23, 42, .08)); }
+@container (max-width: 760px) { .ag > .ap:first-child .ap-b { height: 140px; } }
+.chart-box .a3d circle { pointer-events: none; }

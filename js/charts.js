@@ -380,15 +380,18 @@
     var s = svgOpen('apq a3d', W, H, cfg.aria);
     if (!tot) { box.innerHTML = s + '<text class="em" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Sem receita no ano</text></svg>'; return; }
     var f = function (v) { return Math.round(v * 100) / 100; };
-    var bw = Math.min(104, Math.max(78, W * .22)), bh = 34, side = W / 2 - bw - 14;
-    var rx = Math.max(34, Math.min(side - 8, (H - 14) * 1.05)), ry = rx * .48, dep = Math.max(7, rx * .2), ex = Math.max(2.5, rx * .06);
-    var cx = Math.round(W / 2), cy = Math.round((H - dep) / 2 + 1);
+    var sm = W < 460, fv = sm ? 11 : 12.5, ft = sm ? 7.8 : 8.5;
+    var tw = function (t, fz) { var w = 0; String(t).split('').forEach(function (ch) { w += /[0-9$]/.test(ch) ? .62 : /[ ,.·]/.test(ch) ? .32 : /[A-Z%]/.test(ch) ? .7 : .58; }); return w * fz; };
+    var bw = Math.ceil(Math.max.apply(null, P.map(function (p) { return Math.max(tw(CA.brl(p.v), fv), tw(p.label.toUpperCase() + ' · 00,0%', ft) * 1.12); })) + 20), bh = sm ? 31 : 34, side = W / 2 - bw - (sm ? 8 : 14);
+    var rx = Math.max(24, Math.min(side - 6, (H - 12) / 1.28)), ry = rx * .48, dep = Math.max(5, rx * .2), ex = Math.max(2, rx * .06);
+    var cx = Math.round(W / 2), cy = Math.round((H - dep) / 2);
     var dk = function (c, k) { return 'color-mix(in srgb, ' + c + ' ' + k + '%, #0B1020)'; };
     var a0 = -Math.PI / 2, S = [];
     P.forEach(function (p, i) { var a1 = a0 + p.v / tot * Math.PI * 2, am = (a0 + a1) / 2; S.push({ i: i, p: p, a0: a0, a1: a1, am: am, ox: Math.cos(am) * ex, oy: Math.sin(am) * ex * .5 }); a0 = a1; });
     var E = function (sl, a, dy) { return f(cx + sl.ox + rx * Math.cos(a)) + ',' + f(cy + sl.oy + ry * Math.sin(a) + (dy || 0)); };
     var C = function (sl, dy) { return f(cx + sl.ox) + ',' + f(cy + sl.oy + (dy || 0)); };
     var arc = function (sl, a, b, dy, sw) { var big = Math.abs(b - a) > Math.PI ? 1 : 0; return 'A' + f(rx) + ',' + f(ry) + ' 0 ' + big + ' ' + sw + ' ' + E(sl, b, dy); };
+    var base = s, under = '', over = '';
     // desenha de trás para frente
     var ord = S.slice().sort(function (a, b) { return Math.sin(a.am) - Math.sin(b.am); });
     ord.forEach(function (sl) {
@@ -401,10 +404,11 @@
       segs.forEach(function (sg) { g += '<path d="M' + E(sl, sg[0]) + arc(sl, sg[0], sg[1], 0, 1) + 'L' + E(sl, sg[1], dep) + arc(sl, sg[1], sg[0], dep, 0) + 'Z" style="fill:' + dk(c, 74) + '"/>'; });
       // tampa
       g += '<path d="M' + C(sl) + 'L' + E(sl, sl.a0) + arc(sl, sl.a0, sl.a1, 0, 1) + 'Z" style="fill:' + c + '"/></g>';
-      s += g;
+      over += g;
     });
     // etiquetas em caixa: dois lados, ordenadas de cima para baixo
-    var lab = S.map(function (sl) { var right = Math.cos(sl.am) >= 0; return { sl: sl, right: right, ax: cx + sl.ox + rx * .78 * Math.cos(sl.am), ay: cy + sl.oy + ry * .78 * Math.sin(sl.am) + (Math.sin(sl.am) > .3 ? dep * .4 : 0) }; });
+    var lab = S.map(function (sl) { var right = Math.cos(sl.am) >= 0; return { sl: sl, right: right, ax: cx + sl.ox + rx * .78 * Math.cos(sl.am), ay: cy + sl.oy + ry * .6 * Math.sin(sl.am) }; });
+    lab.forEach(function (l) { l.ax = cx + l.sl.ox + rx * .6 * Math.cos(l.sl.am); });
     [true, false].forEach(function (rt) {
       var L = lab.filter(function (l) { return l.right === rt; }).sort(function (a, b) { return a.ay - b.ay; }), n = L.length;
       var gap = n > 1 ? Math.min(bh + 8, (H - 4 - bh) / (n - 1)) : 0, y0 = n > 1 ? Math.max(2, (H - (bh + gap * (n - 1))) / 2) : (H - bh) / 2;
@@ -413,12 +417,14 @@
     lab.forEach(function (l) {
       var c = l.sl.p.color, pct = (Math.round(l.sl.p.v / tot * 1000) / 10).toString().replace('.', ',') + '%';
       var ex1 = l.right ? l.bx : l.bx + bw, ey = l.by + bh / 2, mx = l.right ? Math.max(l.ax + 8, ex1 - 12) : Math.min(l.ax - 8, ex1 + 12);
-      s += '<g class="cl" data-t="' + l.sl.i + '"><polyline class="cl-l" points="' + f(l.ax) + ',' + f(l.ay) + ' ' + f(mx) + ',' + f(l.ay) + ' ' + f(mx) + ',' + f(ey) + ' ' + ex1 + ',' + f(ey) + '" style="stroke:' + c + '"/>'
-        + '<circle cx="' + f(l.ax) + '" cy="' + f(l.ay) + '" r="2.6" style="fill:' + c + '"/>'
+      under += '<polyline class="cl-l" points="' + f(l.ax) + ',' + f(l.ay) + ' ' + f(mx) + ',' + f(l.ay) + ' ' + f(mx) + ',' + f(ey) + ' ' + ex1 + ',' + f(ey) + '" style="stroke:' + c + '"/>';
+      over += '<circle cx="' + f(l.ax) + '" cy="' + f(l.ay) + '" r="2.8" style="fill:#fff;stroke:' + c + ';stroke-width:1.6;pointer-events:none"/>';
+      s += '<g class="cl" data-t="' + l.sl.i + '">'
         + '<rect class="cl-b" x="' + (l.bx + .75) + '" y="' + (l.by + .75) + '" width="' + (bw - 1.5) + '" height="' + (bh - 1.5) + '" rx="5" style="stroke:' + c + '"/>'
-        + '<text class="cl-t" x="' + (l.bx + 8) + '" y="' + (l.by + 12) + '">' + esc(l.sl.p.label.toUpperCase()) + ' · ' + pct + '</text>'
-        + '<text class="cl-v" x="' + (l.bx + 8) + '" y="' + (l.by + 27) + '">' + esc(CA.brl(l.sl.p.v)) + '</text></g>';
+        + '<text class="cl-t" x="' + (l.bx + 10) + '" y="' + (l.by + (sm ? 11 : 12)) + '" style="font-size:' + ft + 'px">' + esc(l.sl.p.label.toUpperCase()) + ' · ' + pct + '</text>'
+        + '<text class="cl-v" x="' + (l.bx + 10) + '" y="' + (l.by + (sm ? 24.5 : 27)) + '" style="font-size:' + fv + 'px">' + esc(CA.brl(l.sl.p.v)) + '</text></g>';
     });
+    s = base + under + over + s.slice(base.length);
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, P.map(function (p) { return p.tip; }));
   }
   /* meio círculo (receita do ano) — cfg = { v, max, center, left, right, sub } */
