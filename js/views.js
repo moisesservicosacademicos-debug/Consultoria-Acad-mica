@@ -747,6 +747,7 @@
     var start = M.months[0].ym, full = CA.monthSeries(M, start, end), ui = CA.S.ui;
     var acc = 0, accArr = full.map(function (m) { acc += m.res; return Math.round(acc * 100) / 100; });
     var nFull = full.length;
+    var diaHj = M.hoje.slice(8, 10), recAte = function (ym) { var t = 0; M.fin.forEach(function (f) { if (f.ym === ym && f.rec > 0 && f.data.slice(8, 10) <= diaHj) t += f.rec; }); return t; };
 
     // período escolhido
     var yearsAll = []; full.forEach(function (m) { var y = m.ym.slice(0, 4); if (yearsAll.indexOf(y) < 0) yearsAll.push(y); });
@@ -774,7 +775,7 @@
     if (firstDesp && firstDesp.ym > start && per === 'tudo') out += '<div class="note info c12">As despesas passaram a ser lançadas em ' + esc(CA.ymLabel(firstDesp.ym).toLowerCase()) + '. Antes disso, o lucro de cada mês aparece igual à receita.</div>';
 
     // 2. receita x despesas mês a mês (clique seleciona o mês)
-    var selYm = ui.evoSel && ui.evoSel >= pFrom && ui.evoSel <= pTo ? ui.evoSel : pTo, si = 0;
+    var selYm = ui.evoSel && ui.evoSel >= pFrom && ui.evoSel <= pTo ? ui.evoSel : (pTo === end && +diaHj < 8 && n > 1 ? sr[n - 2].ym : pTo), si = 0;
     sr.forEach(function (m, i) { if (m.ym === selYm) si = i; });
     out += '<section class="panel c12"><div class="panel-h"><div><h2>Receitas e despesas</h2><span class="muted">Total de cada mês ' + esc(perLabel) + ' · o mês destacado alimenta os quadros abaixo</span></div><div class="legend"><span><i style="background:' + C.rec + '"></i>Receita</span><span><i style="background:' + C.desp + '"></i>Despesas</span></div></div><div class="panel-b">'
       + CA.chart('evoMes', {
@@ -791,10 +792,10 @@
     var nav = '<div class="mnav"><button type="button" class="btn-ghost sm" data-act="evoSel" data-k="' + CA.ymAdd(m.ym, -1) + '"' + (si === 0 ? ' disabled' : '') + ' aria-label="Mês anterior">‹</button><button type="button" class="btn-ghost sm" data-act="evoSel" data-k="' + CA.ymAdd(m.ym, 1) + '"' + (si === n - 1 ? ' disabled' : '') + ' aria-label="Próximo mês">›</button></div>';
     var dl = function (k, v, sub) { return '<div class="dt-i"><dt>' + k + '</dt><dd class="num pv">' + v + '</dd>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
     out += '<section class="panel c4"><div class="panel-h"><div><h2>' + esc(CA.ymLabel(m.ym)) + '</h2><span class="muted">' + (partial ? 'Mês em andamento' : 'Detalhamento do mês') + '</span></div>' + nav + '</div><div class="panel-b"><dl class="dt">'
-      + dl('Receita', '<span class="in">' + brl(m.rec) + '</span>', prevM.rec ? varPct(m.rec, prevM.rec) + ' sobre ' + CA.MES3[+prevM.ym.slice(5, 7) - 1] : '')
+      + dl('Receita', '<span class="in">' + brl(m.rec) + '</span>', partial ? (recAte(prevM.ym) ? varPct(m.rec, recAte(prevM.ym)) + ' sobre ' + CA.MES3[+prevM.ym.slice(5, 7) - 1] + ' até o dia ' + +diaHj : 'mês em andamento') : prevM.rec ? varPct(m.rec, prevM.rec) + ' sobre ' + CA.MES3[+prevM.ym.slice(5, 7) - 1] : '')
       + dl('Despesas', '<span class="out">' + brl(m.desp) + '</span>', m.rec ? (Math.round(m.desp / m.rec * 1000) / 10).toString().replace('.', ',') + '% da receita' : '')
       + dl('Lucro líquido', '<b>' + brl(m.res) + '</b>', (m.rec ? 'margem de ' + Math.round(m.res / m.rec * 100) + '%' : 'sem receita no período'))
-      + dl('Mesmo mês de ' + lyM.ym.slice(0, 4), lyM.ym >= start ? brl(lyM.rec) : '—', lyM.ym >= start && lyM.rec ? 'receita ' + varPct(m.rec, lyM.rec) : 'sem histórico')
+      + dl('Mesmo mês de ' + lyM.ym.slice(0, 4), lyM.ym >= start ? brl(partial ? recAte(lyM.ym) : lyM.rec) : '—', lyM.ym >= start ? (partial ? 'até o dia ' + +diaHj + (recAte(lyM.ym) ? ' · receita ' + varPct(m.rec, recAte(lyM.ym)) : '') : lyM.rec ? 'receita ' + varPct(m.rec, lyM.rec) : '') : 'sem histórico')
       + dl('Acumulado até aqui', brl(accArr[full.indexOf(full.filter(function (x) { return x.ym === m.ym; })[0])] || 0), 'lucro somado desde o início')
       + '</dl></div></section>';
     var orig = [['mens', CA.TIPO.mens], ['event', CA.TIPO.event], ['extra', CA.TIPO.extra], ['outro', CA.TIPO.outro]].map(function (t) { return { label: t[1][0], value: m[t[0]] || 0, color: t[1][1] }; });
@@ -835,41 +836,37 @@
           return CA.tipMonth(o.y + (o.meses < 12 ? ' · ' + o.meses + ' meses' : ''), [['Receita', brl(o.rec), C.rec], ['Despesas', brl(o.desp), C.desp], ['Lucro líquido', '<b>' + brl(o.res) + '</b>', C.res]], 'Margem ' + (o.rec ? Math.round(o.res / o.rec * 100) : 0) + '% · média de ' + brl0(o.rec / o.meses) + ' por mês' + (p ? ' · receita ' + varPct(o.rec, p.rec) + ' sobre ' + p.y : ''));
         }
       }) + '</div></section>';
-    var prevY = String(+curY - 1), ytd = function (y) { var t = { rec: 0, res: 0 }; full.forEach(function (x) { if (x.ym.slice(0, 4) === y && +x.ym.slice(5, 7) <= curM) { t.rec += x.rec; t.res += x.res; } }); return t; };
+    var prevY = String(+curY - 1), ytd = function (y) { var t = { rec: 0, res: 0 }, lim = y + M.hoje.slice(4); M.fin.forEach(function (f) { if (f.data && f.data.slice(0, 4) === y && f.data <= lim) { t.rec += f.rec || 0; t.res += (f.rec || 0) - (f.desp || 0); } }); return t; };
     var a = ytd(curY), b = ytd(prevY);
     out += '<section class="panel c4"><div class="panel-h"><h2>Resumo por ano</h2></div><div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Ano</th><th class="r">Receita</th><th class="r">Lucro</th><th class="r">Var.</th></tr></thead><tbody>'
-      + ys.slice().reverse().map(function (o) { var p = years[String(+o.y - 1)]; return '<tr><td class="strong">' + o.y + (o.meses < 12 ? '<span class="sub">' + o.meses + ' meses</span>' : '') + '</td><td class="r num pv">' + brl0(o.rec) + '</td><td class="r num pv strong">' + brl0(o.res) + '</td><td class="r num">' + (p ? varPct(o.rec, p.rec) : '—') + '</td></tr>'; }).join('')
-      + '</tbody></table></div>' + (years[prevY] && years[curY] ? '<div class="panel-b"><div class="review"><span><b>Mesmo período (jan a ' + esc(CA.MES3[curM - 1]) + ')</b></span><span>Receita: <b class="num pv">' + brl0(a.rec) + '</b> em ' + curY + ' contra <b class="num pv">' + brl0(b.rec) + '</b> em ' + prevY + ' ' + varPct(a.rec, b.rec) + '</span><span>Lucro: <b class="num pv">' + brl0(a.res) + '</b> contra <b class="num pv">' + brl0(b.res) + '</b> ' + varPct(a.res, b.res) + '</span></div></div>' : '') + '</section>';
+      + ys.slice().reverse().map(function (o) { var p = years[String(+o.y - 1)]; return '<tr><td class="strong">' + o.y + (o.meses < 12 ? '<span class="sub">' + o.meses + ' meses</span>' : '') + '</td><td class="r num pv">' + brl0(o.rec) + '</td><td class="r num pv strong">' + brl0(o.res) + '</td><td class="r num"' + (o.y === curY && p ? ' title="Comparado com o mesmo período de ' + p.y + '"' : '') + '>' + (p ? (o.y === curY ? varPct(a.rec, b.rec) : varPct(o.rec, p.rec)) : '—') + '</td></tr>'; }).join('')
+      + '</tbody></table></div>' + (years[prevY] && years[curY] ? '<div class="panel-b"><div class="review"><span><b>Mesmo período (1º/jan a ' + esc(CA.dbr(M.hoje).slice(0, 5)) + ')</b></span><span>Receita: <b class="num pv">' + brl0(a.rec) + '</b> em ' + curY + ' contra <b class="num pv">' + brl0(b.rec) + '</b> em ' + prevY + ' ' + varPct(a.rec, b.rec) + '</span><span>Lucro: <b class="num pv">' + brl0(a.res) + '</b> contra <b class="num pv">' + brl0(b.res) + '</b> ' + varPct(a.res, b.res) + '</span></div></div>' : '') + '</section>';
 
     // 5. lucro acumulado + marcos
     var steps = [5000, 10000, 20000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000, 500000], marks = [];
     steps.forEach(function (st) { for (var i = 0; i < nFull; i++) if (accArr[i] >= st) { marks.push({ i: i, v: accArr[i], st: st, label: CA.kfmt(st) }); break; } });
     var nextGoal = steps.filter(function (st) { return st > accArr[nFull - 1]; })[0];
     out += '<section class="panel c8"><div class="panel-h"><div><h2>Lucro líquido acumulado</h2><span class="muted">Somado mês a mês desde o início</span></div><b class="num pv in" style="font-size:var(--fs-l)">' + brl(accArr[nFull - 1]) + '</b></div><div class="panel-b">'
-      + CA.chart('evoAcc', {
-        aria: 'Lucro líquido acumulado desde o início', height: 280, yearBands: true,
-        labels: full.map(function (x) { return x.ym; }), ticks: function (i) { var ym = full[i].ym; return i === 0 ? lbl(ym) : ym.slice(5, 7) === '01' ? ym.slice(0, 4) : ''; },
-        series: [{ type: 'area', color: C.res, values: accArr }],
-        markers: marks.map(function (mk) { return { i: mk.i, v: mk.v, label: mk.label }; }),
-        tip: function (i) { return CA.tipMonth(CA.ymLabel(full[i].ym), [['Lucro do mês', brl(full[i].res), C.res], ['Acumulado até aqui', '<b>' + brl(accArr[i]) + '</b>', 'var(--in)']]); }
-      }) + '</div></section>';
+      + CA.chart('evoAcc', { kind: 'cols', height: 280, aria: 'Lucro líquido acumulado desde o início',
+          cats: full.map(function (x) { return CA.MES3[+x.ym.slice(5, 7) - 1] + '/' + x.ym.slice(2, 4); }),
+          series: [{ name: 'Acumulado', color: 'var(--c-green)', values: accArr }],
+          shades: full.map(function (x, i) { return marks.some(function (mk) { return mk.i === i; }) ? 'var(--c-blue)' : 'var(--c-green)'; }),
+          tips: full.map(function (x, i) { var mk = marks.filter(function (q) { return q.i === i; }); return CA.tipMonth(CA.ymLabel(x.ym), [['Lucro do mês', brl(x.res), 'var(--c-green)'], ['Acumulado até aqui', '<b>' + brl(accArr[i]) + '</b>', 'var(--c-green)']], mk.length ? 'Marco de ' + brl0(mk[mk.length - 1].st) + ' alcançado neste mês' : ''); }) })
+      + '<div class="legend" style="margin-top:6px"><span><i style="background:var(--c-green)"></i>Lucro acumulado</span><span><i style="background:var(--c-blue)"></i>Mês em que um marco foi alcançado</span></div></div></section>';
     out += '<section class="panel c4"><div class="panel-h"><h2>Marcos alcançados</h2></div><div class="panel-b"><div class="rows">'
       + (marks.length ? marks.slice().reverse().map(function (mk) { return '<div class="row"><div class="main"><b class="num">' + brl0(mk.st) + '</b></div><div class="val">' + esc(CA.ymLabel(full[mk.i].ym)) + '</div></div>'; }).join('') : empty('Nenhum marco ainda'))
       + '</div>' + (nextGoal ? '<div class="goal"><span>Próximo marco: <b class="num">' + brl0(nextGoal) + '</b></span><div class="bar-o"><i style="width:' + Math.min(100, accArr[nFull - 1] / nextGoal * 100) + '%"></i></div><small class="num pv">faltam ' + brl0(nextGoal - accArr[nFull - 1]) + '</small></div>' : '') + '</div></section>';
 
     // 6. mês a mês por ano
     var metric = ui.yoyMetric || 'rec', MET = { rec: 'Receita', res: 'Lucro líquido', desp: 'Despesas' };
-    var palette = ['var(--line-strong)', 'var(--muted)', 'var(--gold)', 'var(--action)'];
+    var palette = ['#B8C4D6', '#F2A33A', '#8FB0F6', 'var(--c-blue)'];
     var yk = ys.map(function (o) { return o.y; }), colors = yk.map(function (y, i) { return palette[Math.max(0, palette.length - yk.length + i)] || palette[0]; });
     var yv = yk.map(function (y) { var arr = []; for (var mm = 1; mm <= 12; mm++) { var ym = y + '-' + (mm < 10 ? '0' : '') + mm; arr.push(ym < start || ym > end ? null : M.monthOf(ym)[metric]); } return arr; });
-    out += '<section class="panel c12"><div class="panel-h"><div><h2>Cada mês comparado com o mesmo mês dos anos anteriores</h2><span class="muted">' + esc(MET[metric]) + ' de janeiro a dezembro, uma linha por ano</span></div><div class="seg" role="group" aria-label="Indicador">'
+    out += '<section class="panel c12"><div class="panel-h"><div><h2>Cada mês comparado com o mesmo mês dos anos anteriores</h2><span class="muted">' + esc(MET[metric]) + ' de janeiro a dezembro, uma coluna por ano</span></div><div class="seg" role="group" aria-label="Indicador">'
       + ['rec', 'res', 'desp'].map(function (k) { return '<button type="button" data-act="yoyMetric" data-k="' + k + '" aria-pressed="' + (metric === k) + '">' + MET[k] + '</button>'; }).join('') + '</div></div><div class="panel-b">'
-      + CA.chart('yoyLines', {
-        aria: 'Comparação mensal entre anos', height: 300,
-        labels: CA.MES3, ticks: function (i) { return CA.MES3[i]; },
-        series: yk.map(function (y, k) { return { type: k === yk.length - 1 ? 'area' : 'line', color: colors[k], values: yv[k], width: k === yk.length - 1 ? 3 : 2 }; }),
-        tip: function (i) { return CA.tipMonth(CA.MES[i], yk.map(function (y, k) { var v = yv[k][i]; return [y, v == null ? '—' : brl(v), colors[k]]; }).reverse(), yk.length > 1 && yv[yk.length - 1][i] != null && yv[yk.length - 2][i] ? yk[yk.length - 1] + ' ' + varPct(yv[yk.length - 1][i], yv[yk.length - 2][i]) + ' sobre ' + yk[yk.length - 2] : ''); }
-      }) + '<div class="legend" style="margin-top:8px">' + yk.map(function (y, k) { return '<span><i style="background:' + colors[k] + '"></i>' + y + '</span>'; }).join('') + '</div></div></section>';
+      + CA.chart('yoyLines', { kind: 'cols', legend: false, height: 300, aria: 'Comparação mensal entre anos', cats: CA.MES3.slice(),
+          series: yk.map(function (y, k) { return { name: y, color: colors[k], values: yv[k].map(function (v) { return v || 0; }) }; }),
+          tips: CA.MES3.map(function (x, i) { var emAnd = curY + '-' + (i < 9 ? '0' : '') + (i + 1) === end; return CA.tipMonth(CA.MES[i] + (emAnd ? ' · em andamento' : ''), yk.map(function (y, k) { var v = yv[k][i]; return [y, v == null ? '—' : brl(v), colors[k]]; }).reverse(), emAnd ? 'Mês ainda em andamento: o valor vai crescer até o fim do mês' : yk.length > 1 && yv[yk.length - 1][i] != null && yv[yk.length - 2][i] ? yk[yk.length - 1] + ' ' + varPct(yv[yk.length - 1][i], yv[yk.length - 2][i]) + ' sobre ' + yk[yk.length - 2] : ''); }) }) + '<div class="legend" style="margin-top:8px">' + yk.map(function (y, k) { return '<span><i style="background:' + colors[k] + '"></i>' + y + '</span>'; }).join('') + '</div></div></section>';
     out += '</div>';
     return out;
   };

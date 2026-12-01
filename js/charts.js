@@ -765,7 +765,7 @@
         var val = sr.values[i]; if (val == null || !isFinite(val)) return;
         var x0 = cx(i) - gw / 2 + k * (bw + gap), y0 = y(Math.max(0, val)), y1 = y(Math.min(0, val)), h = Math.max(0, y1 - y0);
         var st = 'fill:' + (pj ? 'url(#hatch-' + esc(box.getAttribute('data-chart')) + ')' : sr.color) + ';color:' + sr.color + (pj ? ';stroke:' + sr.color + ';stroke-width:1.2' : '') + (dim ? ';opacity:.55' : '');
-        s += h > 0 ? '<path class="gb" d="' + topRound(x0, y0, bw, h, Math.min(4, bw / 2)) + '" style="' + st + '"/>' : '';
+        if (h > 0) { var dd = Math.max(2, Math.min(7, bw * .2)); s += pj || val < 0 ? '<path class="gb" d="' + topRound(x0, y0, bw, h, Math.min(4, bw / 2)) + '" style="' + st + '"/>' : '<g class="gb gb3"' + (dim ? ' style="opacity:.55"' : '') + '>' + bar3d(x0, y0, bw - dd, h, sr.color, Math.min(dd, h)) + '</g>'; }
         if (!val || !(vmode === 'all' || vmode === 'sel' && i === cfg.sel)) return;
         var t = cfg.vfmt ? cfg.vfmt(val) : short(val), tw = t.length * 6.1;
         if (tw <= bw + gap + 2) labs += '<text class="vlab pv on" x="' + (x0 + bw / 2) + '" y="' + (y0 - 6) + '" text-anchor="middle">' + esc(t) + '</text>';
@@ -837,7 +837,31 @@
 })(window.CA);
 
 /* Alinha cada gráfico à grade de pixels da tela (evita bordas "escovadas" em telas com escala de 125%, 150%...) */
+/* Volume (3D) em todas as colunas e barras do sistema: cada barra ganha lateral escura e topo claro,
+   no mesmo estilo da análise de receita. Barras já desenhadas em 3D são ignoradas. */
+CA.extrude = function (root) {
+  var NS = 'http://www.w3.org/2000/svg', SKIP = /(^|\s)(hl|hit|selbox|proj|bg|tr|track|gl|z)(\s|$)/;
+  (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.arg):not(.apq):not(.agg):not(.ahb):not(.acl)').forEach(function (sv) {
+    if (sv.getAttribute('data-x3')) return; sv.setAttribute('data-x3', '1');
+    sv.querySelectorAll('path, rect').forEach(function (el) {
+      if (el.closest('g.cb, g.gb3, g.hb3, g.sl3, defs, pattern, clipPath, mask, .dn-w') || /(^|\s)dn(\s|$)/.test(el.getAttribute('class') || '')) return;
+      var cl = el.getAttribute('class') || ''; if (SKIP.test(cl)) return;
+      var cs = getComputedStyle(el); if (cs.fill === 'none' || cs.fill === 'transparent' || +cs.fillOpacity === 0 || cs.strokeDasharray !== 'none') return;
+      var b; try { b = el.getBBox(); } catch (e) { return; }
+      if (b.width < 4 || b.width > 90 || b.height < 2 || b.height > b.width * 40) return;
+      // barras = mais altas que largas OU elementos dentro de colunas/linhas de barras
+      if (!(el.closest('g.col, g.hr, g.bar, g.grp') || b.height >= b.width * .6)) return;
+      var d = Math.max(2, Math.min(6, b.width * .18)), x = b.x, y = b.y, w = b.width, h = b.height, f = cs.fill;
+      var poly = function (pts, extra) { var p = document.createElementNS(NS, 'polygon'); p.setAttribute('points', pts); p.setAttribute('class', 'x3 ' + (extra || '')); p.style.fill = f; return p; };
+      var side = x + w + ',' + y + ' ' + (x + w + d) + ',' + (y - d) + ' ' + (x + w + d) + ',' + (y + h - d) + ' ' + (x + w) + ',' + (y + h);
+      var top = x + ',' + y + ' ' + (x + d) + ',' + (y - d) + ' ' + (x + w + d) + ',' + (y - d) + ' ' + (x + w) + ',' + y;
+      var par = el.parentNode;
+      [poly(side), poly(side, 'x3s'), poly(top), poly(top, 'x3t')].forEach(function (p) { if (el.style.opacity) p.style.opacity = el.style.opacity; par.insertBefore(p, el); });
+    });
+  });
+};
 CA.snapCharts = function (root) {
+  try { CA.extrude(root); } catch (e) { }
   requestAnimationFrame(function () {
     var dpr = window.devicePixelRatio || 1;
     (root || document).querySelectorAll('.chart-box svg').forEach(function (sv) {

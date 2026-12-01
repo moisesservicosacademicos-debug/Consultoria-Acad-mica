@@ -2489,7 +2489,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .arg .rs { stroke: none !important; }
 .chart-box svg { shape-rendering: geometricPrecision; }
 .chart-box svg text { text-rendering: geometricPrecision; }
-.chart-box .dn { stroke: none !important; }
+.chart-box path.dn { stroke: none !important; }
 /* sem divisórias brancas finas (em telas de computador elas viram serrilhado); cores encostadas */
 .chart-box .apq .sep { display: none; }
 .chart-box .apq .ldd { fill: var(--muted); stroke: none; r: 2.5; }
@@ -2504,3 +2504,12 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .acl .cb { transition: opacity .15s; }
 .chart-box .ahb .hb3 { transition: opacity .15s; }
 .chart-box .arg .rz { pointer-events: none; }
+/* financeiro › evolução: mesmo acabamento 3D do painel (v4.2.0) */
+.chart-box .dn-w svg { filter: drop-shadow(0 4px 0 rgba(15, 23, 42, .16)) drop-shadow(0 6px 10px rgba(15, 23, 42, .08)); }
+.chart-box .gb3 { transition: opacity .15s; }
+.chart-box svg .x3 { pointer-events: none; }
+.chart-box svg .x3s { fill: rgba(11, 16, 32, .34) !important; }
+.chart-box svg .x3t { fill: rgba(255, 255, 255, .3) !important; }
+[data-theme="dark"] .chart-box svg .x3s { fill: rgba(0, 0, 0, .42) !important; }
+[data-theme="dark"] .chart-box svg .x3t { fill: rgba(255, 255, 255, .22) !important; }
+.chart-box .dn-w svg { filter: drop-shadow(0 4px 0 rgba(15, 23, 42, .16)) drop-shadow(0 6px 10px rgba(15, 23, 42, .08)); }
