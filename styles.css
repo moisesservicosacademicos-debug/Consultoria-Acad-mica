@@ -2753,3 +2753,23 @@ html.rolando .chart-box svg, html.rolando .chart-box .hit, html.rolando .evr-i {
 .evr-f { margin: 2px 0 0 26px; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .evp-h .seg.sm button { padding: 5px 10px; font-size: 12.5px; }
 .evc-seg { margin: 2px 0 12px; } .evc-seg .seg { display: flex; width: 100%; } .evc-seg .seg button { flex: 1; padding: 6px 8px; }
+/* v4.7.0 · volume (3D) nos gráficos da Evolução */
+:root { --ev-ring-f: #E4E7EC; --ev-ring-d: #B9BFC8; --ev-cy-d: #0B5FA8; }
+[data-theme="dark"] { --ev-ring-f: #2E3542; --ev-ring-d: #1C222C; --ev-cy-d: #08467E; }
+.chart-box svg.evring .trkf { fill: var(--ev-ring-f); }
+.chart-box svg.evres .lucro3 { fill: none; stroke: color-mix(in srgb, var(--ev-luc) 55%, #3B2A00); stroke-width: 2.5; stroke-linejoin: round; opacity: .45; pointer-events: none; }
+.chart-box svg.evarea .arib { fill: color-mix(in srgb, var(--ev-line) 62%, #08221F); opacity: .85; pointer-events: none; }
+.chart-box svg.evarea .arl2 { fill: none; stroke: color-mix(in srgb, var(--ev-line) 70%, #fff); stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
+.chart-box svg.evx g.b { transition: opacity .15s; }
+.chart-box svg.evx.hov .col:not(.on) g.b { opacity: .55; }
+.chart-box svg.evcols g.b.pj { opacity: .4; }
+.chart-box svg.evcols g.b.pj rect { stroke: var(--muted); stroke-dasharray: 3 3; stroke-width: 1; }
+.evb-t { box-shadow: inset 0 -3px 0 rgba(11, 16, 32, .14), 0 3px 0 rgba(11, 16, 32, .10); }
+.evb-z { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), inset 0 -4px 0 rgba(11, 16, 32, .22); }
+.evb-v { box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.evr-bar { box-shadow: inset 0 -2px 0 rgba(11, 16, 32, .08), 0 2px 0 rgba(11, 16, 32, .08); }
+.evr-fill { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(11, 16, 32, .25); }
+@media (min-width: 1181px) { .evd-or .ev-leg-v { max-width: 44%; font-size: 12px; } }
+@media (min-width: 1181px) { .evd-or .ev-leg-v { max-width: 40%; } } .chart-box svg.evarea .arib { opacity: .6; }
+@media (min-width: 1181px) { .evd-or .ev-leg-v { max-width: none; flex: 0 0 auto; } .evd-or .ev-leg-v span { grid-template-columns: 10px max-content auto; } .evd-or .ev-leg-v em { white-space: nowrap; } }
+@media (min-width: 1181px) { .evd-or .ev-leg-v { display: grid; grid-template-columns: 10px max-content auto; column-gap: 8px; row-gap: 8px; align-items: center; } .evd-or .ev-leg-v span { display: contents; } .evd-or .ev-leg-v span i { margin-top: 0; } .evd-or .ev-leg-v span b { text-align: right; margin-left: 6px; } }

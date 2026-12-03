@@ -9,6 +9,20 @@
   var MES3U = function (ym) { return CA.MES3[+ym.slice(5, 7) - 1].toUpperCase(); };
   function svgOpen(W, H, aria, extra) { return '<svg class="evx ' + (extra || '') + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria || '') + '">'; }
   function grad(id, c1, c2, vert) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (vert === false ? 1 : 0) + '" y2="' + (vert === false ? 0 : 1) + '"><stop offset="0" style="stop-color:' + c1 + '"/><stop offset="1" style="stop-color:' + c2 + '"/></linearGradient>'; }
+  /* Volume (3D) no mesmo padrão do painel: frente, topo mais claro e lateral mais escura */
+  var dark = function (c, p) { return 'color-mix(in srgb, ' + c + ' ' + (p || 68) + '%, #0B1020)'; }, lite = function (c) { return 'color-mix(in srgb, ' + c + ' 76%, #fff)'; };
+  function box3d(x, y, w, h, front, base, d, cls) {
+    var top = 'M' + r2(x) + ',' + r2(y) + 'L' + r2(x + d) + ',' + r2(y - d) + 'L' + r2(x + w + d) + ',' + r2(y - d) + 'L' + r2(x + w) + ',' + r2(y) + 'Z';
+    var side = 'M' + r2(x + w) + ',' + r2(y) + 'L' + r2(x + w + d) + ',' + r2(y - d) + 'L' + r2(x + w + d) + ',' + r2(y + h - d) + 'L' + r2(x + w) + ',' + r2(y + h) + 'Z';
+    return '<g class="' + (cls || 'b') + '"><path d="' + side + '" style="fill:' + dark(base) + '"/><path d="' + top + '" style="fill:' + lite(base) + '"/><rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" style="fill:' + front + '"/></g>';
+  }
+  // barra pendurada abaixo do zero (despesas): só a lateral aparece, o topo fica escondido na linha do zero
+  function box3dDown(x, y, w, h, front, base, d) {
+    var side = 'M' + r2(x + w) + ',' + r2(y) + 'L' + r2(x + w + d) + ',' + r2(y - d) + 'L' + r2(x + w + d) + ',' + r2(y + h - d) + 'L' + r2(x + w) + ',' + r2(y + h) + 'Z';
+    return '<g class="b"><path d="' + side + '" style="fill:' + dark(base) + '"/><rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" style="fill:' + front + '"/></g>';
+  }
+  // base em profundidade de um anel (fatias deslocadas para baixo e escurecidas)
+  function ringBase(cx, cy, ro, ri, a0, a1, color, dz) { return '<path d="' + arcBand(cx, cy + dz, ro, ri, a0, a1) + '" style="fill:' + dark(color, 62) + '"/>'; }
   function uid(box) { return 'g' + String(box.getAttribute('data-chart') || Math.random()).replace(/[^a-z0-9]/gi, ''); }
 
   /* rótulos do eixo X: meses quando cabem, senão um a cada k meses (sempre inclui o último) */
@@ -34,20 +48,21 @@
     up = up || 1;
     var frac = Math.min(.8, Math.max(.58, up / (up + dn || 1))), zy = T + ph * frac;
     var k = Math.min((zy - T) * .94 / up, dn ? (T + ph - zy) * .9 / dn : Infinity);
-    var bw = Math.max(3, Math.min(st * .46, 26)), part = cfg.partialLast, labs = xLabels(ms.map(function (m) { return m.ym; }), st);
+    var bw = Math.max(3, Math.min(st * .46, 26)), dd = Math.max(2, Math.min(6, bw * .28)), part = cfg.partialLast, labs = xLabels(ms.map(function (m) { return m.ym; }), st);
     var s = svgOpen(W, H, cfg.aria, 'evres') + '<defs>' + grad(id + 'r', 'var(--ev-rec-1)', 'var(--ev-rec-2)') + grad(id + 'd', 'var(--ev-desp-2)', 'var(--ev-desp-1)') + '</defs>';
     var pts = [];
     ms.forEach(function (m, i) {
       var x = cx(i) - bw / 2, op = part && i === n - 1 ? ' style="opacity:.5"' : '';
       s += '<g class="col' + (i === cfg.sel ? ' sel' : '') + '" data-i="' + i + '"><rect class="hl" x="' + r2(L + st * i + 1) + '" y="' + T + '" width="' + r2(Math.max(1, st - 2)) + '" height="' + ph + '" rx="5"/>';
-      if (m.rec > 0) { var h = Math.max(1.5, m.rec * k); s += '<rect class="b" x="' + r2(x) + '" y="' + r2(zy - h) + '" width="' + r2(bw) + '" height="' + r2(h) + '" fill="url(#' + id + 'r)"' + op + '/>'; }
-      if (m.desp > 0) { var hd = Math.max(1.5, m.desp * k); s += '<rect class="b" x="' + r2(x) + '" y="' + r2(zy) + '" width="' + r2(bw) + '" height="' + r2(hd) + '" fill="url(#' + id + 'd)"' + op + '/>'; }
+      if (m.rec > 0) { var h = Math.max(1.5, m.rec * k); s += '<g' + op + '>' + box3d(x, zy - h, bw - dd, h, 'url(#' + id + 'r)', 'var(--ev-rec-2)', dd) + '</g>'; }
+      if (m.desp > 0) { var hd = Math.max(1.5, m.desp * k); s += '<g' + op + '>' + box3dDown(x, zy, bw - dd, hd, 'url(#' + id + 'd)', 'var(--ev-desp-1)', dd) + '</g>'; }
       if (labs[i]) s += '<text class="xt' + (i === cfg.sel ? ' on' : '') + '" x="' + r2(lx(labs[i], cx(i), W)) + '" y="' + (H - 6) + '" text-anchor="middle">' + labs[i] + '</text>';
       s += '</g>';
       pts.push([r2(cx(i)), r2(zy - m.res * k)]);
     });
     s += '<line class="zl" x1="' + L + '" x2="' + (W - R) + '" y1="' + r2(zy) + '" y2="' + r2(zy) + '"/>';
-    s += '<polyline class="lucro" points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"/>';
+    var pl = pts.map(function (p) { return p.join(','); }).join(' ');
+    s += '<polyline class="lucro3" points="' + pts.map(function (p) { return r2(p[0] + 2) + ',' + r2(p[1] + 2.5); }).join(' ') + '"/><polyline class="lucro" points="' + pl + '"/>';
     var dr = st >= 22 ? 4.5 : st >= 12 ? 3.2 : 2.2;
     pts.forEach(function (p, i) { s += '<circle class="dot' + (i === cfg.sel ? ' sel' : '') + '" data-i="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + dr + '"/>'; });
     s += '<rect class="hit" x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
@@ -66,6 +81,8 @@
     s += '<line class="zl" x1="' + L + '" x2="' + (W - R) + '" y1="' + r2(base) + '" y2="' + r2(base) + '"/>';
     for (var i = 0; i < n; i++) s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + r2(L + st * i + 1) + '" y="' + T + '" width="' + r2(Math.max(1, st - 2)) + '" height="' + r2(base - T) + '" rx="5"/>' + (labs[i] ? '<text class="xt" x="' + r2(lx(labs[i], cx(i), W)) + '" y="' + (H - 6) + '" text-anchor="middle">' + labs[i] + '</text>' : '') + '</g>';
     s += '<path class="area" d="M' + pts[0][0] + ',' + r2(base) + 'L' + pts.map(function (p) { return p.join(','); }).join('L') + 'L' + pts[n - 1][0] + ',' + r2(base) + 'Z" fill="url(#' + id + 'a)"/>';
+    var rb = 4, back = pts.map(function (p) { return [r2(p[0] + rb), r2(p[1] - rb)]; });
+    s += '<polygon class="arib" points="' + pts.concat(back.slice().reverse()).map(function (p) { return p.join(','); }).join(' ') + '"/><polyline class="arl2" points="' + back.map(function (p) { return p.join(','); }).join(' ') + '"/>';
     s += '<polyline class="arl" points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"/>';
     var av = []; cfg.avg.forEach(function (v, i) { if (v != null) av.push([r2(cx(i)), r2(y(v))]); });
     if (av.length > 1) s += '<polyline class="avg" points="' + av.map(function (p) { return p.join(','); }).join(' ') + '"/>';
@@ -82,11 +99,16 @@
   }
   K.evring = function (box, cfg) {
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220), id = uid(box);
-    var sz = Math.min(W, H) - 6, cx = Math.round(W / 2), cy = Math.round(H / 2), ro = Math.floor(sz / 2), ri = Math.round(ro * .72);
+    var sz = Math.min(W, H) - 6, cx = Math.round(W / 2), ro = Math.floor(sz / 2) - 2, ri = Math.round(ro * .72), dz = Math.max(3, Math.round(ro * .08)), cy = Math.round(H / 2 - dz / 2);
     var pct = cfg.pct, f = Math.max(0, Math.min(100, pct)) / 100, a0 = -Math.PI / 2;
     var s = svgOpen(W, H, cfg.aria, 'evring') + '<defs>' + grad(id + 'g', 'var(--ev-cy-1)', 'var(--ev-cy-2)', true) + '</defs>';
-    s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/><circle class="trk" cx="' + cx + '" cy="' + cy + '" r="' + ro + '"/><circle class="trk" cx="' + cx + '" cy="' + cy + '" r="' + ri + '"/>';
-    if (f > 0) s += f >= .9999 ? '<path class="arc" d="' + arcBand(cx, cy, ro, ri, a0, a0 + Math.PI) + arcBand(cx, cy, ro, ri, a0 + Math.PI, a0 + 2 * Math.PI - 1e-4) + '" fill="url(#' + id + 'g)"/>' : '<path class="arc" d="' + arcBand(cx, cy, ro, ri, a0, a0 + 2 * Math.PI * f) + '" fill="url(#' + id + 'g)"/>';
+    var full = function (r0, r1, yy) { return arcBand(cx, yy, r0, r1, a0, a0 + Math.PI) + arcBand(cx, yy, r0, r1, a0 + Math.PI, a0 + 2 * Math.PI - 1e-4); }, ae = a0 + 2 * Math.PI * Math.min(f, .9999);
+    s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>';
+    // base em profundidade: parte vazia em cinza escuro, parte preenchida em azul escuro
+    s += '<path d="' + full(ro, ri, cy + dz) + '" style="fill:var(--ev-ring-d)"/>';
+    if (f > 0) s += '<path d="' + (f >= .9999 ? full(ro, ri, cy + dz) : arcBand(cx, cy + dz, ro, ri, a0, ae)) + '" style="fill:var(--ev-cy-d)"/>';
+    s += '<path class="trkf" d="' + full(ro, ri, cy) + '"/>';
+    if (f > 0) s += '<path class="arc" d="' + (f >= .9999 ? full(ro, ri, cy) : arcBand(cx, cy, ro, ri, a0, ae)) + '" fill="url(#' + id + 'g)"/>';
     var txt = (pct < 0 ? '−' : '') + Math.abs(Math.round(pct)) + '%', fs = Math.round(Math.min(ri * .62, 44));
     s += '<text class="rv' + (pct < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);
@@ -97,8 +119,9 @@
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220);
     var sl = cfg.slices.filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores no período.') + '</div>'; return; }
-    var sz = Math.min(W - 12, H) - 8, cx = Math.round(W / 2), cy = Math.round(H / 2), ro = Math.floor(sz / 2), ri = Math.round(ro * .6), a = -Math.PI / 2, gap = sl.length > 1 ? .012 : 0;
+    var sz = Math.min(W - 12, H) - 8, cx = Math.round(W / 2), ro = Math.floor(sz / 2) - 2, ri = Math.round(ro * .6), dz = Math.max(3, Math.round(ro * .09)), cy = Math.round(H / 2 - dz / 2), a = -Math.PI / 2, gap = sl.length > 1 ? .012 : 0;
     var s = svgOpen(W, H, cfg.aria, 'evdonut'), tips = [];
+    (function () { var b0 = -Math.PI / 2; sl.forEach(function (x) { var b1 = b0 + 2 * Math.PI * x.value / tot; s += x.value / tot >= .9999 ? ringBase(cx, cy, ro, ri, b0, b0 + Math.PI, x.color, dz) + ringBase(cx, cy, ro, ri, b0 + Math.PI, b0 + 2 * Math.PI - 1e-4, x.color, dz) : ringBase(cx, cy, ro, ri, b0, b1, x.color, dz); b0 = b1; }); })();
     sl.forEach(function (x, i) {
       var f = x.value / tot, a1 = a + 2 * Math.PI * f, d = f >= .9999 ? arcBand(cx, cy, ro, ri, a, a + Math.PI) + arcBand(cx, cy, ro, ri, a + Math.PI, a + 2 * Math.PI - 1e-4) : arcBand(cx, cy, ro, ri, a + gap / 2, a1 - gap / 2);
       s += '<g class="sg" data-t="' + i + '"><path d="' + d + '" style="fill:' + x.color + '"/>';
@@ -124,6 +147,8 @@
     var A0 = Math.PI * .75, SW = Math.PI * 1.5, ang = function (t) { return A0 + SW * t; };
     var zones = [[0, .5, 'var(--ev-gz-1)'], [.5, .6, 'var(--ev-gz-2)'], [.6, 1, 'var(--ev-gz-3)']];
     var s = svgOpen(W, H, cfg.aria, 'evneedle') + '<g data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>';
+    var dz = Math.max(3, Math.round(ro * .09));
+    zones.forEach(function (z) { s += ringBase(cx, cy, ro, ri, ang(z[0]), ang(z[1]), z[2], dz); });
     zones.forEach(function (z) { s += '<path d="' + arcBand(cx, cy, ro, ri, ang(z[0]), ang(z[1])) + '" style="fill:' + z[2] + '"/>'; });
     [[0, '−100%'], [.5, '0%'], [1, '+100%']].forEach(function (tk) {
       var a = ang(tk[0]), x = cx + (ro + 4) * Math.cos(a), yy = cy + (ro + 4) * Math.sin(a);
@@ -145,7 +170,7 @@
   K.evcols = function (box, cfg) {
     var S = cfg.series, n = S[0].values.length, W = Math.max(240, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 240), id = uid(box);
     if (!n) { box.innerHTML = '<div class="empty">Sem dados para o período.</div>'; return; }
-    var hasX = !!(cfg.cats || cfg.spans), L = 6, R = 6, T = cfg.valueLabels ? 22 : 10, B = hasX ? 24 : 8, ph = H - T - B, st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; };
+    var hasX = !!(cfg.cats || cfg.spans), L = 6, R = 10, T = cfg.valueLabels ? 28 : 14, B = hasX ? 24 : 8, ph = H - T - B, st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; };
     var mx = 1; S.forEach(function (se) { se.values.forEach(function (v) { mx = Math.max(mx, v || 0); }); });
     var y = function (v) { return T + ph * (1 - v / (mx * 1.04)); }, gw = Math.min(st * (S.length > 1 ? .78 : .64), cfg.barMax || 64), bw = gw / S.length;
     var s = svgOpen(W, H, cfg.aria, 'evcols') + '<defs>' + S.map(function (se, k) { return grad(id + k, se.color, 'color-mix(in srgb, ' + se.color + ' 78%, #0B3B36)'); }).join('') + '</defs>';
@@ -158,9 +183,9 @@
       S.forEach(function (se, k) {
         var v = se.values[i] || 0; if (!(v > 0)) return;
         var h = Math.max(1.5, y(0) - y(v)), x = cx(i) - gw / 2 + bw * k + (S.length > 1 ? 1 : 0), w = Math.max(2, bw - (S.length > 1 ? 2 : 0));
-        var fill = cfg.shades && cfg.shades[i] ? cfg.shades[i] : 'url(#' + id + k + ')';
-        s += '<rect class="b' + (pj ? ' pj' : '') + '" x="' + r2(x) + '" y="' + r2(y(0) - h) + '" width="' + r2(w) + '" height="' + r2(h) + '" style="fill:' + fill + '"/>';
-        if (cfg.valueLabels) cand[k] = { x: x + w / 2, y: y(0) - h - 6, t: CA.brl(v) };
+        var sh = cfg.shades && cfg.shades[i], fill = sh ? sh : 'url(#' + id + k + ')', d3 = Math.max(2, Math.min(7, w * .2));
+        s += box3d(x, y(0) - h, w - d3, h, fill, sh || se.color, d3, 'b' + (pj ? ' pj' : ''));
+        if (cfg.valueLabels) cand[k] = { x: x + (w - d3) / 2 + d3 / 2, y: y(0) - h - d3 - 5, t: CA.brl(v) };
       });
       // rótulos de valor só onde não encostam em outro rótulo (prioridade: receita, lucro, despesas)
       prio.forEach(function (k) {
@@ -191,7 +216,7 @@
     Rw.forEach(function (r, i) {
       var yc = 2 + rh * i + rh / 2, w = Math.max(2, bmax * r.v / mx);
       s += '<g class="hr" data-t="' + i + '"><rect class="hl" x="0" y="' + r2(yc - rh / 2) + '" width="' + W + '" height="' + r2(rh) + '" rx="5"/><text class="hn" x="' + nw + '" y="' + r2(yc + 4) + '" text-anchor="end">' + esc(G.cut(r.name, nw, 6.2)) + '</text>'
-        + '<rect class="hb" x="' + x0 + '" y="' + r2(yc - bh / 2) + '" width="' + r2(w) + '" height="' + r2(bh) + '" style="fill:' + r.color + '"/><text class="hv" x="' + r2(x0 + w + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
+        + box3d(x0, yc - bh / 2 + 2, Math.max(2, w - 4), bh - 2, r.color, r.color, 4, 'hb') + '<text class="hv" x="' + r2(x0 + w + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
     });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, Rw.map(function (r) { return r.tip; }));
   };

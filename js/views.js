@@ -797,11 +797,11 @@
     var mgTxt = recP ? 'De cada R$ 100,00 recebidos, ' + brl(Math.max(-9e9, resP / recP * 100)) + ' viraram lucro' : 'Sem receita no período';
     var mgChart = '<div class="evplot">' + CA.chart('evMg', { kind: 'evring', fill: true, aria: 'Margem líquida ' + perLabel, pct: margP,
       tip: CA.tipMonth('Margem líquida ' + perLabel, [['Receita', brl(recP), EV.rec], ['Despesas', brl(despP), EV.desp], ['Lucro líquido', '<b>' + brl(resP) + '</b>', EV.luc]], plP > 0 && recP ? 'Antes do pró-labore: ' + pct1((resP + plP) / recP * 100) : 'Lucro líquido dividido pela receita') }) + '</div>';
-    var orSl = [['mens', 'Mensalidades'], ['event', 'Serviços eventuais'], ['extra', 'Extras de mensalistas'], ['outro', 'Outros e consolidados']].map(function (t) { return { label: t[1], value: Math.round(oP[t[0]] * 100) / 100, color: EV_OR[t[0]] }; });
+    var orSl = [['mens', 'Mensalidades', 'Mensalidades'], ['event', 'Serviços eventuais', 'Eventuais'], ['extra', 'Extras de mensalistas', 'Extras'], ['outro', 'Outros e consolidados', 'Outros']].map(function (t) { return { label: t[1], curto: t[2], value: Math.round(oP[t[0]] * 100) / 100, color: EV_OR[t[0]] }; });
     var orChart = '<div class="evplot">' + CA.chart('evOr', { kind: 'evdonut', fill: true, aria: 'Receita por origem ' + perLabel, slices: orSl, center: { v: brl(recP), l: 'receita' }, emptyText: 'Sem receita no período' }) + '</div>';
     var firstDet = full.filter(function (m) { return (m.mens || 0) + (m.event || 0) + (m.extra || 0) > 0; })[0];
     var orNote = oP.outro > 0 && firstDet && pFrom < firstDet.ym ? ' · até ' + esc(CA.lbl(CA.ymAdd(firstDet.ym, -1))) + ' lançada como total único' : '';
-    var orLeg = '<div class="ev-leg ev-leg-v">' + orSl.filter(function (x) { return x.value > 0; }).map(function (x) { return '<span><i style="background:' + x.color + '"></i><em>' + esc(x.label) + '</em><b class="num">' + pct1(x.value / (recP || 1) * 100) + '</b></span>'; }).join('') + '</div>';
+    var orLeg = '<div class="ev-leg ev-leg-v">' + orSl.filter(function (x) { return x.value > 0; }).map(function (x) { return '<span title="' + esc(x.label) + '"><i style="background:' + x.color + '"></i><em>' + esc(x.curto) + '</em><b class="num">' + pct1(x.value / (recP || 1) * 100) + '</b></span>'; }).join('') + '</div>';
     out += '<div class="evd">' + cards
       + evPanel('evd-res', 'Análise de resultados', 'Receitas, despesas e lucro mês a mês ' + esc(perLabel), resChart + evLeg([['Receitas', EV.rec], ['Despesas', EV.desp], ['Lucro', EV.luc, 'ln']]))
       + evPanel('evd-mg', 'Margem líquida', esc(perLabel.charAt(0).toUpperCase() + perLabel.slice(1)), mgChart + '<p class="ev-cap">' + mgTxt + '</p>')
