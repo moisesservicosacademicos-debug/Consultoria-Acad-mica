@@ -86,7 +86,7 @@
   CA.mountCharts = function (root) {
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
-    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'ring' ? drawRing : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
+    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg && CA.KINDS[cfg.kind]) { try { CA.KINDS[cfg.kind](box, cfg); } catch (e) { box.innerHTML = '<div class="empty">Não foi possível desenhar este gráfico.</div>'; if (window.console) console.error(e); } return; } if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'ring' ? drawRing : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
     CA.snapCharts(root);
   };
   var rT;
@@ -720,6 +720,8 @@
     svg.addEventListener('pointerdown', function (e) { show(e.clientX); });
     svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { tip.hidden = true; svg.classList.remove('hov'); lastI = -1; } });
   }
+  CA.KINDS = CA.KINDS || {}; // tipos de gráfico registrados por outros arquivos
+  CA._g = { nice: nice, niceTight: niceTight, smooth: smooth, hoverCols: hoverCols, tipOn: tipOn, cut: cut };
   /* Rosca (donut) estática */
   CA.donut = function (parts, center, sub) {
     var tot = parts.reduce(function (t, p) { return t + p[1]; }, 0) || 1, r = 38, c = 2 * Math.PI * r, off = 0;
@@ -847,7 +849,7 @@
    no mesmo estilo da análise de receita. Barras já desenhadas em 3D são ignoradas. */
 CA.extrude = function (root) {
   var NS = 'http://www.w3.org/2000/svg', SKIP = /(^|\s)(hl|hit|selbox|proj|bg|tr|track|gl|z)(\s|$)/;
-  (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.arg):not(.apq):not(.agg):not(.ahb):not(.acl)').forEach(function (sv) {
+  (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.arg):not(.apq):not(.agg):not(.ahb):not(.acl):not(.evx)').forEach(function (sv) {
     if (sv.getAttribute('data-x3')) return; sv.setAttribute('data-x3', '1');
     sv.querySelectorAll('path, rect').forEach(function (el) {
       if (el.closest('g.cb, g.gb3, g.hb3, g.sl3, defs, pattern, clipPath, mask, .dn-w') || /(^|\s)dn(\s|$)/.test(el.getAttribute('class') || '')) return;
