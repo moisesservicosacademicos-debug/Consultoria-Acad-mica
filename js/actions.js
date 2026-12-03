@@ -62,6 +62,7 @@
       case 'heroN': trocarPeriodo(+g('data-k')); break;
       case 'painelExp': CA.painelExpand(g('data-k')); break;
       case 'anoAn': CA.S.ui.anoAn = +g('data-v'); CA.render(); break;
+      case 'cresMode': CA.S.ui.cresMode = g('data-k'); CA.render(); break;
       case 'yoyMetric': CA.S.ui.yoyMetric = g('data-k'); CA.render(); break;
       case 'evoPer': CA.S.ui.evoPer = g('data-k'); CA.render(); break;
       case 'evoSel': CA.S.ui.evoSel = g('data-k'); CA.render(); break;

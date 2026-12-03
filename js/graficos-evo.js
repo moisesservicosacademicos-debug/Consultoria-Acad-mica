@@ -97,19 +97,23 @@
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220);
     var sl = cfg.slices.filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores no período.') + '</div>'; return; }
-    var sz = Math.min(W, H) - 8, cx = Math.round(W / 2), cy = Math.round(H / 2), ro = Math.floor(sz / 2), ri = Math.round(ro * .66), a = -Math.PI / 2, gap = sl.length > 1 ? .012 : 0;
+    var sz = Math.min(W - 12, H) - 8, cx = Math.round(W / 2), cy = Math.round(H / 2), ro = Math.floor(sz / 2), ri = Math.round(ro * .6), a = -Math.PI / 2, gap = sl.length > 1 ? .012 : 0;
     var s = svgOpen(W, H, cfg.aria, 'evdonut'), tips = [];
     sl.forEach(function (x, i) {
       var f = x.value / tot, a1 = a + 2 * Math.PI * f, d = f >= .9999 ? arcBand(cx, cy, ro, ri, a, a + Math.PI) + arcBand(cx, cy, ro, ri, a + Math.PI, a + 2 * Math.PI - 1e-4) : arcBand(cx, cy, ro, ri, a + gap / 2, a1 - gap / 2);
       s += '<g class="sg" data-t="' + i + '"><path d="' + d + '" style="fill:' + x.color + '"/>';
-      var p = Math.round(f * 100);
-      if (f >= .07 && ro - ri >= 18) { var am = (a + a1) / 2, rm = (ro + ri) / 2; s += '<text class="sp" x="' + r2(cx + rm * Math.cos(am)) + '" y="' + r2(cy + rm * Math.sin(am) + 4.5) + '" text-anchor="middle">' + p + '%</text>'; }
+      var p = Math.round(f * 100) + '%', am = (a + a1) / 2, rm = (ro + ri) / 2, th = ro - ri, fsz = th >= 26 ? 13 : 11.5;
+      // cabe? largura do texto contra o espaço da fatia na horizontal e na vertical, no ângulo em que o rótulo fica
+      var tw = p.length * fsz * .56 + 4, tht = fsz + 2, arc = 2 * Math.PI * rm * f - 4, ca = Math.max(.18, Math.abs(Math.cos(am))), sa = Math.max(.18, Math.abs(Math.sin(am)));
+      var roomX = Math.min(th / ca, arc / sa), roomY = Math.min(th / sa, arc / ca);
+      if (f < .9999 && tw <= roomX && tht <= roomY) s += '<text class="sp" x="' + r2(cx + rm * Math.cos(am)) + '" y="' + r2(cy + rm * Math.sin(am) + fsz * .36) + '" text-anchor="middle" style="font-size:' + fsz + 'px">' + p + '</text>';
       s += '</g>';
       tips.push(x.tip || CA.tipMonth(x.label, [[x.label, CA.brl(x.value), x.color], ['Participação', (Math.round(f * 1000) / 10).toString().replace('.', ',') + '%', x.color]], ''));
       a = a1;
     });
-    var v = String(cfg.center.v), fs = Math.max(11, Math.min(22, Math.floor(ri * 1.7 / (v.length * .52))));
-    s += '<text class="cv" x="' + cx + '" y="' + r2(cy + 2) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(v) + '</text><text class="cl" x="' + cx + '" y="' + r2(cy + fs * .5 + 12) + '" text-anchor="middle">' + esc(cfg.center.l.toUpperCase()) + '</text>';
+    // texto do centro sempre dentro do furo da rosca: o valor encolhe e a legenda some se não couber
+    var v = String(cfg.center.v), fs = Math.max(9, Math.min(22, Math.floor(ri * 1.6 / (v.length * .5)))), lab = ri >= fs * .5 + 20;
+    s += '<text class="cv" x="' + cx + '" y="' + r2(cy + (lab ? 1 : fs * .35)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(v) + '</text>' + (lab ? '<text class="cl" x="' + cx + '" y="' + r2(cy + 14) + '" text-anchor="middle" style="font-size:' + Math.min(11, Math.max(9, Math.round(ri * .26))) + 'px">' + esc(cfg.center.l.toUpperCase()) + '</text>' : '');
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, tips);
   };
 
@@ -190,5 +194,20 @@
         + '<rect class="hb" x="' + x0 + '" y="' + r2(yc - bh / 2) + '" width="' + r2(w) + '" height="' + r2(bh) + '" style="fill:' + r.color + '"/><text class="hv" x="' + r2(x0 + w + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
     });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, Rw.map(function (r) { return r.tip; }));
+  };
+  /* ===== Índices do negócio: pergunta, valor, barra com a referência, frase em reais e o cálculo no balão ===== */
+  K.evind = function (box, cfg) {
+    box.style.height = 'auto';
+    var pc = function (v) { return (Math.round(v * 10) / 10).toString().replace('.', ',') + '%'; };
+    var h = '<div class="evr">' + cfg.rows.map(function (x, i) {
+      var has = x.v != null && isFinite(x.v), ok = has && (x.menor ? x.v <= x.ref : x.v >= x.ref);
+      var st = has ? (ok ? 'ok' : 'bad') : 'na', w = has ? Math.max(1.5, Math.min(100, x.v / x.max * 100)) : 0, rf = Math.min(100, x.ref / x.max * 100);
+      return '<div class="evr-i ' + st + '" data-t="' + i + '" tabindex="0">'
+        + '<div class="evr-top"><span class="evr-ic ' + st + '" aria-hidden="true"></span><span class="evr-n">' + esc(x.nm) + '</span><b class="num">' + (has ? pc(x.v) : '—') + '</b></div>'
+        + '<div class="evr-bar" aria-hidden="true"><i class="evr-fill" style="width:' + w.toFixed(1) + '%"></i><i class="evr-ref" style="left:' + rf.toFixed(1) + '%"></i></div>'
+        + '<div class="evr-sub"><span class="evr-st">' + (has ? (ok ? 'Dentro da referência' : 'Fora da referência') + ' (' + esc(x.refTxt) + ')' : 'Sem dados suficientes') + '</span></div>'
+        + '<p class="evr-f">' + esc(x.frase) + '</p></div>';
+    }).join('') + '</div><div class="tip" hidden></div>';
+    box.innerHTML = h; G.tipOn(box, cfg.rows.map(function (x) { return x.tip; }));
   };
 })(window.CA);

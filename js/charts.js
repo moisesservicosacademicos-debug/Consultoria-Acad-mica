@@ -359,7 +359,8 @@
     var tip = box.querySelector('.tip');
     box.querySelectorAll('[data-t]').forEach(function (el) {
       var mv = function (e) {
-        var r = box.getBoundingClientRect(); tip.innerHTML = tips[+el.getAttribute('data-t')]; tip.hidden = false;
+        var r = box.getBoundingClientRect();
+        if (tip._on !== el || tip.hidden) { tip.innerHTML = tips[+el.getAttribute('data-t')]; tip._on = el; } tip.hidden = false;
         var x = e.clientX - r.left + 14, y = e.clientY - r.top + 10, tw = tip.offsetWidth, th = tip.offsetHeight;
         if (x + tw > r.width - 2) x = e.clientX - r.left - tw - 14; if (x < 2) x = 2;
         if (y + th > r.height - 2) y = Math.max(2, r.height - th - 2);
@@ -884,13 +885,18 @@ CA.snapCharts = function (root) {
 (function () {
   if (window.__ftip) return; window.__ftip = 1;
   var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip'); document.body.appendChild(ft);
-  var px = 0, py = 0, cur = null, hideT = 0, raf = 0;
+  var px = 0, py = 0, cur = null, hideT = 0, raf = 0, sideX = 0, sideY = 0, lastT = '';
+  /* Posição estável: o balão fica do mesmo lado do cursor enquanto houver espaço (sem ficar trocando de lado),
+     anda em pixels inteiros e sem transição de movimento (a transição fazia o balão "tremer" atrás do mouse). */
   function place() {
     raf = 0; if (!ft.classList.contains('on')) return;
-    var w = ft.offsetWidth, h = ft.offsetHeight, vw = innerWidth, vh = innerHeight, x = px + 16, y = py + 14;
-    if (x + w > vw - 8) x = px - w - 16; if (x < 8) x = 8;
-    if (y + h > vh - 8) y = py - h - 14; if (y < 8) y = 8;
-    ft.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+    var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
+    if (!sideX) sideX = px + 18 + w > vw - 8 ? -1 : 1; else if (sideX > 0 && px + 18 + w > vw - 8) sideX = -1; else if (sideX < 0 && px - 18 - w < 8) sideX = 1;
+    if (!sideY) sideY = py + 16 + h > vh - 8 ? -1 : 1; else if (sideY > 0 && py + 16 + h > vh - 8) sideY = -1; else if (sideY < 0 && py - 16 - h < 8) sideY = 1;
+    var x = sideX > 0 ? px + 18 : px - 18 - w, y = sideY > 0 ? py + 16 : py - 16 - h;
+    x = Math.max(8, Math.min(vw - w - 8, x)); y = Math.max(8, Math.min(vh - h - 8, y));
+    var t = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+    if (t !== lastT) { ft.style.transform = t; lastT = t; }
   }
   function sched() { if (!raf) raf = requestAnimationFrame(place); }
   document.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
@@ -904,7 +910,7 @@ CA.snapCharts = function (root) {
         a.forEach(function (sw, i) { if (z[i]) z[i].style.background = getComputedStyle(sw).backgroundColor; });
       }
       var first = !ft.classList.contains('on'); ft.classList.add('on');
-      if (first) { ft.classList.add('nomove'); place(); void ft.offsetWidth; ft.classList.remove('nomove'); } else sched();
+      if (first) { sideX = 0; sideY = 0; place(); } else sched();
     } else if (tip === cur) {
       clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; } }, 90);
     }
@@ -916,6 +922,12 @@ CA.snapCharts = function (root) {
       if (t && t.closest('.chart-box, .rt2')) sync(t);
     });
   }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-  addEventListener('scroll', function () { ft.classList.remove('on'); cur = null; }, { passive: true, capture: true });
+  /* Durante a rolagem os gráficos ignoram o mouse: nada de destaque nem balão sendo recalculado enquanto a página corre */
+  var scT = 0, html = document.documentElement;
+  addEventListener('scroll', function () {
+    if (cur) { ft.classList.remove('on'); cur = null; }
+    if (!scT) html.classList.add('rolando'); clearTimeout(scT);
+    scT = setTimeout(function () { scT = 0; html.classList.remove('rolando'); }, 160);
+  }, { passive: true, capture: true });
   addEventListener('hashchange', function () { ft.classList.remove('on'); cur = null; });
 })();

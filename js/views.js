@@ -49,8 +49,9 @@
     var fn = VIEWS[R.area + '/' + R.sub] || VIEWS['painel/visao'];
     var keepOpen = {};
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (dt.open) keepOpen[dt.getAttribute('data-k')] = 1; });
-    var y = window.scrollY;
+    var y = window.scrollY, rk = R.area + '/' + R.sub, nova = rk !== CA._rk; CA._rk = rk;
     $('view').innerHTML = fn(M);
+    if (nova) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (keepOpen[dt.getAttribute('data-k')]) dt.open = true; });
     bindView();
     CA.mountCharts($('view'));
@@ -816,35 +817,67 @@
     var ytd = function (y) { var t = { rec: 0, res: 0 }, lim = y + M.hoje.slice(4); M.fin.forEach(function (f) { if (f.data && f.data.slice(0, 4) === y && f.data <= lim) { t.rec += f.rec || 0; t.res += (f.rec || 0) - (f.desp || 0); } }); return t; };
     var a = ytd(curY), b = ytd(prevY), temAnt = !!years[prevY] && b.rec > 0;
     var dHj = CA.dbr(M.hoje).slice(0, 5);
-    var gTip = function (nm, x, y0) { return CA.tipMonth(nm + ' · 1º/jan a ' + dHj, [[curY, '<b>' + brl(x) + '</b>', EV.rec], [prevY, brl(y0), 'var(--ev-gz-1)']], y0 ? (x >= y0 ? 'Acima' : 'Abaixo') + ' do mesmo período de ' + prevY + ' · referência: crescer 20%' : 'Sem o mesmo período de ' + prevY + ' para comparar'); };
-    var bullet = '';
-    if (years[prevY] && years[prevY].rec > 0) {
-      var tot0 = years[prevY].rec, mxb = Math.max(a.rec, tot0) * 1.08, pc = Math.round(a.rec / tot0 * 100);
-      bullet = '<div class="evb" title="Receita de ' + curY + ' até hoje comparada com o ano de ' + prevY + ' inteiro"><div class="evb-h"><span>Receita de ' + curY + ' contra ' + prevY + ' inteiro</span><b class="num">' + pc + '%</b></div>'
-        + '<div class="evb-t"><i class="evb-z" style="width:' + (tot0 / mxb * 100).toFixed(2) + '%"></i><i class="evb-v" style="width:' + (a.rec / mxb * 100).toFixed(2) + '%"></i><i class="evb-m" style="left:' + (tot0 / mxb * 100).toFixed(2) + '%"></i></div>'
-        + '<div class="evb-f num"><span>' + brl(a.rec) + ' em ' + curY + '</span><span>' + brl(tot0) + ' em ' + prevY + '</span></div></div>';
-    }
-    var gauges = '<div class="evg">'
-      + '<div class="evg-i"><span class="evg-t">Receita</span>' + CA.chart('evG1', { kind: 'evneedle', height: 190, aria: 'Receita do ano contra o mesmo período do ano anterior', ratio: temAnt ? a.rec / b.rec : null, tip: gTip('Receita', a.rec, b.rec) }) + '</div>'
-      + '<div class="evg-i"><span class="evg-t">Lucro líquido</span>' + CA.chart('evG2', { kind: 'evneedle', height: 190, aria: 'Lucro do ano contra o mesmo período do ano anterior', ratio: temAnt && b.res > 0 ? a.res / b.res : null, tip: gTip('Lucro líquido', a.res, b.res) }) + '</div></div>'
-      + evLeg([['Abaixo de ' + prevY, 'var(--ev-gz-1)'], ['Até +20%', 'var(--ev-gz-2)'], ['Acima de +20%', 'var(--ev-gz-3)']]);
 
-    // índices dos últimos 12 meses fechados
-    var cl12 = full.filter(function (m) { return m.ym < end; }).slice(-12), r12 = 0, d12 = 0;
-    cl12.forEach(function (m) { r12 += m.rec; d12 += m.desp; });
-    var det = full.filter(function (m) { return m.ym < end && (m.mens || 0) + (m.event || 0) + (m.extra || 0) > 0; }).slice(-12), dm = 0, dr = 0;
-    det.forEach(function (m) { dm += m.mens || 0; dr += m.rec; });
-    var mean = cl12.length ? r12 / cl12.length : 0, sd = cl12.length ? Math.sqrt(cl12.reduce(function (t, m) { return t + Math.pow(m.rec - mean, 2); }, 0) / cl12.length) : 0;
-    var IND = [
-      { v: r12 ? d12 / r12 * 100 : null, ok: function (v) { return v <= 30; }, nm: 'Despesas sobre a receita', ref: 'Referência: até 30%', ex: 'Últimos 12 meses fechados: ' + brl(d12) + ' de despesas para ' + brl(r12) + ' de receita.' },
-      { v: dr ? dm / dr * 100 : null, ok: function (v) { return v >= 40; }, nm: 'Receita recorrente (mensalidades)', ref: 'Referência: 40% ou mais', ex: det.length ? 'Considera ' + det.length + (det.length === 1 ? ' mês' : ' meses') + ' com a origem da receita detalhada (desde ' + CA.ymLabel(det[0].ym).toLowerCase() + '): ' + brl(dm) + ' de mensalidades.' : 'Ainda não há meses com a origem da receita detalhada.' },
-      { v: temAnt ? (a.rec / b.rec - 1) * 100 : null, sig: true, ok: function (v) { return v >= 20; }, nm: 'Crescimento da receita no ano', ref: 'Referência: 20% ou mais', ex: temAnt ? '1º/jan a ' + dHj + ': ' + brl(a.rec) + ' em ' + curY + ' contra ' + brl(b.rec) + ' em ' + prevY + '.' : 'Sem o mesmo período do ano anterior para comparar.' },
-      { v: mean ? sd / mean * 100 : null, ok: function (v) { return v <= 30; }, nm: 'Oscilação da receita mês a mês', ref: 'Referência: até 30%', ex: 'Quanto a receita de cada mês costuma se afastar da média (' + brl(mean) + ') nos últimos 12 meses fechados. Quanto menor, mais previsível.' }
-    ];
-    var indic = '<div class="evr">' + IND.map(function (x, i) {
-      var has = x.v != null && isFinite(x.v), ok = has && x.ok(x.v), val = has ? (x.sig && x.v > 0 ? '+' : x.sig && x.v < 0 ? '−' : '') + pct1(Math.abs(x.v)) : '—';
-      return '<div class="evr-i" title="' + esc(x.ex) + '"><span class="evr-ic ' + (has ? (ok ? 'ok' : 'bad') : 'na') + '" aria-label="' + (has ? (ok ? 'Dentro da referência' : 'Fora da referência') : 'Sem dados') + '"></span><div><b class="num">' + val + '</b><span class="evr-n">' + esc(x.nm) + '</span><small>' + esc(x.ref) + '</small></div></div>';
-    }).join('') + '</div>';
+    /* Crescimento: "Ano até hoje" (1º/jan até hoje contra o mesmo intervalo do ano anterior; recomeça na virada do ano)
+       ou "Últimos 12 meses" (12 meses fechados contra os 12 anteriores; não zera na virada do ano). */
+    var cm = ui.cresMode === '12m' ? '12m' : 'ano';
+    var fech = full.filter(function (m0) { return m0.ym < end; }), u12 = fech.slice(-12), a12 = fech.length >= 24 ? fech.slice(-24, -12) : null;
+    var soma = function (arr) { var t = { rec: 0, res: 0 }; (arr || []).forEach(function (m0) { t.rec += m0.rec; t.res += m0.res; }); return t; };
+    var C1, C0, nm1, nm0, perTxt, bl;
+    if (cm === 'ano') {
+      C1 = a; C0 = temAnt ? b : null; nm1 = curY; nm0 = prevY;
+      perTxt = '1º de janeiro a ' + dHj + ' de ' + curY + ' contra o mesmo intervalo de ' + prevY + '. Na virada do ano a comparação recomeça.';
+      bl = years[prevY] && years[prevY].rec > 0 ? { t: 'Receita de ' + curY + ' até hoje contra ' + prevY + ' inteiro', v: a.rec, base: years[prevY].rec, l1: curY + ' até hoje', l0: prevY + ' inteiro' } : null;
+    } else {
+      C1 = soma(u12); C0 = a12 ? soma(a12) : null;
+      nm1 = u12.length ? CA.lbl(u12[0].ym) + ' a ' + CA.lbl(u12[u12.length - 1].ym) : '—'; nm0 = a12 ? CA.lbl(a12[0].ym) + ' a ' + CA.lbl(a12[11].ym) : '—';
+      perTxt = 'Os 12 últimos meses fechados (' + nm1 + ') contra os 12 anteriores (' + nm0 + '). Não zera na virada do ano.';
+      bl = C0 ? { t: 'Receita dos últimos 12 meses contra os 12 anteriores', v: C1.rec, base: C0.rec, l1: nm1, l0: nm0 } : null;
+    }
+    var gTip = function (nmI, x, y0) { return CA.tipMonth(nmI + (cm === 'ano' ? ' · 1º/jan a ' + dHj : ' · 12 meses'), [[nm1, '<b>' + brl(x) + '</b>', EV.rec], [nm0, y0 == null ? '—' : brl(y0), 'var(--ev-gz-1)']], y0 ? (x >= y0 ? 'Cresceu ' : 'Caiu ') + pct1(Math.abs(x / y0 - 1) * 100) + ' · referência: crescer 20% ou mais' : 'Sem período anterior para comparar'); };
+    var bullet = '';
+    if (bl) {
+      var mxb = Math.max(bl.v, bl.base) * 1.08, pc = Math.round(bl.v / bl.base * 100);
+      bullet = '<div class="evb"><div class="evb-h"><span>' + esc(bl.t) + '</span><b class="num">' + pc + '%</b></div>'
+        + '<div class="evb-t"><i class="evb-z" style="width:' + (bl.base / mxb * 100).toFixed(2) + '%"></i><i class="evb-v" style="width:' + (bl.v / mxb * 100).toFixed(2) + '%"></i><i class="evb-m" style="left:' + (bl.base / mxb * 100).toFixed(2) + '%"></i></div>'
+        + '<div class="evb-f num"><span>' + brl(bl.v) + ' · ' + esc(bl.l1) + '</span><span>' + brl(bl.base) + ' · ' + esc(bl.l0) + '</span></div></div>';
+    }
+    var cSeg = '<div class="seg sm" role="group" aria-label="Forma de comparar">' + [['ano', 'Ano até hoje'], ['12m', 'Últimos 12 meses']].map(function (o) { return '<button type="button" data-act="cresMode" data-k="' + o[0] + '" aria-pressed="' + (cm === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    var gauges = '<div class="evg">'
+      + '<div class="evg-i"><span class="evg-t">Receita</span>' + CA.chart('evG1', { kind: 'evneedle', height: 190, aria: 'Crescimento da receita', ratio: C0 && C0.rec > 0 ? C1.rec / C0.rec : null, tip: gTip('Receita', C1.rec, C0 ? C0.rec : null) }) + '</div>'
+      + '<div class="evg-i"><span class="evg-t">Lucro líquido</span>' + CA.chart('evG2', { kind: 'evneedle', height: 190, aria: 'Crescimento do lucro líquido', ratio: C0 && C0.res > 0 ? C1.res / C0.res : null, tip: gTip('Lucro líquido', C1.res, C0 ? C0.res : null) }) + '</div></div>'
+      + evLeg([['Caiu', 'var(--ev-gz-1)'], ['Cresceu até 20%', 'var(--ev-gz-2)'], ['Cresceu mais de 20%', 'var(--ev-gz-3)']])
+      + (cm === 'ano' && curM === 1 ? '<p class="ev-note">Começo de ano: com poucos dias, a comparação oscila bastante. Use "Últimos 12 meses" para uma visão estável.</p>' : '');
+
+    /* Índices do negócio: cada um responde uma pergunta, com barra, referência, frase em reais e o cálculo no balão */
+    var cl12 = u12, r12 = 0, d12 = 0;
+    cl12.forEach(function (m0) { r12 += m0.rec; d12 += m0.desp; });
+    var det = fech.filter(function (m0) { return (m0.mens || 0) + (m0.event || 0) + (m0.extra || 0) > 0; }).slice(-12), dm = 0, dr = 0;
+    det.forEach(function (m0) { dm += m0.mens || 0; dr += m0.rec; });
+    var mean = cl12.length ? r12 / cl12.length : 0, sd = cl12.length ? Math.sqrt(cl12.reduce(function (t, m0) { return t + Math.pow(m0.rec - mean, 2); }, 0) / cl12.length) : 0;
+    var ini12 = cl12.length ? cl12[0].ym : end, cli = {}, cliT = 0;
+    M.fin.forEach(function (f) { if (f.rec > 0 && f.ym >= ini12 && f.ym < end && f.cliente) { cli[f.cliente] = (cli[f.cliente] || 0) + f.rec; cliT += f.rec; } });
+    var top = Object.keys(cli).sort(function (x, y) { return cli[y] - cli[x]; })[0], nCli = Object.keys(cli).length;
+    var jan = cl12.length ? CA.lbl(cl12[0].ym) + ' a ' + CA.lbl(cl12[cl12.length - 1].ym) : '';
+    var cem = function (p) { return brl(p); };
+    var IND = [];
+    var vD = r12 ? d12 / r12 * 100 : null;
+    IND.push({ nm: 'Quanto da receita vai para despesas', v: vD, ref: 30, menor: true, max: Math.max(60, (vD || 0) * 1.15), refTxt: 'até 30%',
+      frase: vD == null ? 'Sem receita nos últimos 12 meses.' : 'De cada R$ 100,00 recebidos, ' + cem(vD) + ' foram para despesas.',
+      tip: CA.tipMonth('Despesas sobre a receita', [['Despesas (12 meses)', brl(d12), EV.desp], ['Receita (12 meses)', brl(r12), EV.rec], ['Resultado', '<b>' + (vD == null ? '—' : pct1(vD)) + '</b>', EV.desp]], 'Conta: despesas ÷ receita, de ' + jan + '. Se passar de 30%, revise assinaturas e custos fixos antes de aumentar preços.') });
+    var vR = dr ? dm / dr * 100 : null;
+    IND.push({ nm: 'Quanto da receita vem de mensalidades', v: vR, ref: 40, menor: false, max: 100, refTxt: '40% ou mais',
+      frase: vR == null ? 'Ainda não há meses com a origem da receita separada.' : 'De cada R$ 100,00, ' + cem(vR) + ' vêm de mensalistas: é a parte da receita que se repete todo mês.',
+      tip: CA.tipMonth('Receita recorrente', [['Mensalidades', brl(dm), EV_OR.mens], ['Receita total', brl(dr), EV.rec], ['Resultado', '<b>' + (vR == null ? '—' : pct1(vR)) + '</b>', EV_OR.mens]], det.length ? 'Conta: mensalidades ÷ receita, em ' + det.length + (det.length === 1 ? ' mês' : ' meses') + ' com a origem separada (desde ' + CA.ymLabel(det[0].ym).toLowerCase() + '). Quanto maior, mais previsível o caixa: vale converter clientes avulsos em planos mensais.' : 'Sem meses com origem separada.') });
+    var vC = cliT ? cli[top] / cliT * 100 : null;
+    IND.push({ nm: 'Dependência do maior cliente', v: vC, ref: 25, menor: true, max: Math.max(50, (vC || 0) * 1.15), refTxt: 'até 25%',
+      frase: vC == null ? 'Sem recebimentos com o cliente identificado nos últimos 12 meses.' : 'O cliente que mais pagou responde por ' + pct1(vC) + ' da receita com cliente identificado (' + nCli + (nCli === 1 ? ' cliente' : ' clientes') + ').',
+      tip: CA.tipMonth('Maior cliente · ' + (top || '—'), [['Pago por ele', brl(top ? cli[top] : 0), EV_OR.event], ['Receita com cliente identificado', brl(cliT), EV.rec], ['Resultado', '<b>' + (vC == null ? '—' : pct1(vC)) + '</b>', EV_OR.event]], 'Conta: o que o maior cliente pagou ÷ receita com cliente identificado, de ' + jan + '. Acima de 25%, a perda de um único cliente pesa muito no mês.') });
+    var vO = mean ? sd / mean * 100 : null;
+    IND.push({ nm: 'Quanto a receita oscila de um mês para outro', v: vO, ref: 30, menor: true, max: Math.max(60, (vO || 0) * 1.15), refTxt: 'até 30%',
+      frase: vO == null ? 'Sem meses fechados para medir.' : 'Num mês comum, a receita fica cerca de ' + brl(sd) + ' acima ou abaixo da média de ' + brl(mean) + '.',
+      tip: CA.tipMonth('Oscilação da receita', [['Média por mês', brl(mean), EV.area], ['Variação típica', brl(sd), EV.avg], ['Resultado', '<b>' + (vO == null ? '—' : pct1(vO)) + '</b>', EV.avg]], 'Conta: desvio padrão ÷ média da receita mensal, de ' + jan + '. Quanto menor, mais fácil planejar. Mensalidades e entradas parceladas ajudam a reduzir.') });
+    var indic = CA.chart('evInd', { kind: 'evind', rows: IND });
 
     // receita por tipo de serviço no período
     var rt = CA.receitaPorTipo(M, pFrom + '-01', pTo + '-31'), RTN = { mensalidades: 'Mensalidades', tcc: 'TCC', relatorios: 'Relatórios', atividades: 'Atividades', outros: 'Outros serviços' };
@@ -853,8 +886,8 @@
     });
     var hb = CA.chart('evTipo', { kind: 'evhbars', height: Math.max(170, Math.min(300, rows.length * 60)), aria: 'Receita por tipo de serviço', rows: rows, emptyText: 'Sem recebimentos com o serviço identificado neste período' });
     out += '<div class="evi">'
-      + evPanel('evi-g', 'Crescimento no ano', 'De 1º de janeiro a ' + esc(dHj) + ', contra o mesmo período de ' + prevY, bullet + gauges)
-      + '<section class="evp evi-r"><div class="evr-h"><h2>Índices do negócio</h2><span>últimos 12 meses fechados</span></div>' + indic + '<p class="ev-note">Passe o mouse em cada índice para ver como foi calculado. As referências são parâmetros de acompanhamento, não regras.</p></section>'
+      + evPanel('evi-g', 'Crescimento', esc(perTxt), '<div class="evc-seg">' + cSeg + '</div>' + bullet + gauges)
+      + '<section class="evp evi-r"><div class="evr-h"><h2>Índices do negócio</h2><span>' + esc(jan) + ' · meses fechados</span></div>' + indic + '<p class="ev-note">Toque ou passe o mouse em um índice para ver a conta e o que fazer. A linha escura em cada barra é a referência de acompanhamento.</p></section>'
       + evPanel('evi-t', 'Receita por tipo de serviço', 'Recebimentos com o serviço identificado ' + esc(perLabel) + (rt.primeiraData && rt.primeiraData.slice(0, 7) > pFrom ? '. O tipo de serviço passou a ser registrado em ' + esc(CA.ymLabel(rt.primeiraData.slice(0, 7)).toLowerCase()) + '.' : ''), hb)
       + '</div>';
 
