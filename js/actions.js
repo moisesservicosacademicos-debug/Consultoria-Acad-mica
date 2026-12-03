@@ -64,6 +64,7 @@
       case 'anoAn': CA.S.ui.anoAn = +g('data-v'); CA.render(); break;
       case 'cresMode': CA.S.ui.cresMode = g('data-k'); CA.render(); break;
       case 'yoyMetric': CA.S.ui.yoyMetric = g('data-k'); CA.render(); break;
+      case 'arTri': CA.S.ui.arTri = !CA.S.ui.arTri; CA.render(); break;
       case 'evoPer': CA.S.ui.evoPer = g('data-k'); CA.render(); break;
       case 'evoSel': CA.S.ui.evoSel = g('data-k'); CA.render(); break;
     }

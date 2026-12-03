@@ -39,32 +39,40 @@
     sv.addEventListener('click', function (e) { var r = sv.getBoundingClientRect(), k = Math.floor((e.clientX - r.left - L) / st); if (k >= 0 && k < n) fn(k); });
   }
 
-  /* ===== Análise de resultados: receita para cima, despesas para baixo, lucro em linha ===== */
+  /* ===== Análise de resultados (modelo "Receita líquida"): eixo de valores, receitas para cima, despesas para baixo
+     na MESMA escala, linha de lucro com marcadores, colunas com volume. Funciona por mês ou por trimestre. ===== */
   K.evres = function (box, cfg) {
-    var ms = cfg.months, n = ms.length, W = Math.max(260, box.clientWidth), H = Math.max(140, box.clientHeight || cfg.height || 260), id = uid(box);
+    var ms = cfg.items, n = ms.length, W = Math.max(260, box.clientWidth), H = Math.max(100, box.clientHeight || cfg.height || 260), id = uid(box);
     if (!n) { box.innerHTML = '<div class="empty">Sem dados para o período.</div>'; return; }
-    var L = 6, R = 6, T = 12, B = 24, ph = H - T - B, st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; };
     var up = 0, dn = 0; ms.forEach(function (m) { up = Math.max(up, m.rec, m.res); dn = Math.max(dn, m.desp, -Math.min(0, m.res)); });
-    up = up || 1;
-    var frac = Math.min(.8, Math.max(.58, up / (up + dn || 1))), zy = T + ph * frac;
-    var k = Math.min((zy - T) * .94 / up, dn ? (T + ph - zy) * .9 / dn : Infinity);
-    var bw = Math.max(3, Math.min(st * .46, 26)), dd = Math.max(2, Math.min(6, bw * .28)), part = cfg.partialLast, labs = xLabels(ms.map(function (m) { return m.ym; }), st);
-    var s = svgOpen(W, H, cfg.aria, 'evres') + '<defs>' + grad(id + 'r', 'var(--ev-rec-1)', 'var(--ev-rec-2)') + grad(id + 'd', 'var(--ev-desp-2)', 'var(--ev-desp-1)') + '</defs>';
+    // passo "redondo" do eixo e quantas linhas acima/abaixo do zero
+    var big = Math.max(up, dn, 1), mag = Math.pow(10, Math.floor(Math.log(big / 4) / Math.LN10)), step = mag;
+    [1, 2, 2.5, 5, 10].some(function (f) { step = f * mag; return big / step <= 5; });
+    var ku = Math.max(1, Math.ceil(up / step - 1e-9)), kd = dn > 0 ? Math.max(1, Math.ceil(dn / step - 1e-9)) : 0, kt = ku + kd;
+    var lab = function (v) { return CA.brl(Math.abs(v)); }, lw = 0;
+    for (var t = -kd; t <= ku; t++) lw = Math.max(lw, lab(t * step).length);
+    var L = Math.round(lw * 5.9 + 12), R = 10, T = 10, B = 24, ph = H - T - B, zy = T + ph * ku / kt, k = ph / (kt * step);
+    var st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; }, bw = Math.max(3, Math.min(st * .56, 46)), dd = Math.max(2, Math.min(7, bw * .22));
+    var labs = cfg.quarters ? ms.map(function (m) { return m.lab; }) : xLabels(ms.map(function (m) { return m.ym; }), st);
+    if (cfg.quarters) { var kq = Math.max(1, Math.ceil(36 / st)); labs = labs.map(function (l, i) { return (n - 1 - i) % kq === 0 ? l : ''; }); }
+    var s = svgOpen(W, H, cfg.aria, 'evres') + '<defs>' + grad(id + 'r', 'var(--ev-rl-1)', 'var(--ev-rl-2)') + grad(id + 'd', 'var(--ev-cu-2)', 'var(--ev-cu-1)') + '</defs>';
+    for (t = -kd; t <= ku; t++) {
+      var gy = r2(zy - t * step * k);
+      s += '<line class="' + (t === 0 ? 'zl' : 'gl') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + gy + '" y2="' + gy + '"/><text class="yt" x="' + (L - 8) + '" y="' + r2(gy + 4) + '" text-anchor="end">' + lab(t * step) + '</text>';
+    }
     var pts = [];
     ms.forEach(function (m, i) {
-      var x = cx(i) - bw / 2, op = part && i === n - 1 ? ' style="opacity:.5"' : '';
-      s += '<g class="col' + (i === cfg.sel ? ' sel' : '') + '" data-i="' + i + '"><rect class="hl" x="' + r2(L + st * i + 1) + '" y="' + T + '" width="' + r2(Math.max(1, st - 2)) + '" height="' + ph + '" rx="5"/>';
-      if (m.rec > 0) { var h = Math.max(1.5, m.rec * k); s += '<g' + op + '>' + box3d(x, zy - h, bw - dd, h, 'url(#' + id + 'r)', 'var(--ev-rec-2)', dd) + '</g>'; }
-      if (m.desp > 0) { var hd = Math.max(1.5, m.desp * k); s += '<g' + op + '>' + box3dDown(x, zy, bw - dd, hd, 'url(#' + id + 'd)', 'var(--ev-desp-1)', dd) + '</g>'; }
+      var x = cx(i) - bw / 2, op = m.partial ? ' style="opacity:.5"' : '';
+      s += '<g class="col' + (i === cfg.sel ? ' sel' : '') + '" data-i="' + i + '"><rect class="hl" x="' + r2(L + st * i + 1) + '" y="' + T + '" width="' + r2(Math.max(1, st - 2)) + '" height="' + ph + '" rx="4"/>';
+      if (m.rec > 0) { var h = Math.max(1.5, m.rec * k); s += '<g' + op + '>' + box3d(x, zy - h, bw - dd, h, 'url(#' + id + 'r)', 'var(--ev-rl-1)', dd) + '</g>'; }
+      if (m.desp > 0) { var hd = Math.max(1.5, m.desp * k); s += '<g' + op + '>' + box3dDown(x, zy, bw - dd, hd, 'url(#' + id + 'd)', 'var(--ev-cu-1)', dd) + '</g>'; }
       if (labs[i]) s += '<text class="xt' + (i === cfg.sel ? ' on' : '') + '" x="' + r2(lx(labs[i], cx(i), W)) + '" y="' + (H - 6) + '" text-anchor="middle">' + labs[i] + '</text>';
       s += '</g>';
       pts.push([r2(cx(i)), r2(zy - m.res * k)]);
     });
-    s += '<line class="zl" x1="' + L + '" x2="' + (W - R) + '" y1="' + r2(zy) + '" y2="' + r2(zy) + '"/>';
-    var pl = pts.map(function (p) { return p.join(','); }).join(' ');
-    s += '<polyline class="lucro3" points="' + pts.map(function (p) { return r2(p[0] + 2) + ',' + r2(p[1] + 2.5); }).join(' ') + '"/><polyline class="lucro" points="' + pl + '"/>';
-    var dr = st >= 22 ? 4.5 : st >= 12 ? 3.2 : 2.2;
-    pts.forEach(function (p, i) { s += '<circle class="dot' + (i === cfg.sel ? ' sel' : '') + '" data-i="' + i + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + dr + '"/>'; });
+    s += '<polyline class="lucro3" points="' + pts.map(function (p) { return r2(p[0] + 1.5) + ',' + r2(p[1] + 2); }).join(' ') + '"/><polyline class="lucro" points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"/>';
+    var dr = st >= 22 ? 3.6 : st >= 12 ? 3 : 2.2;
+    pts.forEach(function (p, i) { s += '<circle class="dot' + (i === cfg.sel ? ' sel' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + dr + '"/>'; });
     s += '<rect class="hit" x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; G.hoverCols(box, n, L, st, cx, bw, cfg.tip); pick(box, n, L, st, cfg.onPick);
   };
