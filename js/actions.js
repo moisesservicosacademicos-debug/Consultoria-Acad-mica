@@ -697,7 +697,7 @@
       + '<button class="btn sm" data-a="edit">' + ic('edit') + 'Editar</button><button class="btn sm" data-a="cli">' + ic('users') + 'Ficha do cliente</button>';
     var body = '<dl class="facts"><div><dt>Total contratado</dt><dd class="num pv">' + brl(s.total) + '</dd></div><div><dt>Recebido</dt><dd class="num pv in">' + brl(s.rec) + '</dd></div>'
       + '<div><dt>Saldo</dt><dd class="num pv ' + (s.saldo > 0 ? 'warn' : '') + '">' + (s.saldo > 0 ? brl(s.saldo) : 'Quitado') + '</dd></div><div><dt>Tipo</dt><dd>' + esc(s.vinc) + '</dd></div>'
-      + '<div><dt>Contratado em</dt><dd class="num">' + (s.dc ? dbr(s.dc) : '—') + '</dd></div><div><dt>Prazo</dt><dd class="num">' + (s.prazo ? dbr(s.prazo) : '—') + (!s.done && s.dias !== null ? ' · ' + CA.prazoTxt(s.dias) : '') + '</dd></div>'
+      + '<div><dt>Contratado em</dt><dd class="num">' + (s.dc ? dbr(s.dc) : '—') + '</dd></div><div><dt>Prazo</dt><dd><span class="num">' + (s.prazo ? dbr(s.prazo) : '—') + '</span>' + (!s.done && s.dias !== null ? '<small class="fct-st ' + (s.dias < 0 ? 'late' : s.dias <= 3 ? 'soon' : '') + '">' + esc(CA.prazoTxt(s.dias)) + '</small>' : '') + '</dd></div>'
       + '<div><dt>Entrega</dt><dd>' + esc(s.ent) + (s.entregue ? ' em ' + dbr(s.entregue) : '') + '</dd></div><div><dt>Próximo pagamento</dt><dd class="num">' + (s.proxPgto ? dbr(s.proxPgto) : '—') + '</dd></div></dl>';
     if (s.r['Observações']) body += '<div class="note info">' + esc(s.r['Observações']) + '</div>';
     body += '<section class="panel"><div class="panel-h"><h2>Recebimentos</h2><span class="muted">' + pays.length + '</span></div><div class="panel-b"><div class="rows">' + (pays.length ? pays.map(function (p) {
@@ -705,7 +705,7 @@
     }).join('') : '<div class="empty">Nenhum recebimento ainda</div>') + '</div></div></section>';
     CA.drawer({
       key: 'sv:' + uid, reopen: function () { openService(uid); },
-      title: s.servico, sub: s.sid + ' · ' + s.nome, actions: actions, body: body,
+      title: s.servico, sub: [s.sid, s.nome].filter(Boolean).join(' · '), actions: actions, body: body,
       mount: function (d) {
         d.addEventListener('click', function (e) {
           var b = e.target.closest('[data-a],[data-undo]'); if (!b) return;

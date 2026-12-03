@@ -2863,3 +2863,18 @@ body { letter-spacing: .01em; }
 .chart-box .anl .yt, .chart-box .mini .xt, .chart-box .anl .xt { font-size: 11px; }
 .ap-servicos .chart-box .acl .yt, .chart-box .rcx .yt { font-size: 11px; }
 @media (max-width: 760px) { .chart-box .bmov .tv { font-size: 10.5px; } .chart-box .bmov .tv.out { font-size: 10.5px; } }
+/* v4.8.5 · janelas de detalhe sem cortes no celular */
+.facts dd, .facts dd.num { white-space: normal; overflow-wrap: anywhere; }
+.facts dd .num { white-space: nowrap; }
+.fct-st { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.fct-st.late { color: var(--out); } .fct-st.soon { color: var(--warn); }
+/* no celular nada é cortado com reticências: o texto quebra linha */
+@media (max-width: 760px) {
+  .row .main b, .row .main span, .kc small, .g-txt .g-s, .pn-g .g-txt .g-s, .pa-pills span, .pa-pills > div, .tl-i .m b, .tl-i .m span, .tl-f > span, .tl-f > span.tl-last,
+  .sb-i b, .sb-i small, .ek-t small, .eh h2, .el-t b, .el-t small, .do-l li span, .nt-n, .nt-t small, .nc-who, .nc-items li, .drawer-back span,
+  .pr-pn small, .pr-row .m b, .pr-ppi .m b, .pr-ppi .m small, .pr-ob .m b, .pr-ob .m small, .fn-k small, .fn-card-h b, .fn-card-s, .fn-ri .m b, .fn-ri .m small, .at-l > span {
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere;
+  }
+  .nc-title { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; text-overflow: clip !important; white-space: normal !important; }
+  #view b, #view small, #view span, #drawer b, #drawer span, #drawer small, #modal span { text-overflow: clip; }
+}
