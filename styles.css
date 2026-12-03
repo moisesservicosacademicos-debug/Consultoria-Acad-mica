@@ -2809,3 +2809,10 @@ html.rolando .chart-box svg, html.rolando .chart-box .hit, html.rolando .evr-i {
 }
 @media (max-height: 700px) and (min-width: 1181px) { .evd-res .evp-s { display: none; } .ar-leg .ev-leg { margin: 0; } }
 @media (max-width: 760px) { .evd-res .evp-h { flex-wrap: wrap; } .ar-ctl { width: 100%; justify-content: space-between; } }
+/* v4.8.1 · cartões no topo também no computador */
+@media (min-width: 1181px) {
+  .evd { grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); grid-template-areas: "k k" "res mg" "rc or";
+         grid-template-rows: auto repeat(2, minmax(230px, calc((100vh - 300px) / 2))); }
+  .evd-k { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; gap: 16px; }
+  .evk { min-height: 0; padding: 14px 20px; }
+}
