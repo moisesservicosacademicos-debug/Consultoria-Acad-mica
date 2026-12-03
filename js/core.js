@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.4.1',
+    version: '4.4.2',
     poll: 30000
   };
 
@@ -184,6 +184,8 @@ window.CA = window.CA || {};
     setSync('busy', 'Sincronizando…');
     try {
       var r = await CA.api.pull(full || S.revision == null ? null : S.revision);
+      // uma resposta atrasada nunca substitui uma base mais nova que já está na tela
+      if (r && r.changed && r.workspace && S.revision != null && Number(r.workspace.revision) < S.revision) { setSync('', syncLabel()); return false; }
       if (r && r.changed && r.workspace) {
         S.data = r.workspace.data || {};
         S.revision = Number(r.workspace.revision);
@@ -208,16 +210,62 @@ window.CA = window.CA || {};
   }
   function setSync(cls, txt) { var el = CA.$('sync'); if (!el) return; el.className = 'sync' + (cls ? ' ' + cls : ''); el.textContent = txt; }
 
-  /* Grava pelo motor oficial e recarrega a base. */
+  /* Aplica na tela exatamente o que o banco confirmou ter gravado (registros devolvidos pela conferência do servidor).
+     Só vale quando nenhuma outra gravação aconteceu no meio (revisão seguinte à que estava na tela). */
+  function aplicarConfirmado(r, revAntes) {
+    var cf = r && r.confirmations;
+    if (!Array.isArray(cf) || !S.data || revAntes == null || Number(r.revision) !== revAntes + 1) return false;
+    var d = S.data;
+    for (var i = 0; i < cf.length; i++) {
+      var c = cf[i] || {}, t = c.type;
+      if (t === 'upsert' || t === 'delete') {
+        if (!c.dataset || !c.uid) return false;
+        var arr = Array.isArray(d[c.dataset]) ? d[c.dataset] : (d[c.dataset] = []), k = -1;
+        for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j]._uid === c.uid) { k = j; break; }
+        if (t === 'upsert') { if (!c.record) return false; if (k >= 0) arr[k] = c.record; else arr.push(c.record); }
+        else if (k >= 0) arr.splice(k, 1);
+      } else if (t === 'set_top' || t === 'delete_top') {
+        if (!c.key) return false;
+        if (c.exists) d[c.key] = c.value; else delete d[c.key];
+      } else if (t === 'set_meta') {
+        var m = (d.meta && typeof d.meta === 'object') ? d.meta : (d.meta = {});
+        CA.meta12.forEach(function (k2) { delete m[k2]; });
+        Object.keys(c.value || {}).forEach(function (k2) { m[k2] = c.value[k2]; });
+      } else return false;
+    }
+    S.revision = Number(r.revision); S.updatedAt = r.updated_at || S.updatedAt; S.lastPull = Date.now();
+    CA.invalidate();
+    return true;
+  }
+  var semMeta = function (d) { var o = {}; Object.keys(d || {}).forEach(function (k) { if (k !== 'meta') o[k] = d[k]; }); return JSON.stringify(o); };
+  var falhaRede = function (e) { return !e || !e.code ? /failed to fetch|networkerror|network request failed|load failed|fetch|conexão|timeout|aborted/i.test(String(e && e.message || '')) : false; };
+  var conferindo = null; // conferência da base completa depois de gravar, em segundo plano
+
+  /* Grava pelo motor oficial. O banco só responde "ok" depois de conferir cada registro gravado;
+     a tela é atualizada com esses registros na hora, e a base completa é conferida em segundo plano. */
   CA.commit = async function (ops, label, okMsg) {
     if (S.busy) throw new Error('Aguarde a gravação anterior terminar.');
     if (!ops || !ops.length) throw new Error('Nada para gravar.');
     S.busy = true; setSync('busy', 'Gravando…');
+    var mid = CA.mid(label), revAntes = S.revision, r;
     try {
-      var r = await CA.api.mutate(ops, CA.mid(label));
+      try { r = await CA.api.mutate(ops, mid); }
+      catch (e1) {
+        // queda de conexão: repete a MESMA gravação (mesmo identificador); o banco nunca grava duas vezes
+        if (!falhaRede(e1)) throw e1;
+        await new Promise(function (ok) { setTimeout(ok, 1500); });
+        r = await CA.api.mutate(ops, mid);
+      }
       if (!(r && r.ok && r.confirmed && r.checks_ok)) throw new Error((r && r.message) || 'O banco não confirmou a gravação.');
+      var local = aplicarConfirmado(r, revAntes);
       S.busy = false;
-      await CA.pull(true).catch(function () {});
+      var base = local ? semMeta(S.data) : null;
+      conferindo = CA.pull(true).then(function (mudou) {
+        // redesenha só se o servidor tiver algo além do que já está na tela, e nunca por baixo de um formulário aberto
+        if (mudou && (!local || semMeta(S.data) !== base) && CA.$('modal') && CA.$('modal').hidden && (!CA.$('drawer') || CA.$('drawer').hidden)) CA.render();
+      }).catch(function () {}).finally(function () { conferindo = null; });
+      if (!local) await conferindo;
+      else setSync('', syncLabel());
       CA.render();
       if (okMsg) CA.toast(okMsg);
       return r;
@@ -226,8 +274,13 @@ window.CA = window.CA || {};
       throw e;
     }
   };
-  /* Recarrega a base completa antes de montar uma gravação (IDs e registros sempre atuais). */
-  CA.fresh = async function () { await CA.pull(true); return S.data; };
+  /* Garante a base atual antes de montar uma gravação (IDs e registros sempre atuais).
+     Pergunta ao banco se houve mudança: só baixa a base completa quando há algo novo. */
+  CA.fresh = async function () {
+    if (conferindo) await conferindo;
+    await CA.pull(S.revision == null);
+    return S.data;
+  };
 
   CA.meta12 = ['deletedClientKeys', 'deletedServiceKeys', 'deletedOperationalProjects', 'deletedRecurringCompetences', 'deletedRecurringCompetenceKeys', 'deletedOperationalProjectKeys', 'overdueRule', 'openServicesYearRule', 'verifierDetailsOpen', 'incomeReportSource', 'accessLaunchScope', 'catalogSourcePolicy'];
   CA.businessMeta = function (data) {
