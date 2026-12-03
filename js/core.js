@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.4.0',
+    version: '4.4.1',
     poll: 30000
   };
 
@@ -128,6 +128,38 @@ window.CA = window.CA || {};
       var m = (error && (error.message || error.hint || error.details)) || 'Falha de comunicação com o banco.';
       var e = new Error(m); e.code = error && error.code; return e;
     }
+    /* Sessão sempre válida antes de falar com o banco: quando o computador hiberna ou a aba fica parada,
+       o acesso expira e o pedido saía como visitante ("permission denied"). Renova antes e tenta de novo uma vez. */
+    var refreshing = null;
+    async function refresh() {
+      if (!refreshing) refreshing = sb.auth.refreshSession().then(function (r) { return r.data && r.data.session; }, function () { return null; }).finally(function () { refreshing = null; });
+      return refreshing;
+    }
+    async function ensure() {
+      var r = await sb.auth.getSession(), ses = r.data && r.data.session;
+      if (!ses) ses = await refresh();
+      else if (ses.expires_at && ses.expires_at * 1000 - Date.now() < 90000) ses = (await refresh()) || ses;
+      return ses;
+    }
+    var semAcesso = function (e) { var m = String((e && (e.message || e.code)) || ''); return (e && (e.code === '42501' || e.code === 'PGRST301' || e.code === 'PGRST303')) || /permission denied|jwt|token|not authenticated|sessão não autenticada/i.test(m); };
+    async function call(fn, args) {
+      var ses = await ensure();
+      if (!ses) { var e0 = new Error('Sua sessão expirou. Entre novamente para continuar.'); e0.code = 'SESSION'; CA.sessaoExpirada && CA.sessaoExpirada(); throw e0; }
+      var r = await sb.rpc(fn, args);
+      if (r.error && semAcesso(r.error)) {
+        ses = await refresh();
+        if (!ses) { var e1 = new Error('Sua sessão expirou. Entre novamente para continuar.'); e1.code = 'SESSION'; CA.sessaoExpirada && CA.sessaoExpirada(); throw e1; }
+        r = await sb.rpc(fn, args);
+      }
+      if (r.error) {
+        if (semAcesso(r.error)) { var e2 = new Error('Não foi possível confirmar seu acesso agora. Atualize a página e entre novamente; nada do que você digitou foi salvo pela metade.'); e2.code = 'SESSION'; throw e2; }
+        throw rpcErr(r.error);
+      }
+      return r.data;
+    }
+    // ao voltar para a aba ou acordar o computador, renova a sessão antes de qualquer ação
+    var acordar = function () { if (document.visibilityState !== 'hidden') ensure().catch(function () { }); };
+    document.addEventListener('visibilitychange', acordar); window.addEventListener('focus', acordar); window.addEventListener('online', acordar);
     return {
       sb: sb,
       getSession: async function () { var r = await sb.auth.getSession(); return r.data.session; },
@@ -137,14 +169,9 @@ window.CA = window.CA || {};
       },
       signOut: async function () { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} },
       onAuth: function (fn) { sb.auth.onAuthStateChange(function (ev, s) { fn(ev, s); }); },
-      pull: async function (after) {
-        var r = await sb.rpc('consultoria_workspace_pull_v500', { p_workspace_id: CFG.ws, p_after_revision: after == null ? null : after });
-        if (r.error) throw rpcErr(r.error); return r.data;
-      },
-      mutate: async function (ops, mid) {
-        var r = await sb.rpc('consultoria_workspace_mutate_v500', { p_workspace_id: CFG.ws, p_operations: ops, p_mutation_id: mid, p_device_id: deviceId() });
-        if (r.error) throw rpcErr(r.error); return r.data;
-      }
+      pull: function (after) { return call('consultoria_workspace_pull_v500', { p_workspace_id: CFG.ws, p_after_revision: after == null ? null : after }); },
+      mutate: function (ops, mid) { return call('consultoria_workspace_mutate_v500', { p_workspace_id: CFG.ws, p_operations: ops, p_mutation_id: mid, p_device_id: deviceId() }); },
+      ensure: ensure
     };
   }
   CA.api = null;

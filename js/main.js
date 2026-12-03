@@ -109,6 +109,7 @@
     CA.api.onAuth && CA.api.onAuth(function (ev) {
       if (ev === 'SIGNED_OUT' && S.data) { clearInterval(pollT); S.data = null; showLogin('Sua sessão foi encerrada.'); }
     });
+    CA.sessaoExpirada = function () { if (!S.data) return; clearInterval(pollT); S.data = null; showLogin('Sua sessão expirou por tempo sem uso. Entre novamente para continuar.'); };
     var s = null;
     try { s = await CA.api.getSession(); } catch (e) {}
     if (s) enter(s); else showLogin();

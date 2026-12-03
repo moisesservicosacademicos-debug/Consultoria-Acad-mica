@@ -18,7 +18,7 @@
     if (!forcar && (fresco || Date.now() - (ST.tent || 0) < 30 * 1000)) return; // sem recargas em sequência, mesmo após erro
     ST.carregando = true; ST.tent = Date.now();
     var revPedida = CA.S.revision;
-    CA.api.sb.rpc('produtividade_dados').then(function (r) {
+    (CA.api.ensure ? CA.api.ensure() : Promise.resolve()).then(function () { return CA.api.sb.rpc('produtividade_dados'); }).then(function (r) {
       if (r.error) throw r.error;
       ST.pacote = r.data; ST.M = IPO.preparar(r.data); ST.rev = revPedida; ST.em = Date.now(); ST.erro = '';
     }).catch(function (e) { ST.erro = CA.errMsg(e); }).then(function () {
@@ -430,6 +430,7 @@
       if (faixas.some(function (f) { return !f.nome || !(f.min >= 0 && f.min <= 100); })) throw new Error('Confira o nome e o limite de cada faixa.');
       for (var i = 1; i < faixas.length; i++) if (faixas[i].min >= faixas[i - 1].min) throw new Error('Cada faixa deve começar abaixo da anterior.');
       if (JSON.stringify(IPO.mergeCfg(p)) === JSON.stringify(M.cfg.p)) throw new Error('Nenhum critério foi alterado.');
+      if (CA.api.ensure) await CA.api.ensure();
       var r = await CA.api.sb.rpc('produtividade_salvar_config', { p_parametros: p, p_observacao: (m.querySelector('#cObs') || {}).value || '' });
       if (r.error) throw new Error(r.error.message);
       CA.toast('Critérios salvos como versão ' + r.data.versao + '.');
