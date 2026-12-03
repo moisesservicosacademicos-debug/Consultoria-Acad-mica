@@ -381,7 +381,7 @@
     var s = svgOpen('apq a3d', W, H, cfg.aria);
     if (!tot) { box.innerHTML = s + '<text class="em" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Sem receita no ano</text></svg>'; return; }
     var f = function (v) { return Math.round(v * 100) / 100; };
-    var sm = W < 460, fv = sm ? 11 : 12.5, ft = sm ? 7.8 : 8.5;
+    var sm = W < 460, fv = sm ? 12.5 : 13, ft = sm ? 10.6 : 10.6;
     var tw = function (t, fz) { var w = 0; String(t).split('').forEach(function (ch) { w += /[0-9$]/.test(ch) ? .62 : /[ ,.·]/.test(ch) ? .32 : /[A-Z%]/.test(ch) ? .7 : .58; }); return w * fz; };
     var bw = Math.ceil(Math.max.apply(null, P.map(function (p) { return Math.max(tw(CA.brl(p.v), fv), tw(p.label.toUpperCase() + ' · 00,0%', ft) * 1.12); })) + 20), bh = sm ? 31 : 34, side = W / 2 - bw - (sm ? 8 : 14);
     var rx = Math.max(24, Math.min(side - 6, (H - 8) / 1.17)), ry = rx * .48, dep = Math.max(5, rx * .2), ex = 0;

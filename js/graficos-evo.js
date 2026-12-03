@@ -143,8 +143,8 @@
       a = a1;
     });
     // texto do centro sempre dentro do furo da rosca: o valor encolhe e a legenda some se não couber
-    var v = String(cfg.center.v), fs = Math.max(9, Math.min(22, Math.floor(ri * 1.6 / (v.length * .5)))), lab = ri >= fs * .5 + 20;
-    s += '<text class="cv" x="' + cx + '" y="' + r2(cy + (lab ? 1 : fs * .35)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(v) + '</text>' + (lab ? '<text class="cl" x="' + cx + '" y="' + r2(cy + 14) + '" text-anchor="middle" style="font-size:' + Math.min(11, Math.max(9, Math.round(ri * .26))) + 'px">' + esc(cfg.center.l.toUpperCase()) + '</text>' : '');
+    var v = String(cfg.center.v), fs = Math.min(22, Math.floor(ri * 1.6 / (v.length * .5))), lab = ri >= fs * .5 + 20, showC = fs >= 11;
+    if (showC) s += '<text class="cv" x="' + cx + '" y="' + r2(cy + (lab ? 1 : fs * .35)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(v) + '</text>' + (lab ? '<text class="cl" x="' + cx + '" y="' + r2(cy + 14) + '" text-anchor="middle" style="font-size:11px">' + esc(cfg.center.l.toUpperCase()) + '</text>' : '');
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, tips);
   };
 
