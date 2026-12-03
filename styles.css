@@ -2816,3 +2816,21 @@ html.rolando .chart-box svg, html.rolando .chart-box .hit, html.rolando .evr-i {
   .evd-k { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; gap: 16px; }
   .evk { min-height: 0; padding: 14px 20px; }
 }
+/* v4.8.3 · Índices do negócio: simples e no padrão do sistema */
+.evi-r .chart-box { height: auto; }
+.ix { display: flex; flex-direction: column; }
+.ix-i { padding: 12px 10px; margin: 0 -10px; border-radius: 8px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background .15s ease; outline: none; }
+.ix-i:last-child { border-bottom: 0; }
+.ix-i.on, .ix-i:focus-visible { background: var(--surface-2); }
+.ix-l { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ix-n { font-size: 14.5px; font-weight: 500; color: var(--ink); }
+.ix-v { font-size: 20px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ix-b { position: relative; height: 6px; margin: 9px 0 8px; border-radius: 3px; background: var(--surface-2); }
+.ix-i.on .ix-b, .ix-i:focus-visible .ix-b { background: var(--line); }
+.ix-f { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--in); }
+.ix-i.ix-at .ix-f { background: var(--warn); }
+.ix-i.ix-na .ix-f { display: none; }
+.ix-r { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: .55; }
+.ix-s { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.ix-s .chip { font-size: 11.5px; padding: 2px 9px; }
+.ix-i { border-radius: 0; }

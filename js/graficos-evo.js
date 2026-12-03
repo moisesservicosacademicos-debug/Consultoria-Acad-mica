@@ -232,15 +232,15 @@
   K.evind = function (box, cfg) {
     box.style.height = 'auto';
     var pc = function (v) { return (Math.round(v * 10) / 10).toString().replace('.', ',') + '%'; };
-    var h = '<div class="evr">' + cfg.rows.map(function (x, i) {
-      var has = x.v != null && isFinite(x.v), ok = has && (x.menor ? x.v <= x.ref : x.v >= x.ref);
-      var st = has ? (ok ? 'ok' : 'bad') : 'na', w = has ? Math.max(1.5, Math.min(100, x.v / x.max * 100)) : 0, rf = Math.min(100, x.ref / x.max * 100);
-      return '<div class="evr-i ' + st + '" data-t="' + i + '" tabindex="0">'
-        + '<div class="evr-top"><span class="evr-ic ' + st + '" aria-hidden="true"></span><span class="evr-n">' + esc(x.nm) + '</span><b class="num">' + (has ? pc(x.v) : '—') + '</b></div>'
-        + '<div class="evr-bar" aria-hidden="true"><i class="evr-fill" style="width:' + w.toFixed(1) + '%"></i><i class="evr-ref" style="left:' + rf.toFixed(1) + '%"></i></div>'
-        + '<div class="evr-sub"><span class="evr-st">' + (has ? (ok ? 'Dentro da referência' : 'Fora da referência') + ' (' + esc(x.refTxt) + ')' : 'Sem dados suficientes') + '</span></div>'
-        + '<p class="evr-f">' + esc(x.frase) + '</p></div>';
+    var h = '<div class="ix">' + cfg.rows.map(function (x, i) {
+      var has = x.v != null && isFinite(x.v), ok = has && (x.menor ? x.v <= x.ref : x.v >= x.ref), st = has ? (ok ? 'ix-ok' : 'ix-at') : 'ix-na';
+      var w = has ? Math.max(2, Math.min(100, x.v / x.max * 100)) : 0, rf = Math.min(100, x.ref / x.max * 100);
+      return '<div class="ix-i ' + st + '" data-t="' + i + '" tabindex="0">'
+        + '<div class="ix-l"><span class="ix-n">' + esc(x.nm) + '</span><b class="ix-v num">' + (has ? pc(x.v) : '—') + '</b></div>'
+        + '<div class="ix-b" aria-hidden="true"><i class="ix-f" style="width:' + w.toFixed(1) + '%"></i><i class="ix-r" style="left:' + rf.toFixed(1) + '%"></i></div>'
+        + '<div class="ix-s"><span>Referência: ' + esc(x.refTxt) + '</span>' + (has ? '<span class="chip ' + (ok ? 'in' : 'warn') + '">' + (ok ? 'Saudável' : 'Atenção') + '</span>' : '<span class="chip mute">Sem dados</span>') + '</div></div>';
     }).join('') + '</div><div class="tip" hidden></div>';
-    box.innerHTML = h; G.tipOn(box, cfg.rows.map(function (x) { return x.tip; }));
+    box.innerHTML = h;
+    G.tipOn(box, cfg.rows.map(function (x) { return x.tip.replace('<div class="tf">', '<div class="tf">' + esc(x.frase) + '<br>'); }));
   };
 })(window.CA);

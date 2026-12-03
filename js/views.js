@@ -880,19 +880,19 @@
     var cem = function (p) { return brl(p); };
     var IND = [];
     var vD = r12 ? d12 / r12 * 100 : null;
-    IND.push({ nm: 'Quanto da receita vai para despesas', v: vD, ref: 30, menor: true, max: Math.max(60, (vD || 0) * 1.15), refTxt: 'até 30%',
+    IND.push({ nm: 'Despesas sobre a receita', v: vD, ref: 30, menor: true, max: Math.max(60, (vD || 0) * 1.15), refTxt: 'até 30%',
       frase: vD == null ? 'Sem receita nos últimos 12 meses.' : 'De cada R$ 100,00 recebidos, ' + cem(vD) + ' foram para despesas.',
       tip: CA.tipMonth('Despesas sobre a receita', [['Despesas (12 meses)', brl(d12), EV.desp], ['Receita (12 meses)', brl(r12), EV.rec], ['Resultado', '<b>' + (vD == null ? '—' : pct1(vD)) + '</b>', EV.desp]], 'Conta: despesas ÷ receita, de ' + jan + '. Se passar de 30%, revise assinaturas e custos fixos antes de aumentar preços.') });
     var vR = dr ? dm / dr * 100 : null;
-    IND.push({ nm: 'Quanto da receita vem de mensalidades', v: vR, ref: 40, menor: false, max: 100, refTxt: '40% ou mais',
+    IND.push({ nm: 'Receita de mensalidades', v: vR, ref: 40, menor: false, max: 100, refTxt: '40% ou mais',
       frase: vR == null ? 'Ainda não há meses com a origem da receita separada.' : 'De cada R$ 100,00, ' + cem(vR) + ' vêm de mensalistas: é a parte da receita que se repete todo mês.',
       tip: CA.tipMonth('Receita recorrente', [['Mensalidades', brl(dm), EV_OR.mens], ['Receita total', brl(dr), EV.rec], ['Resultado', '<b>' + (vR == null ? '—' : pct1(vR)) + '</b>', EV_OR.mens]], det.length ? 'Conta: mensalidades ÷ receita, em ' + det.length + (det.length === 1 ? ' mês' : ' meses') + ' com a origem separada (desde ' + CA.ymLabel(det[0].ym).toLowerCase() + '). Quanto maior, mais previsível o caixa: vale converter clientes avulsos em planos mensais.' : 'Sem meses com origem separada.') });
     var vC = cliT ? cli[top] / cliT * 100 : null;
-    IND.push({ nm: 'Dependência do maior cliente', v: vC, ref: 25, menor: true, max: Math.max(50, (vC || 0) * 1.15), refTxt: 'até 25%',
+    IND.push({ nm: 'Peso do maior cliente', v: vC, ref: 25, menor: true, max: Math.max(50, (vC || 0) * 1.15), refTxt: 'até 25%',
       frase: vC == null ? 'Sem recebimentos com o cliente identificado nos últimos 12 meses.' : 'O cliente que mais pagou responde por ' + pct1(vC) + ' da receita com cliente identificado (' + nCli + (nCli === 1 ? ' cliente' : ' clientes') + ').',
       tip: CA.tipMonth('Maior cliente · ' + (top || '—'), [['Pago por ele', brl(top ? cli[top] : 0), EV_OR.event], ['Receita com cliente identificado', brl(cliT), EV.rec], ['Resultado', '<b>' + (vC == null ? '—' : pct1(vC)) + '</b>', EV_OR.event]], 'Conta: o que o maior cliente pagou ÷ receita com cliente identificado, de ' + jan + '. Acima de 25%, a perda de um único cliente pesa muito no mês.') });
     var vO = mean ? sd / mean * 100 : null;
-    IND.push({ nm: 'Quanto a receita oscila de um mês para outro', v: vO, ref: 30, menor: true, max: Math.max(60, (vO || 0) * 1.15), refTxt: 'até 30%',
+    IND.push({ nm: 'Oscilação mensal da receita', v: vO, ref: 30, menor: true, max: Math.max(60, (vO || 0) * 1.15), refTxt: 'até 30%',
       frase: vO == null ? 'Sem meses fechados para medir.' : 'Num mês comum, a receita fica cerca de ' + brl(sd) + ' acima ou abaixo da média de ' + brl(mean) + '.',
       tip: CA.tipMonth('Oscilação da receita', [['Média por mês', brl(mean), EV.area], ['Variação típica', brl(sd), EV.avg], ['Resultado', '<b>' + (vO == null ? '—' : pct1(vO)) + '</b>', EV.avg]], 'Conta: desvio padrão ÷ média da receita mensal, de ' + jan + '. Quanto menor, mais fácil planejar. Mensalidades e entradas parceladas ajudam a reduzir.') });
     var indic = CA.chart('evInd', { kind: 'evind', rows: IND });
@@ -905,7 +905,7 @@
     var hb = CA.chart('evTipo', { kind: 'evhbars', height: Math.max(170, Math.min(300, rows.length * 60)), aria: 'Receita por tipo de serviço', rows: rows, emptyText: 'Sem recebimentos com o serviço identificado neste período' });
     out += '<div class="evi">'
       + evPanel('evi-g', 'Crescimento', esc(perTxt), '<div class="evc-seg">' + cSeg + '</div>' + bullet + gauges)
-      + '<section class="evp evi-r"><div class="evr-h"><h2>Índices do negócio</h2><span>' + esc(jan) + ' · meses fechados</span></div>' + indic + '<p class="ev-note">Toque ou passe o mouse em um índice para ver a conta e o que fazer. A linha escura em cada barra é a referência de acompanhamento.</p></section>'
+      + evPanel('evi-r', 'Índices do negócio', esc(jan) + ' · meses fechados', indic + '<p class="ev-note">Toque em um índice para ver a conta. A marca na barra é a referência.</p>')
       + evPanel('evi-t', 'Receita por tipo de serviço', 'Recebimentos com o serviço identificado ' + esc(perLabel) + (rt.primeiraData && rt.primeiraData.slice(0, 7) > pFrom ? '. O tipo de serviço passou a ser registrado em ' + esc(CA.ymLabel(rt.primeiraData.slice(0, 7)).toLowerCase()) + '.' : ''), hb)
       + '</div>';
 
