@@ -912,10 +912,14 @@ CA.snapCharts = function (root) {
       var first = !ft.classList.contains('on'); ft.classList.add('on');
       if (first) { sideX = 0; sideY = 0; place(); } else sched();
     } else if (tip === cur) {
-      clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; } }, 90);
+      clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; estacionar(); } }, 90);
     }
   }
-  function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } }
+  /* Depois de sumir, o balão volta para o canto da tela: parado fora da área visível, o iPhone passava a
+     deixar a página rolar para o lado. */
+  var parkT = 0;
+  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; } }, 220); }
+  function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } estacionar(); }
   CA.hideTip = esconder;
   /* Só olha para os balões dos gráficos: antes cada mudança em qualquer parte da página (listas, menus,
      sincronização) subia a árvore inteira à procura de um balão, o que pesava a cada redesenho. */
@@ -935,7 +939,7 @@ CA.snapCharts = function (root) {
   /* Durante a rolagem os gráficos ignoram o mouse: nada de destaque nem balão sendo recalculado enquanto a página corre */
   var scT = 0, html = document.documentElement;
   addEventListener('scroll', function () {
-    if (cur) { ft.classList.remove('on'); cur = null; }
+    if (cur) { ft.classList.remove('on'); cur = null; estacionar(); }
     if (!scT) html.classList.add('rolando'); clearTimeout(scT);
     scT = setTimeout(function () { scT = 0; html.classList.remove('rolando'); }, 160);
   }, { passive: true, capture: true });

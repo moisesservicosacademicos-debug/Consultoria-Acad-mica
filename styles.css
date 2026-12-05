@@ -2894,3 +2894,11 @@ body { letter-spacing: .01em; }
 @media (max-width: 480px) { .idle-warn .iw-a .btn { flex: 1 1 auto; } }
 /* Estabilidade: o rodapé de sincronização não muda de largura a cada atualização do horário */
 .sync { font-variant-numeric: tabular-nums; }
+
+/* ===== v4.9.1 · Sem rolagem lateral da página no celular =====
+   No iPhone, um balão de gráfico ou um elemento um pouco mais largo que a tela deixava a página rolar para
+   o lado e o sistema mostrava a barrinha de rolagem horizontal logo acima do menu inferior.
+   A página nunca rola para o lado; tabelas largas continuam rolando dentro do próprio quadro. */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+#app, .content, #view { max-width: 100vw; }
