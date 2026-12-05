@@ -2902,3 +2902,15 @@ body { letter-spacing: .01em; }
 html { overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
 #app, .content, #view { max-width: 100vw; }
+
+/* ===== v4.9.2 · Telas ampliadas sempre com barra de rolagem =====
+   Nas janelas abertas pelos cards do painel (ex.: Últimos lançamentos), a lista herdava do painel a regra de
+   "caber no card": encolhia até a altura da janela e cortava o resto sem rolagem. Dentro da janela a lista
+   ocupa a altura real e quem rola é a própria janela, com barra visível. */
+.drawer-b > .el-list, .drawer-b > .el-x, .drawer .el-x { flex: none !important; min-height: auto !important; overflow: visible !important; max-height: none !important; }
+.drawer-b, .modal-b { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
+.drawer-b::-webkit-scrollbar, .modal-b::-webkit-scrollbar { width: 10px; }
+.drawer-b::-webkit-scrollbar-thumb, .modal-b::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 28%, transparent); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.drawer-b::-webkit-scrollbar-track, .modal-b::-webkit-scrollbar-track { background: transparent; }
+/* Com uma janela aberta, o aviso de atrasos sai da frente (volta ao fechar) para não cobrir a lista */
+body:has(#overlay:not([hidden])) .nt-alert { visibility: hidden; }
