@@ -23,7 +23,7 @@
       ST.pacote = r.data; ST.M = IPO.preparar(r.data); ST.rev = revPedida; ST.em = Date.now(); ST.erro = '';
     }).catch(function (e) { ST.erro = CA.errMsg(e); }).then(function () {
       ST.carregando = false;
-      if (CA.S.route.area === 'produtividade' && CA.$('drawer').hidden && CA.$('modal').hidden) CA.render();
+      if (CA.S.data && CA.S.route.area === 'produtividade') (CA.renderQuiet || CA.render)();
     });
   }
   CA.carregarProdutividade = carregar;

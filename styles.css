@@ -2878,3 +2878,19 @@ body { letter-spacing: .01em; }
   .nc-title { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; text-overflow: clip !important; white-space: normal !important; }
   #view b, #view small, #view span, #drawer b, #drawer span, #drawer small, #modal span { text-overflow: clip; }
 }
+
+/* ===== v4.9.0 · Aviso de encerramento por inatividade ===== */
+.idle-warn { position: fixed; inset: 0; z-index: 9998; display: grid; place-items: center; padding: 16px; background: rgba(8, 10, 34, .55); }
+.idle-warn[hidden] { display: none; }
+.idle-warn .iw-c { width: min(460px, 100%); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-pop); padding: 22px 22px 18px; display: grid; grid-template-columns: auto 1fr; gap: 14px 16px; animation: pop2 .2s ease-out; }
+.idle-warn .iw-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); }
+.idle-warn .iw-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.idle-warn .iw-t { display: grid; gap: 6px; align-content: center; }
+.idle-warn .iw-t b { font-size: var(--fs-m, 17px); }
+.idle-warn .iw-t span { font-size: var(--fs-s); color: var(--muted); line-height: 1.45; }
+.idle-warn .iw-t span b { color: var(--ink); font-size: inherit; font-variant-numeric: tabular-nums; }
+.idle-warn .iw-a { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.idle-warn .iw-a .btn { min-height: 42px; }
+@media (max-width: 480px) { .idle-warn .iw-a .btn { flex: 1 1 auto; } }
+/* Estabilidade: o rodapé de sincronização não muda de largura a cada atualização do horário */
+.sync { font-variant-numeric: tabular-nums; }

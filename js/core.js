@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.8.5',
+    version: '4.9.0',
     poll: 30000
   };
 
@@ -142,14 +142,23 @@ window.CA = window.CA || {};
       return ses;
     }
     var semAcesso = function (e) { var m = String((e && (e.message || e.code)) || ''); return (e && (e.code === '42501' || e.code === 'PGRST301' || e.code === 'PGRST303')) || /permission denied|jwt|token|not authenticated|sessão não autenticada/i.test(m); };
+    /* Nenhum pedido ao banco fica pendurado: com a rede instável o navegador podia esperar minutos
+       e o botão ficava travado em "Gravando…". Depois do limite o pedido é cancelado e vira erro de rede
+       (a gravação é repetida com o mesmo identificador, então o banco nunca grava duas vezes). */
+    var LIMITE_MS = 30000;
+    function rpcLimitado(fn, args) {
+      var q = sb.rpc(fn, args), ctl = typeof AbortController === 'function' ? new AbortController() : null, t = null;
+      if (ctl && q && typeof q.abortSignal === 'function') { q = q.abortSignal(ctl.signal); t = setTimeout(function () { ctl.abort(); }, LIMITE_MS); }
+      return Promise.resolve(q).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+    }
     async function call(fn, args) {
       var ses = await ensure();
       if (!ses) { var e0 = new Error('Sua sessão expirou. Entre novamente para continuar.'); e0.code = 'SESSION'; CA.sessaoExpirada && CA.sessaoExpirada(); throw e0; }
-      var r = await sb.rpc(fn, args);
+      var r = await rpcLimitado(fn, args);
       if (r.error && semAcesso(r.error)) {
         ses = await refresh();
         if (!ses) { var e1 = new Error('Sua sessão expirou. Entre novamente para continuar.'); e1.code = 'SESSION'; CA.sessaoExpirada && CA.sessaoExpirada(); throw e1; }
-        r = await sb.rpc(fn, args);
+        r = await rpcLimitado(fn, args);
       }
       if (r.error) {
         if (semAcesso(r.error)) { var e2 = new Error('Não foi possível confirmar seu acesso agora. Atualize a página e entre novamente; nada do que você digitou foi salvo pela metade.'); e2.code = 'SESSION'; throw e2; }
@@ -181,9 +190,12 @@ window.CA = window.CA || {};
 
   CA.pull = async function (full) {
     if (!CA.api) return;
-    setSync('busy', 'Sincronizando…');
+    // conferência rápida (a cada 30 s) não pisca o indicador: "Sincronizando…" só aparece se demorar
+    var aviso = setTimeout(function () { setSync('busy', 'Sincronizando…'); }, 700);
     try {
       var r = await CA.api.pull(full || S.revision == null ? null : S.revision);
+      clearTimeout(aviso);
+      if (!S.user) return false; // a sessão foi encerrada enquanto o pedido estava no ar
       // uma resposta atrasada nunca substitui uma base mais nova que já está na tela
       if (r && r.changed && r.workspace && S.revision != null && Number(r.workspace.revision) < S.revision) { setSync('', syncLabel()); return false; }
       if (r && r.changed && r.workspace) {
@@ -199,6 +211,7 @@ window.CA = window.CA || {};
       setSync('', syncLabel());
       return false;
     } catch (e) {
+      clearTimeout(aviso);
       S.offline = true;
       setSync('off', 'Sem conexão com o banco');
       throw e;
@@ -208,7 +221,12 @@ window.CA = window.CA || {};
     var d = S.updatedAt ? new Date(S.updatedAt) : null;
     return 'Base atualizada' + (d && !isNaN(d) ? ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '');
   }
-  function setSync(cls, txt) { var el = CA.$('sync'); if (!el) return; el.className = 'sync' + (cls ? ' ' + cls : ''); el.textContent = txt; }
+  function setSync(cls, txt) {
+    var el = CA.$('sync'); if (!el) return;
+    var c = 'sync' + (cls ? ' ' + cls : '');
+    if (el.className !== c) el.className = c;
+    if (el.textContent !== txt) el.textContent = txt; // só mexe no topo quando algo mudou de fato
+  }
 
   /* Aplica na tela exatamente o que o banco confirmou ter gravado (registros devolvidos pela conferência do servidor).
      Só vale quando nenhuma outra gravação aconteceu no meio (revisão seguinte à que estava na tela). */
@@ -262,7 +280,7 @@ window.CA = window.CA || {};
       var base = local ? semMeta(S.data) : null;
       conferindo = CA.pull(true).then(function (mudou) {
         // redesenha só se o servidor tiver algo além do que já está na tela, e nunca por baixo de um formulário aberto
-        if (mudou && (!local || semMeta(S.data) !== base) && CA.$('modal') && CA.$('modal').hidden && (!CA.$('drawer') || CA.$('drawer').hidden)) CA.render();
+        if (mudou && (!local || semMeta(S.data) !== base)) CA.renderQuiet ? CA.renderQuiet() : CA.render();
       }).catch(function () {}).finally(function () { conferindo = null; });
       if (!local) await conferindo;
       else setSync('', syncLabel());
@@ -317,7 +335,8 @@ window.CA = window.CA || {};
   };
   CA.errMsg = function (e) {
     var m = (e && e.message) || String(e || '');
-    if (/Failed to fetch|NetworkError|network/i.test(m)) return 'Sem conexão com a internet. Confira a rede e tente de novo; nada foi alterado.';
+    if (/Failed to fetch|NetworkError|network|load failed/i.test(m)) return 'Sem conexão com a internet. Confira a rede e tente de novo; nada foi alterado.';
+    if (/abort|timeout|tempo-limite/i.test(m)) return 'O banco demorou demais para responder. Confira a internet e tente de novo; nada foi gravado pela metade.';
     if (/JWT|expired|não autenticada/i.test(m)) return 'Sua sessão expirou. Entre novamente.';
     return m;
   };
@@ -325,21 +344,31 @@ window.CA = window.CA || {};
   var lastFocus = null;
   function openLayer() { lastFocus = document.activeElement; CA.$('overlay').hidden = false; document.body.style.overflow = 'hidden'; }
   var dStack = [], dCur = null, dBack = false; // fichas abertas uma por cima da outra (botão Voltar)
+  /* Quem abriu o formulário fica sabendo quando ele é fechado (X, Esc, clique fora ou outro formulário por cima):
+     uma confirmação fechada sem resposta conta como "Cancelar" e nada fica esperando para sempre. */
+  var modalOnClose = null;
+  function avisarFechamento() { var f = modalOnClose; modalOnClose = null; if (f) try { f(); } catch (e) {} }
   function closeLayers() {
+    avisarFechamento();
     dStack = []; dCur = null;
     CA.$('overlay').hidden = true; CA.$('drawer').hidden = true; CA.$('modal').hidden = true;
     CA.$('drawer').innerHTML = ''; CA.$('modal').innerHTML = ''; document.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+    if (lastFocus && lastFocus.focus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+    lastFocus = null;
   }
   CA.closeLayers = closeLayers;
   CA.closeModal = function () {
+    avisarFechamento();
     CA.$('modal').hidden = true; CA.$('modal').innerHTML = '';
     if (CA.$('drawer').hidden) closeLayers();
   };
+  CA.layerOpen = function () { return !CA.$('modal').hidden || !CA.$('drawer').hidden; };
 
-  /* Modal: { title, sub, body, foot:[{label, cls, id}], mount(el) } */
+  /* Modal: { title, sub, body, foot:[{label, cls, id}], mount(el), onClose() } */
   CA.modal = function (o) {
-    if (CA.$('drawer').hidden) openLayer();
+    avisarFechamento(); // um formulário aberto por cima de outro encerra o anterior
+    if (CA.$('drawer').hidden && CA.$('modal').hidden) openLayer();
+    modalOnClose = o.onClose || null;
     var m = CA.$('modal');
     m.innerHTML = '<div class="modal-h"><div><h2 id="modalTitle">' + esc(o.title) + '</h2>' + (o.sub ? '<p>' + esc(o.sub) + '</p>' : '') + '</div>'
       + '<button class="x" type="button" data-close aria-label="Fechar">' + CA.icon('x') + '</button></div>'
@@ -382,9 +411,10 @@ window.CA = window.CA || {};
       CA.modal({
         title: title, body: '<div class="review">' + text + '</div>',
         foot: [{ label: 'Cancelar', id: 'cfNo' }, { label: okLabel || 'Confirmar', cls: danger ? 'danger' : 'primary', id: 'cfYes' }],
+        onClose: function () { resolve(false); },
         mount: function (m) {
-          m.querySelector('#cfNo').onclick = function () { CA.closeModal(); resolve(false); };
-          m.querySelector('#cfYes').onclick = function () { CA.closeModal(); resolve(true); };
+          m.querySelector('#cfNo').onclick = function () { resolve(false); CA.closeModal(); };
+          m.querySelector('#cfYes').onclick = function () { resolve(true); CA.closeModal(); };
         }
       });
     });
@@ -397,7 +427,7 @@ window.CA = window.CA || {};
     try { await fn(); }
     catch (e) {
       var msg = CA.errMsg(e);
-      if (errEl) { errEl.textContent = msg; errEl.hidden = false; } else CA.toast(msg, true);
+      if (errEl && errEl.isConnected) { errEl.textContent = msg; errEl.hidden = false; } else CA.toast(msg, true);
       btn.disabled = false; btn.textContent = txt;
     }
   };

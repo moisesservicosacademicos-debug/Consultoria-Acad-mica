@@ -206,11 +206,13 @@
   function contar(L) {
     var b = $('btnNotif'), c = $('notifCount'); if (!b || !c) return;
     var n = atrasados(L).length, prox = L.length - n;
-    c.textContent = n > 99 ? '99+' : n; c.hidden = !n;
+    var tx = String(n > 99 ? '99+' : n); if (c.textContent !== tx) c.textContent = tx; if (c.hidden !== !n) c.hidden = !n;
     b.classList.toggle('has', !!n);
-    b.title = (n ? n + (n === 1 ? ' item em atraso' : ' itens em atraso') : 'Nada em atraso')
+    var bt = (n ? n + (n === 1 ? ' item em atraso' : ' itens em atraso') : 'Nada em atraso')
       + (prox ? ' · ' + prox + (prox === 1 ? ' próximo do prazo' : ' próximos do prazo') : '');
-    document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\)\s*/, '');
+    if (b.title !== bt) b.title = bt;
+    var dt = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\)\s*/, '');
+    if (document.title !== dt) document.title = dt;
   }
   /* redesenha o painel sem perder a posição da rolagem (e não redesenha se nada mudou) */
   function pintar(p, html) {
@@ -271,12 +273,13 @@
   function mostrarAlerta(L) {
     var a = $('notifAlert'), atr = L.length;
     var tit = atr === 1 ? '1 item em atraso' : atr + ' itens em atraso';
-    a.className = 'nt-alert late';
-    a.innerHTML = '<div class="na-h"><span class="na-ic"><svg viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10.2v4.1"/><circle cx="12" cy="16.9" r=".4"/></svg></span><div><b>' + tit + '</b><span>O aviso volta até cada item ser resolvido.</span></div>'
+    var html = '<div class="na-h"><span class="na-ic"><svg viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10.2v4.1"/><circle cx="12" cy="16.9" r=".4"/></svg></span><div><b>' + tit + '</b><span>O aviso volta até cada item ser resolvido.</span></div>'
       + '<button type="button" class="na-x" data-nx aria-label="Fechar aviso"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
       + '<div class="na-l">' + L.slice(0, 3).map(function (n) { return linha(n, true); }).join('') + '</div>'
       + '<div class="na-f">' + (L.length > 3 ? '<span>+ ' + (L.length - 3) + (L.length - 3 === 1 ? ' item' : ' itens') + ' na central</span>' : '<span></span>') + '<button type="button" class="btn sm ghost" data-nx>Depois</button><button type="button" class="btn sm primary" data-nall>Ver notificações</button></div>';
-    a.hidden = false;
+    if (a.className !== 'nt-alert late') a.className = 'nt-alert late';
+    if (a._html !== html) { a.innerHTML = html; a._html = html; } // mesmo conteúdo: não redesenha (sem piscar)
+    if (a.hidden) a.hidden = false;
   }
 
   CA.atualizarNotificacoes = function () {
