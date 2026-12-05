@@ -267,6 +267,7 @@
     if (!(await CA.confirm('Pausar cobrança', '<b>' + esc(rc.nome) + '</b> deixa de aparecer nas cobranças até ser reativado. Nenhum pagamento é apagado.', 'Pausar'))) return;
     try {
       var data = await CA.fresh(), r = recordOf(data, 'recurringClients', uid), ts = CA.ts();
+      if (!r) fail('Mensalista não encontrado na base. Atualize a tela.');
       Object.assign(r, { Status: 'Pausado', 'Situação': 'Pausado - sem cobrança', 'Data Pausa': CA.today(), _pauseIndefinite: '1', 'Dias p/ Próximo': '', 'Rank Atraso': '' }, CA.editor(ts));
       await CA.commit([{ type: 'upsert', dataset: 'recurringClients', uid: uid, record: r }], 'pausa', 'Cobrança pausada.');
       CA.closeLayers();
@@ -287,6 +288,7 @@
             var p = val(m, 'rP'), v = CA.numOrNaN(val(m, 'rV'));
             if (!CA.isISO(p)) fail('Informe a próxima cobrança.'); if (!(v > 0)) fail('Informe o valor mensal.');
             var data = await CA.fresh(), r = recordOf(data, 'recurringClients', uid), ts = CA.ts(), dd = CA.days(CA.today(), p), ops = [];
+            if (!r) fail('Mensalista não encontrado na base. Atualize a tela.');
             Object.assign(r, { Status: 'Ativo', 'Situação': dd < 0 ? 'Mensalidade em atraso' : dd <= 7 ? 'Vence em até 7 dias' : 'Em dia', 'Valor Mensal': String(v), 'Data Reativação': CA.today(), 'Próximo Vencimento': p, 'Ajuste Próximo Vencimento': p, 'Dias p/ Próximo': dd, _recurringReactivatedAt: ts, _pauseIndefinite: '', 'Data Pausa': '' }, CA.editor(ts));
             ops.push({ type: 'upsert', dataset: 'recurringClients', uid: uid, record: r });
             var cl = findBy(data.clients, 'ID Cliente', r['ID Cliente']);
@@ -633,6 +635,7 @@
     if (!(await CA.confirm('Reabrir serviço', '<b>' + esc(s.servico) + '</b> de ' + esc(s.nome) + ' volta para em produção e a data de entrega é limpa.', 'Reabrir'))) return;
     try {
       var data = await CA.fresh(), sv = recordOf(data, 'services', uid), ts = CA.ts(), ops = [];
+      if (!sv) fail('Serviço não encontrado na base. Atualize a tela.');
       Object.assign(sv, { 'Status Entrega': 'Em produção', 'Entrega real': '', 'Data Entrega Real': '', _lastServiceCommitV472: Object.assign({}, sv._lastServiceCommitV472 || {}, { at: ts, completed: false }) }, CA.editor(ts));
       ops.push({ type: 'upsert', dataset: 'services', uid: uid, record: sv });
       (data.servicePayments || []).forEach(function (p) {
@@ -963,7 +966,7 @@
             var nome = val(m, 'kN'); if (!nome) fail('Informe o serviço.');
             if (CA.M().naoServico(nome)) fail('"' + nome + '" não é um serviço prestado. Assinaturas e outros custos são lançados em Lançar despesa; adiantamentos de alunos, em Registrar mensalidade ou no recebimento do serviço.');
             var data = await CA.fresh(), ts = CA.ts(), rec;
-            if (c) rec = recordOf(data, 'serviceCatalog', c.uid); else rec = Object.assign({ _uid: 'serviceCatalog_web_' + CA.slug(nome) + '_' + CA.rnd(4), 'ID Serviço Catálogo': CA.nextCode(data.serviceCatalog, 'ID Serviço Catálogo', 'CAT-'), _createdAt: ts }, CA.creator());
+            if (c) { rec = recordOf(data, 'serviceCatalog', c.uid); if (!rec) fail('Item não encontrado no catálogo. Atualize a tela.'); } else rec = Object.assign({ _uid: 'serviceCatalog_web_' + CA.slug(nome) + '_' + CA.rnd(4), 'ID Serviço Catálogo': CA.nextCode(data.serviceCatalog, 'ID Serviço Catálogo', 'CAT-'), _createdAt: ts }, CA.creator());
             var v = CA.numOrNaN(val(m, 'kV')), p = CA.numOrNaN(val(m, 'kP'));
             Object.assign(rec, { 'Serviço': nome, Categoria: val(m, 'kC'), Status: val(m, 'kS'), 'Valor Referência': isNaN(v) ? '' : v, 'Preço Promocional': isNaN(p) ? '' : p, 'Observações': val(m, 'kO'), _editedAt: ts });
             await CA.commit([{ type: 'upsert', dataset: 'serviceCatalog', uid: rec._uid, record: rec }], 'catalogo', 'Catálogo atualizado.');
@@ -987,7 +990,7 @@
           CA.run(this, err(m), async function () {
             var data = await CA.fresh(), c = findBy(data.clients, 'ID Cliente', val(m, 'xC')), ts = CA.ts(), rec;
             if (!c && !a) fail('Escolha o aluno.');
-            if (a) rec = recordOf(data, 'access', a.uid); else rec = Object.assign({ _uid: 'access_web_' + CA.slug(c.Nome) + '_' + CA.rnd(4), 'Data de Cadastro': CA.today(), _createdAt: ts }, CA.creator());
+            if (a) { rec = recordOf(data, 'access', a.uid); if (!rec) fail('Acesso não encontrado na base. Atualize a tela.'); } else rec = Object.assign({ _uid: 'access_web_' + CA.slug(c.Nome) + '_' + CA.rnd(4), 'Data de Cadastro': CA.today(), _createdAt: ts }, CA.creator());
             if (c) Object.assign(rec, { 'Nome do Aluno': c.Nome, WhatsApp: c.WhatsApp || '', _clientId: c['ID Cliente'], _clientKey: c._clientKey || '' });
             Object.assign(rec, { Faculdade: val(m, 'xF'), 'Login do Portal': val(m, 'xL'), 'Senha do Portal': val(m, 'xS'), _editedAt: ts });
             await CA.commit([{ type: 'upsert', dataset: 'access', uid: rec._uid, record: rec }], 'acesso', 'Acesso salvo.');

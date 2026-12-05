@@ -6,21 +6,29 @@
 
   function showLogin(msg) {
     $('splash').hidden = true; $('app').hidden = true; $('login').hidden = false;
+    var lb = $('lgBtn'); if (lb) { lb.disabled = false; lb.textContent = 'Entrar'; }
     var e = $('lgErr'); if (msg) { e.textContent = msg; e.hidden = false; } else e.hidden = true;
     setTimeout(function () { try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus(); } catch (x) {} }, 50);
   }
+  var entrando = false;
   async function enter(session) {
+    if (entrando) return; // login e sessão restaurada ao mesmo tempo: entra uma vez só
+    entrando = true;
     S.user = session && session.user ? { id: session.user.id, email: session.user.email } : null;
     $('splash').hidden = false;
     try {
       await CA.pull(true);
     } catch (e) {
+      entrando = false;
       var m = CA.errMsg(e);
-      if (/administrativo|não autorizado|42501/i.test(m + (e.code || ''))) { await CA.api.signOut(); return showLogin('Este usuário não tem acesso de administrador ao sistema.'); }
-      if (/sessão|expirou/i.test(m)) { await CA.api.signOut(); return showLogin('Sua sessão expirou. Entre novamente.'); }
-      $('splash').hidden = true;
+      if (/administrativo|não autorizado|42501/i.test(m + (e.code || ''))) { await CA.api.signOut(); S.user = null; return showLogin('Este usuário não tem acesso de administrador ao sistema.'); }
+      if (/sessão|expirou/i.test(m)) { await CA.api.signOut(); S.user = null; return showLogin('Sua sessão expirou. Entre novamente.'); }
+      S.user = null;
       return showLogin('Não consegui carregar a base: ' + m);
     }
+    entrando = false;
+    if (!S.user || !S.data) return showLogin(); // a sessão foi encerrada enquanto a base carregava
+    if (CA.idle) CA.idle.iniciar();
     $('login').hidden = true; $('app').hidden = false; $('splash').hidden = true;
     CA.parseRoute(); CA.render(true);
     startPoll();
@@ -29,17 +37,40 @@
     clearInterval(pollT);
     pollT = setInterval(function () { if (document.visibilityState === 'visible' && !S.busy) refreshQuiet(); }, CA.CFG.poll);
   }
+  var puxando = false;
   function refreshQuiet() {
-    var modalOpen = !$('modal').hidden;
+    if (puxando || !S.data || S.busy) return; // nunca duas conferências ao mesmo tempo
+    puxando = true;
     CA.pull(false).then(function (changed) {
-      if (!changed) return;
-      if (modalOpen) return; // não redesenha por baixo de um formulário aberto
-      if (!$('drawer').hidden) return;
-      CA.render();
-    }).catch(function () {});
+      // redesenha só quando a tela estiver livre (sem formulário, ficha, digitação ou balão aberto)
+      if (changed && S.data) CA.renderQuiet();
+    }).catch(function () {}).then(function () { puxando = false; });
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.data) refreshQuiet(); });
   window.addEventListener('online', function () { if (S.data) refreshQuiet(); });
+
+  /* ---------- Encerrar a sessão (Sair, inatividade, sessão expirada) ----------
+     Fecha tudo o que estiver aberto, apaga da tela todos os dados da base e volta ao login. */
+  function encerrarSessao(msg) {
+    clearInterval(pollT); pollT = null;
+    if (CA.idle) CA.idle.parar();
+    var tinha = !!(S.data || S.user);
+    S.data = null; S.revision = null; S.updatedAt = null; S.user = null; S.busy = false;
+    try { CA.invalidate(); } catch (e) {}
+    if (CA.PRD) { CA.PRD.pacote = null; CA.PRD.M = null; CA.PRD.rev = null; CA.PRD.em = 0; }
+    try { if (CA.resetNotificacoes) CA.resetNotificacoes(); } catch (e) {}
+    try { CA.closeLayers(); } catch (e) {}
+    try { if (CA.hideTip) CA.hideTip(); } catch (e) {}
+    closeMenu();
+    ['view', 'areas', 'subtabs', 'bottomnav', 'sideTasks', 'notifPanel', 'notifAlert', 'menu'].forEach(function (id) { var el = $(id); if (el) { el.innerHTML = ''; el._h = null; } });
+    $('notifPanel').hidden = true; $('notifAlert').hidden = true;
+    var nc = $('notifCount'); if (nc) { nc.hidden = true; nc.textContent = '0'; }
+    CA._rk = null;
+    if (tinha && CA.api) CA.api.signOut();
+    showLogin(msg);
+  }
+  CA.encerrarSessao = encerrarSessao;
+  CA.sairDaConta = function () { if (CA.idle) CA.idle.avisarSaida(); encerrarSessao(); };
 
   /* ---------- Login ---------- */
   $('lgShow').addEventListener('click', function () { var p = $('lgPass'); var show = p.type === 'password'; p.type = show ? 'text' : 'password'; this.textContent = show ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha'); });
@@ -49,6 +80,7 @@
     er.hidden = true;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { er.textContent = 'Informe um e-mail válido.'; er.hidden = false; return; }
     if (pass.length < 6) { er.textContent = 'Informe a senha.'; er.hidden = false; return; }
+    if (b.disabled) return;
     b.disabled = true; b.textContent = 'Entrando…';
     try {
       var s = await CA.api.signIn(email, pass);
@@ -72,6 +104,7 @@
       + '<button data-m="theme">' + ic(dark ? 'sun' : 'moon') + (dark ? 'Modo claro' : 'Modo escuro') + '</button>'
       + '<button data-m="priv">' + ic('eye') + (priv ? 'Mostrar valores' : 'Ocultar valores') + '</button>'
       + '<button data-m="refresh">' + ic('refresh') + 'Atualizar a base</button>'
+      + (CA.idle ? '<button data-m="idle">' + ic('lock') + 'Encerrar após ' + CA.idle.minutos() + ' min sem uso</button>' : '')
       + '<button data-m="backup">' + ic('down') + 'Baixar cópia da base (JSON)</button>'
       + '<button data-m="out">' + ic('out') + 'Sair</button>';
     mn.hidden = false; $('btnMenu').setAttribute('aria-expanded', 'true');
@@ -87,7 +120,12 @@
     if (k === 'priv') { setPriv(!document.documentElement.hasAttribute('data-private')); }
     if (k === 'refresh') { CA.action('refresh'); }
     if (k === 'backup') { backup(); }
-    if (k === 'out') { clearInterval(pollT); if (CA.resetNotificacoes) CA.resetNotificacoes(); await CA.api.signOut(); S.data = null; S.revision = null; CA.invalidate(); $('view').innerHTML = ''; showLogin(); }
+    if (k === 'idle' && CA.idle) {
+      var op = CA.idle.opcoes, nx = op[(op.indexOf(CA.idle.minutos()) + 1) % op.length];
+      CA.idle.definirMinutos(nx);
+      CA.toast('A sessão será encerrada após ' + nx + ' minutos sem uso.');
+    }
+    if (k === 'out') CA.sairDaConta();
   });
   function backup() {
     if (!S.data) return;
@@ -97,21 +135,27 @@
     CA.toast('Cópia da base baixada.');
   }
 
-  $('btnLaunch').addEventListener('click', function () { if (S.data) CA.launch(); });
-  $('btnSearch').addEventListener('click', function () { if (S.data) CA.search(); });
+  // Lançar e Buscar não substituem um formulário já aberto (o que estava digitado se perdia)
+  $('btnLaunch').addEventListener('click', function () { if (S.data && $('modal').hidden) CA.launch(); });
+  $('btnSearch').addEventListener('click', function () { if (S.data && $('modal').hidden) CA.search(); });
   document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.data) { e.preventDefault(); CA.search(); }
+    if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'k' && S.data) { e.preventDefault(); if ($('modal').hidden) CA.search(); }
   });
 
   /* ---------- Início ---------- */
   async function boot() {
     try { CA.initApi(); } catch (e) { $('splash').hidden = true; showLogin('Não foi possível iniciar a conexão com o banco.'); return; }
     CA.api.onAuth && CA.api.onAuth(function (ev) {
-      if (ev === 'SIGNED_OUT' && S.data) { clearInterval(pollT); S.data = null; showLogin('Sua sessão foi encerrada.'); }
+      if (ev === 'SIGNED_OUT' && S.data) setTimeout(function () { if (S.data) encerrarSessao('Sua sessão foi encerrada.'); }, 0);
     });
-    CA.sessaoExpirada = function () { if (!S.data) return; clearInterval(pollT); S.data = null; showLogin('Sua sessão expirou por tempo sem uso. Entre novamente para continuar.'); };
+    CA.sessaoExpirada = function () { if (!S.data) return; encerrarSessao('Sua sessão expirou. Entre novamente para continuar.'); };
     var s = null;
     try { s = await CA.api.getSession(); } catch (e) {}
+    // sessão guardada de um uso antigo (navegador reaberto depois do limite de inatividade): pede o login de novo
+    if (s && CA.idle && CA.idle.expirada()) {
+      try { await CA.api.signOut(); } catch (e) {}
+      return showLogin('Por segurança, entre novamente: o sistema ficou mais de ' + CA.idle.minutos() + ' minutos sem uso.');
+    }
     if (s) enter(s); else showLogin();
   }
   boot();

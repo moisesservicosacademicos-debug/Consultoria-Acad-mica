@@ -29,36 +29,93 @@
     return { mensalidades: M.atrasados.length, agenda: hojeAtras + (CA.portalLateCount ? CA.portalLateCount() : 0) };
   }
 
+  /* Só troca o conteúdo de uma parte da tela quando ele mudou: redesenhar o que já está igual era o que fazia
+     menus, números e gráficos "piscarem" a cada sincronização. */
+  function setHTML(el, html) { if (el && el._h !== html) { el.innerHTML = html; el._h = html; return true; } return false; }
+  CA.setHTML = setHTML;
   CA.render = function (scrollTop) {
+    clearTimeout(quietT); quietT = null;
     if (!CA.S.data) return;
     var M = CA.M(), R = CA.S.route, area = AREAS.filter(function (a) { return a.id === R.area; })[0], b = badges(M);
     var AC = { painel: 'var(--c-blue)', clientes: 'var(--c-green)', mensalidades: 'var(--c-orange)', servicos: 'var(--c-yellow)', financeiro: 'var(--c-red)', agenda: 'var(--c-sky)', produtividade: '#14A89A', crm: 'var(--c-violet)' };
-    $('areas').innerHTML = AREAS.map(function (a) {
+    setHTML($('areas'), AREAS.map(function (a) {
       var on = a.id === R.area, many = a.subs.length > 1;
       return '<a class="sn" href="#/' + a.id + '"' + (on ? ' aria-current="page"' : '') + '><span class="si" style="--c:' + AC[a.id] + '">' + ic(a.icon) + '</span><span class="sl">' + esc(a.label) + '</span>'
         + (b[a.id] ? '<span class="badge" title="Itens em atraso">' + b[a.id] + '</span>' : '') + (many ? '<svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' : '') + '</a>'
         + (on && many ? '<div class="ssub">' + a.subs.map(function (sb) { return '<a href="#/' + a.id + '/' + sb[0] + '"' + (sb[0] === R.sub ? ' aria-current="page"' : '') + '>' + esc(sb[1]) + '</a>'; }).join('') + '</div>' : '');
-    }).join('');
-    $('sideTasks').innerHTML = ''; $('sideTasks').hidden = true;
-    $('bottomnav').innerHTML = AREAS.filter(function (a) { return MOBILE.indexOf(a.id) >= 0; }).map(function (a) {
+    }).join(''));
+    if (!$('sideTasks').hidden) { $('sideTasks').innerHTML = ''; $('sideTasks').hidden = true; }
+    setHTML($('bottomnav'), AREAS.filter(function (a) { return MOBILE.indexOf(a.id) >= 0; }).map(function (a) {
       return '<a href="#/' + a.id + '"' + (a.id === R.area ? ' aria-current="page"' : '') + '>' + ic(a.icon) + '<span>' + esc(a.label === 'Mensalidades' ? 'Mensal.' : a.label) + '</span>' + (b[a.id] ? '<span class="badge">' + b[a.id] + '</span>' : '') + '</a>';
-    }).join('');
-    $('subtabs').innerHTML = area.subs.map(function (s) {
+    }).join(''));
+    setHTML($('subtabs'), area.subs.map(function (s) {
       return '<a href="#/' + area.id + '/' + s[0] + '"' + (s[0] === R.sub ? ' aria-current="page"' : '') + '>' + esc(s[1]) + '</a>';
-    }).join('');
+    }).join(''));
     var fn = VIEWS[R.area + '/' + R.sub] || VIEWS['painel/visao'];
     var keepOpen = {};
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (dt.open) keepOpen[dt.getAttribute('data-k')] = 1; });
     var y = window.scrollY, rk = R.area + '/' + R.sub, nova = rk !== CA._rk; CA._rk = rk;
-    $('view').innerHTML = fn(M);
+    // campo da tela em edição (busca, filtros): continua com o cursor e o texto no mesmo lugar depois do redesenho
+    var fa = document.activeElement, foco = null;
+    if (fa && fa.id && $('view').contains(fa) && /^(INPUT|SELECT|TEXTAREA)$/.test(fa.tagName)) {
+      foco = { id: fa.id, v: fa.value, a: null, b: null };
+      try { foco.a = fa.selectionStart; foco.b = fa.selectionEnd; } catch (e) {}
+    }
+    var html;
+    try { html = fn(M); }
+    catch (e) {
+      if (window.console) console.error(e);
+      html = '<div class="panel">' + empty('Não foi possível montar esta tela', 'Atualize a base pelo menu da conta. Os dados continuam salvos.') + '</div>';
+    }
+    var vw = $('view');
+    if (!scrollTop && !nova && vw._h === html && vw.firstChild) { // nada mudou nesta tela: não redesenha
+      setTitle(area.label);
+      return;
+    }
+    if (CA.hideTip) CA.hideTip();
+    vw.innerHTML = html; vw._h = html;
     if (nova) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (keepOpen[dt.getAttribute('data-k')]) dt.open = true; });
     bindView();
     CA.mountCharts($('view'));
-    if (CA.fitLists) CA.fitLists($('view'));
     if (CA.bindRt) CA.bindRt($('view'));
-    if (scrollTop) window.scrollTo(0, 0); else window.scrollTo(0, y);
-    document.title = area.label + ' · Consultoria Acadêmica';
+    if (scrollTop) window.scrollTo(0, 0); else if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+    if (foco && !nova) {
+      var nf = $(foco.id);
+      if (nf && nf !== document.activeElement) {
+        if (nf.tagName !== 'SELECT' && nf.value !== foco.v) nf.value = foco.v;
+        try { nf.focus({ preventScroll: true }); if (foco.a != null) nf.setSelectionRange(foco.a, foco.b); } catch (e) {}
+      }
+    }
+    setTitle(area.label);
+  };
+  // título da aba sem regravar à toa (o contador do sino "(2)" à frente é preservado)
+  function setTitle(label) {
+    var tt = label + ' · Consultoria Acadêmica', m = document.title.match(/^\(\d+\+?\)\s*/), pre = m ? m[0] : '';
+    if (document.title !== pre + tt) document.title = pre + tt;
+  }
+
+  /* Redesenho em segundo plano (dados novos do banco, outro aparelho, virada do dia): nunca por baixo de um
+     formulário ou ficha aberta, nem enquanto você digita, seleciona texto ou lê o balão de um gráfico.
+     Fica guardado e acontece assim que a tela estiver livre, sem piscar nada no meio da leitura. */
+  var quietT = null;
+  function ocupado() {
+    if (!CA.S.data) return false;
+    if (CA.layerOpen && CA.layerOpen()) return true;
+    if (!$('menu').hidden) return true;
+    var a = document.activeElement;
+    if (a && $('view').contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return true;
+    var sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed && sel.anchorNode && $('view').contains(sel.anchorNode)) return true;
+    var ft = document.getElementById('ftip'); if (ft && ft.classList.contains('on')) return true;
+    if (document.querySelector('#view .xf')) return true; // troca 6/12 meses em andamento
+    return false;
+  }
+  CA.renderQuiet = function () {
+    clearTimeout(quietT); quietT = null;
+    if (!CA.S.data) return;
+    if (ocupado()) { quietT = setTimeout(CA.renderQuiet, 1500); return; }
+    CA.render();
   };
 
   function sideTasks(M) {
@@ -240,7 +297,20 @@
       if (btn) { btn.hidden = !n; btn.textContent = n ? '+' + n : ''; }
     });
   };
-  var fitT; window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(function () { CA.fitLists(document.getElementById('view')); }, 180); });
+  /* Um único tratamento de redimensionamento para a tela toda. No celular a barra de endereço aparece e some
+     durante a rolagem e muda só a altura da janela: isso não redesenha mais os gráficos (era o "tremor" ao rolar).
+     Largura nova redesenha os gráficos; altura nova só reacomoda as listas do painel. */
+  var fitT, lastW = window.innerWidth, lastH = window.innerHeight;
+  window.addEventListener('resize', function () {
+    clearTimeout(fitT);
+    fitT = setTimeout(function () {
+      var w = window.innerWidth, h = window.innerHeight, dw = Math.abs(w - lastW), dh = Math.abs(h - lastH);
+      if (!dw && !dh) return;
+      lastW = w; lastH = h;
+      if (dw) { CA.mountCharts(); if (CA.bindRt) CA.bindRt(document); }
+      else if (w >= 900 || dh > 160) CA.fitLists(document.getElementById('view'));
+    }, 160);
+  });
   /* receita total: o quadro de detalhes aparece em qualquer ponto do quadro (anel e lista) */
   CA.bindRt = function (root) {
     (root || document).querySelectorAll('.rt2').forEach(function (box) {
@@ -760,6 +830,7 @@
     var end = M.hoje.slice(0, 7);
     if (!M.months.length) return head('Evolução desde o início') + '<div class="panel">' + empty('Ainda não há lançamentos financeiros') + '</div>';
     var start = M.months[0].ym, full = CA.monthSeries(M, start, end), ui = CA.S.ui;
+    if (!full.length) return head('Evolução desde o início') + '<div class="panel">' + empty('Os lançamentos financeiros estão com data futura', 'Confira a data dos lançamentos no extrato.') + '</div>';
     var acc = 0, accArr = full.map(function (m) { acc += m.res; return Math.round(acc * 100) / 100; });
     var nFull = full.length;
     var diaHj = M.hoje.slice(8, 10), recAte = function (ym) { var t = 0; M.fin.forEach(function (f) { if (f.ym === ym && f.rec > 0 && f.data.slice(8, 10) <= diaHj) t += f.rec; }); return t; };

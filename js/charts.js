@@ -89,8 +89,7 @@
     (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg && CA.KINDS[cfg.kind]) { try { CA.KINDS[cfg.kind](box, cfg); } catch (e) { box.innerHTML = '<div class="empty">Não foi possível desenhar este gráfico.</div>'; if (window.console) console.error(e); } return; } if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'ring' ? drawRing : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
     CA.snapCharts(root);
   };
-  var rT;
-  window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(function () { CA.mountCharts(); }, 150); });
+  // redimensionamento: tratado em views.js (um só ouvinte, ignora mudanças só de altura no celular)
 
   function draw(box, cfg) {
     var W = Math.max(280, box.clientWidth), H = cfg.height || 280, mobile = W < 560;
@@ -916,12 +915,22 @@ CA.snapCharts = function (root) {
       clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; } }, 90);
     }
   }
+  function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } }
+  CA.hideTip = esconder;
+  /* Só olha para os balões dos gráficos: antes cada mudança em qualquer parte da página (listas, menus,
+     sincronização) subia a árvore inteira à procura de um balão, o que pesava a cada redesenho. */
   new MutationObserver(function (ms) {
-    ms.forEach(function (m) {
-      var t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      while (t && !(t.classList && t.classList.contains('tip'))) t = t.parentElement;
-      if (t && t.closest('.chart-box, .rt2')) sync(t);
-    });
+    var vistos = [];
+    for (var i = 0; i < ms.length; i++) {
+      var n = ms[i].target, t = n.nodeType === 1 ? n : n.parentElement;
+      // o balão é o próprio alvo (hidden/innerHTML) ou está a no máximo 3 níveis acima do texto alterado
+      for (var k = 0; t && k < 4 && !(t.classList && t.classList.contains('tip')); k++) t = t.parentElement;
+      if (!t || !t.classList || !t.classList.contains('tip') || vistos.indexOf(t) >= 0) continue;
+      vistos.push(t);
+      if (t.closest('.chart-box, .rt2')) sync(t);
+    }
+    // o gráfico que mostrava o balão foi redesenhado ou saiu da tela: o balão não fica preso na página
+    if (cur && !cur.isConnected) esconder();
   }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   /* Durante a rolagem os gráficos ignoram o mouse: nada de destaque nem balão sendo recalculado enquanto a página corre */
   var scT = 0, html = document.documentElement;
@@ -930,5 +939,6 @@ CA.snapCharts = function (root) {
     if (!scT) html.classList.add('rolando'); clearTimeout(scT);
     scT = setTimeout(function () { scT = 0; html.classList.remove('rolando'); }, 160);
   }, { passive: true, capture: true });
-  addEventListener('hashchange', function () { ft.classList.remove('on'); cur = null; });
+  addEventListener('hashchange', esconder);
+  addEventListener('blur', esconder);
 })();
