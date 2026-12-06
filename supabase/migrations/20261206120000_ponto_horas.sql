@@ -373,6 +373,11 @@ begin
   return ponto.estado(u);
 end $$;
 
+-- funções auxiliares com caminho de busca fixo (aviso de segurança do Supabase)
+alter function ponto.dia(timestamptz) set search_path = '';
+alter function ponto.instante(text) set search_path = '';
+alter function ponto.ts(text) set search_path = '';
+
 revoke all on all functions in schema ponto from public, anon, authenticated;
 revoke all on function public.ponto_dados() from public, anon;
 revoke all on function public.ponto_comando(text, text, jsonb) from public, anon;

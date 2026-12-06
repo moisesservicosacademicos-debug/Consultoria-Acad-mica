@@ -3081,3 +3081,97 @@ body:has(#overlay:not([hidden])) .nt-alert { visibility: hidden; }
   .pnt-h { min-width: 84px; }
 }
 @media (max-width: 520px) { .pnt-er-g { grid-template-columns: 1fr; } .pnt-st.lg .pnt-st-l b { font-size: 2rem; } }
+
+/* ================= Acabamento em vidro (glassmorphism) · v4.10.0 =================
+   Camada só visual, sobre o modelo oficial (cabeçalho azul, menu lateral, paleta atual). Não muda medidas,
+   espaçamentos nem cores de dados. Desfoque só nos elementos fixos e janelas; cartões ficam translúcidos sobre
+   um fundo estático (efeito igual, rolagem leve). Gráficos, balões e grades de dados continuam opacos. */
+:root {
+  --gl-canvas: radial-gradient(60% 55% at 8% 0%, rgba(47, 111, 224, .2), transparent 70%),
+               radial-gradient(45% 50% at 100% 18%, rgba(124, 92, 224, .14), transparent 72%),
+               radial-gradient(50% 45% at 62% 108%, rgba(232, 163, 23, .11), transparent 70%);
+  --gl-card: rgba(255, 255, 255, .62);
+  --gl-card-2: rgba(255, 255, 255, .42);
+  --gl-float: rgba(255, 255, 255, .82);
+  --gl-side: rgba(247, 249, 252, .62);
+  --gl-edge: rgba(255, 255, 255, .78);
+  --gl-hair: rgba(30, 42, 63, .07);
+  --gl-hi: inset 0 1px 0 rgba(255, 255, 255, .85);
+  --gl-blur: blur(16px) saturate(150%);
+  --gl-blur-s: blur(10px) saturate(140%);
+  --gl-hdr: linear-gradient(90deg, rgba(34, 82, 166, .9) 0%, rgba(45, 99, 190, .87) 55%, rgba(58, 114, 204, .85) 100%);
+  --gl-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 20px rgba(31, 78, 158, .06);
+}
+[data-theme="dark"] {
+  --gl-canvas: radial-gradient(60% 55% at 8% 0%, rgba(91, 149, 245, .16), transparent 70%),
+               radial-gradient(45% 50% at 100% 18%, rgba(156, 132, 242, .11), transparent 72%),
+               radial-gradient(50% 45% at 62% 108%, rgba(244, 178, 46, .05), transparent 70%);
+  --gl-card: rgba(21, 32, 54, .74);
+  --gl-card-2: rgba(27, 40, 66, .55);
+  --gl-float: rgba(21, 32, 54, .86);
+  --gl-side: rgba(17, 26, 45, .66);
+  --gl-edge: rgba(255, 255, 255, .08);
+  --gl-hair: rgba(0, 0, 0, .25);
+  --gl-hi: inset 0 1px 0 rgba(255, 255, 255, .05);
+  --gl-hdr: linear-gradient(90deg, rgba(20, 44, 87, .88) 0%, rgba(26, 55, 105, .86) 55%, rgba(33, 66, 122, .84) 100%);
+  --gl-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .22);
+}
+
+/* tema claro: legendas um tom mais firmes, para manter sobre o vidro a nitidez que tinham no branco sólido */
+:root:not([data-theme="dark"]) { --muted: #67738A; }
+
+/* fundo: camada fixa própria (não repinta ao rolar) */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--gl-canvas), var(--paper); }
+body { background: var(--paper); }
+#app, .shell, .content { background: transparent; }
+
+/* elementos fixos: vidro com desfoque */
+.topbar { background: var(--gl-hdr); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: 0 1px 0 rgba(255, 255, 255, .12) inset, 0 1px 0 rgba(0, 0, 0, .06); }
+.sidebar { background: var(--gl-side); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-right-color: var(--gl-edge); box-shadow: 1px 0 0 var(--gl-hair); }
+.content .subbar, .subbar { background: var(--gl-float); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-bottom-color: var(--gl-hair); }
+@media (max-width: 900px) {
+  .bottomnav { background: var(--gl-float); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-top-color: var(--gl-hair); }
+}
+
+/* cartões e painéis: translúcidos, borda clara e brilho fino no topo */
+.panel, details.grp, .ec, .ek, .pnt-k {
+  background: var(--gl-card); border-color: var(--gl-edge);
+  box-shadow: var(--gl-hi), 0 0 0 1px var(--gl-hair), var(--gl-shadow);
+}
+.erp > .ek-row .ek {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--k) 10%, transparent) 0%, transparent 70%), var(--gl-card);
+  box-shadow: var(--gl-hi), 0 0 0 1px color-mix(in srgb, var(--k) 14%, var(--gl-hair)), var(--gl-shadow);
+}
+.erp > .ek-row .ek:hover { box-shadow: var(--gl-hi), 0 0 0 1px color-mix(in srgb, var(--k) 30%, transparent), 0 8px 22px color-mix(in srgb, var(--k) 16%, transparent); }
+.ag { --ap-bg: var(--gl-card-2); --ap-hd: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.drawer .ec-x { background: transparent; box-shadow: none; }
+
+/* janelas, gavetas e menus flutuantes */
+.overlay { background: rgba(8, 10, 34, .34); -webkit-backdrop-filter: blur(6px) saturate(120%); backdrop-filter: blur(6px) saturate(120%); }
+.modal, .menu, .nt-panel, .pnt-card, .idle-warn .iw-c {
+  background: var(--gl-float); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+  border: 1px solid var(--gl-edge); box-shadow: var(--gl-hi), 0 0 0 1px var(--gl-hair), var(--shadow-pop);
+}
+.pnt-card.inline { box-shadow: var(--gl-hi), 0 0 0 1px var(--gl-hair), var(--gl-shadow); }
+.drawer { background: color-mix(in srgb, var(--paper) 84%, transparent); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-left: 1px solid var(--gl-edge); }
+.drawer-h { background: var(--gl-hdr); }
+.modal-h .x { background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+.toast { background: rgba(31, 78, 158, .92); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), var(--shadow-pop); }
+[data-theme="dark"] .toast { background: rgba(27, 63, 128, .9); }
+.idle-warn { background: rgba(8, 10, 34, .4); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.login-card { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border: 1px solid rgba(255, 255, 255, .6); box-shadow: inset 0 1px 0 #fff, var(--shadow-pop); }
+[data-theme="dark"] .login-card { background: rgba(21, 32, 54, .86); border-color: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), var(--shadow-pop); }
+
+/* quem pede menos transparência, ou navegador sem desfoque: tudo sólido, como antes */
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-theme="dark"] { --gl-card: var(--surface); --gl-card-2: var(--surface); --gl-float: var(--surface); --gl-side: var(--sb-bg); }
+  .topbar, .drawer-h { background: var(--hdr); }
+  .drawer { background: var(--paper); }
+  .topbar, .sidebar, .subbar, .bottomnav, .modal, .menu, .nt-panel, .pnt-card, .drawer, .overlay, .toast, .login-card, .idle-warn, .idle-warn .iw-c { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, [data-theme="dark"] { --gl-float: var(--surface); --gl-side: var(--sb-bg); }
+  .topbar, .drawer-h { background: var(--hdr); }
+  .drawer { background: var(--paper); }
+}
