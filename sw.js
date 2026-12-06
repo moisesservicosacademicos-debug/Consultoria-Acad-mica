@@ -8,17 +8,20 @@ self.addEventListener('push', function (e) {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Consultoria Acadêmica', body: e.data ? e.data.text() : '' }; }
   var title = d.title || 'Consultoria Acadêmica';
   var msg = { type: 'ca-push', title: title, body: d.body || '', tag: d.tag || 'consultoria', url: d.url || '#/painel' };
+  var opts = {
+    body: d.body || '',
+    tag: d.tag || 'consultoria',
+    renotify: true,
+    requireInteraction: !!d.urgent,
+    badge: '/assets/badge-96.png',
+    lang: 'pt-BR',
+    data: { url: d.url || '#/painel' }
+  };
+  // No Android o ícone do app já aparece à esquerda; o "icon" viraria uma segunda
+  // imagem à direita. Só o computador (Windows/Mac) recebe o ícone grande.
+  if (!/Android/i.test(self.navigator.userAgent || '')) opts.icon = '/assets/icon-192.png';
   e.waitUntil(Promise.all([
-    self.registration.showNotification(title, {
-      body: d.body || '',
-      tag: d.tag || 'consultoria',
-      renotify: true,
-      requireInteraction: !!d.urgent,
-      icon: '/assets/icon-192.png',
-      badge: '/assets/badge-96.png',
-      lang: 'pt-BR',
-      data: { url: d.url || '#/painel' }
-    }),
+    self.registration.showNotification(title, opts),
     // Avisa também as janelas abertas do sistema: confirma o teste e mostra o alerta
     // dentro da tela mesmo quando o Windows/Mac segura o balão de notificação.
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
