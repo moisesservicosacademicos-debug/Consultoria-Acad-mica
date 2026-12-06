@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.9.2',
+    version: '4.10.0',
     poll: 30000
   };
 
@@ -180,6 +180,7 @@ window.CA = window.CA || {};
       onAuth: function (fn) { sb.auth.onAuthStateChange(function (ev, s) { fn(ev, s); }); },
       pull: function (after) { return call('consultoria_workspace_pull_v500', { p_workspace_id: CFG.ws, p_after_revision: after == null ? null : after }); },
       mutate: function (ops, mid) { return call('consultoria_workspace_mutate_v500', { p_workspace_id: CFG.ws, p_operations: ops, p_mutation_id: mid, p_device_id: deviceId() }); },
+      rpc: call, // funções próprias de módulos (ponto e horas), com a mesma renovação de sessão e limite de tempo
       ensure: ensure
     };
   }

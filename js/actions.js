@@ -706,6 +706,7 @@
     body += '<section class="panel"><div class="panel-h"><h2>Recebimentos</h2><span class="muted">' + pays.length + '</span></div><div class="panel-b"><div class="rows">' + (pays.length ? pays.map(function (p) {
       return '<div class="row"><div class="main"><b>' + esc(p.parcela || 'Recebimento') + '</b><span>' + dbr(p.data) + ' · ' + esc(p.forma) + '</span></div><div class="val num in">' + brl(p.valor) + '</div><button class="btn-ghost sm danger" data-undo="' + esc(p.uid) + '">' + ic('undo') + 'Estornar</button></div>';
     }).join('') : '<div class="empty">Nenhum recebimento ainda</div>') + '</div></div></section>';
+    if (CA.pontoFicha) body += CA.pontoFicha(s); // horas do ponto acumuladas neste trabalho
     CA.drawer({
       key: 'sv:' + uid, reopen: function () { openService(uid); },
       title: s.servico, sub: [s.sid, s.nome].filter(Boolean).join(' · '), actions: actions, body: body,
