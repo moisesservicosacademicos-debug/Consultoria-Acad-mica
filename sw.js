@@ -17,9 +17,11 @@ self.addEventListener('push', function (e) {
     lang: 'pt-BR',
     data: { url: d.url || '#/painel' }
   };
-  // No Android o ícone do app já aparece à esquerda; o "icon" viraria uma segunda
-  // imagem à direita. Só o computador (Windows/Mac) recebe o ícone grande.
-  if (!/Android/i.test(self.navigator.userAgent || '')) opts.icon = '/assets/icon-192.png';
+  // No Android o ícone do app já aparece à esquerda. Sem "icon", o Chrome desenha
+  // à direita uma bolinha com a inicial do site (o "C"); com a logo, ela aparece
+  // duplicada. Por isso o Android recebe uma imagem transparente, que deixa o lado
+  // direito vazio. O computador (Windows/Mac) continua recebendo a logo.
+  opts.icon = /Android/i.test(self.navigator.userAgent || '') ? '/assets/notif-vazio.png' : '/assets/icon-192.png';
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, opts),
     // Avisa também as janelas abertas do sistema: confirma o teste e mostra o alerta
