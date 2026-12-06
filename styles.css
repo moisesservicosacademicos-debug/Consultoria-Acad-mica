@@ -3186,3 +3186,32 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 @media (min-width: 901px) and (max-width: 1000px) {
   .top-actions .sync { font-size: 0; gap: 0; }
 }
+
+/* ================= Topo padronizado (v4.10.0) =================
+   Ordem: status da base · Bater ponto · Notificações · Lançar · conta. O status tem largura fixa e fica
+   à esquerda: a troca entre "Sincronizando…" e "Base atualizada · hh:mm" não move nenhum botão.
+   Todos os botões com o mesmo canto (6 px) e o mesmo vidro claro do botão de Notificações. */
+@media (min-width: 1001px) {
+  .top-actions .sync { min-width: 154px; justify-content: flex-end; white-space: nowrap; }
+}
+.top-actions .pnt-pill, .top-actions .nbell, .top-actions .userpill, #btnLaunch.btn { border-radius: 6px; }
+.top-actions .pnt-pill {
+  height: 36px; min-height: 36px; padding: 0 12px 0 10px; gap: 8px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: #fff;
+  font: inherit; font-size: var(--fs-s); font-weight: 600;
+}
+.top-actions .pnt-pill:hover, .top-actions .pnt-pill[aria-expanded="true"] { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .18); }
+.top-actions .pnt-pill svg { stroke: #fff; }
+.top-actions .pnt-pill span:not(.pnt-dot) { color: rgba(255, 255, 255, .86); font-weight: 600; }
+.top-actions .pnt-pill b { color: #fff; font-size: var(--fs-s); }
+.top-actions .pnt-pill .pnt-dot { width: 9px; height: 9px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .22); }
+.top-actions .pnt-pill .pnt-dot.on { background: #6EE7A8; animation: none; }
+.top-actions .userpill { padding: 0 10px 0 4px; }
+.top-actions .userpill .av { border-radius: 4px; }
+@media (min-width: 1001px) and (max-width: 1100px) { .top-actions .pnt-pill { width: 36px; padding: 0; justify-content: center; } }
+/* o botão do ponto não muda de largura quando o relógio avança (0min → 1h12 → 10h35) */
+.top-actions .pnt-pill { justify-content: center; font-variant-numeric: tabular-nums; }
+@media (min-width: 1301px) { .top-actions .pnt-pill { min-width: 186px; } }
+@media (min-width: 1101px) and (max-width: 1300px) { .top-actions .pnt-pill { min-width: 112px; } }
+/* de 1001 a 1300 px não sobra espaço para o texto do status: fica só o ponto colorido (verde atualizado, azul sincronizando, laranja sem conexão) */
+@media (min-width: 1001px) and (max-width: 1300px) { .top-actions .sync { font-size: 0; gap: 0; min-width: 0; } }

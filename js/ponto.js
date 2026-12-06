@@ -586,7 +586,9 @@
   function montarPill() {
     var top = document.querySelector('.top-actions'); if (!top || $('ptPill')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'ptPill'; b.className = 'pnt-pill'; b.hidden = true; b.setAttribute('aria-label', 'Ponto'); b.setAttribute('aria-haspopup', 'dialog');
-    top.insertBefore(b, top.firstChild);
+    // ordem fixa do topo: status da base · Bater ponto · Notificações · Lançar · conta
+    var notif = document.getElementById('btnNotif');
+    if (notif && notif.parentNode === top) top.insertBefore(b, notif); else top.insertBefore(b, top.firstChild);
     b.addEventListener('click', function (e) { e.stopPropagation(); PT.aberto = !PT.aberto; atualizar(); });
     var d = document.createElement('div'); d.id = 'ptDock'; d.className = 'pnt-dock'; d.hidden = true; d.setAttribute('aria-live', 'polite');
     document.body.appendChild(d);
