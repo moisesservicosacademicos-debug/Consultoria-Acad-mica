@@ -58,6 +58,7 @@
     S.data = null; S.revision = null; S.updatedAt = null; S.user = null; S.busy = false;
     try { CA.invalidate(); } catch (e) {}
     if (CA.PRD) { CA.PRD.pacote = null; CA.PRD.M = null; CA.PRD.rev = null; CA.PRD.em = 0; }
+    if (CA.PontoEstado && CA.PontoEstado.limpar) CA.PontoEstado.limpar(); // a tela do ponto fecha; o ponto em si continua aberto no servidor
     try { if (CA.resetNotificacoes) CA.resetNotificacoes(); } catch (e) {}
     try { CA.closeLayers(); } catch (e) {}
     try { if (CA.hideTip) CA.hideTip(); } catch (e) {}
@@ -100,7 +101,7 @@
   function openMenu() {
     var mn = $('menu'), dark = document.documentElement.getAttribute('data-theme') === 'dark', priv = document.documentElement.hasAttribute('data-private');
     mn.innerHTML = '<div class="who"><b>' + esc((S.user && S.user.email) || 'Administrador') + '</b>Revisão da base ' + esc(S.revision == null ? '—' : S.revision) + ' · versão ' + CA.CFG.version + '</div>'
-      + '<a href="#/agenda" class="m-only">' + ic('cal') + 'Agenda</a><a href="#/produtividade" class="m-only">' + ic('gauge') + 'Produtividade</a><a href="#/crm" class="m-only">' + ic('target') + 'CRM</a>'
+      + '<a href="#/agenda" class="m-only">' + ic('cal') + 'Agenda</a><a href="#/ponto/hoje" class="m-only">' + ic('clock') + 'Ponto e horas</a><a href="#/produtividade" class="m-only">' + ic('gauge') + 'Produtividade</a><a href="#/crm" class="m-only">' + ic('target') + 'CRM</a>'
       + '<button data-m="theme">' + ic(dark ? 'sun' : 'moon') + (dark ? 'Modo claro' : 'Modo escuro') + '</button>'
       + '<button data-m="priv">' + ic('eye') + (priv ? 'Mostrar valores' : 'Ocultar valores') + '</button>'
       + '<button data-m="refresh">' + ic('refresh') + 'Atualizar a base</button>'
