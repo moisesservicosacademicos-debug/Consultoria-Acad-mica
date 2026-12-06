@@ -181,13 +181,24 @@ async function rodar(force = false) {
   return { pendentes: L.length, novos: novos.length, ...r };
 }
 
+/* comparação em tempo constante; segredo vazio ou ausente nunca autoriza */
+function mesmoSegredo(a: string | null, b: string | undefined) {
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (req.method !== "POST") return json(req, { error: "método não permitido" }, 405);
   try {
     const body = await req.json().catch(() => ({}));
+    if (body.mode !== "cron" && body.mode !== "test") return json(req, { error: "modo inválido" }, 400);
+    if (body.mode === "cron" && !req.headers.get("x-cron-secret")) return json(req, { error: "não autorizado" }, 401);
     const cfg = await config();
     if (body.mode === "cron") {
-      if (req.headers.get("x-cron-secret") !== cfg.push_cron_secret) return json(req, { error: "não autorizado" }, 401);
+      if (!mesmoSegredo(req.headers.get("x-cron-secret"), cfg.push_cron_secret)) return json(req, { error: "não autorizado" }, 401);
       return json(req, await rodar(!!body.force));
     }
     if (body.mode === "test") {

@@ -404,7 +404,6 @@
     var hoje = hojeBR(), base = P.deLocal(hoje + 'T09:00');
     var linhas = preset || (j ? j.blocos.map(function (b) { return { id: b.id, tipo: b.tipo, ini: P.paraLocal(b.inicio), fim: b.fim ? P.paraLocal(b.fim) : '', orig: b, cls: null }; })
       : [{ tipo: 'trabalho', ini: P.paraLocal(base), fim: P.paraLocal(new Date(new Date(base).getTime() + 3600000)), orig: null, cls: null }]);
-    var verif = { k: '', conflitos: [] }, vT = null;
     function dados() {
       return linhas.map(function (l) {
         var o = { tipo: l.tipo, inicio: P.deLocal(l.ini), fim: l.fim ? P.deLocal(l.fim) : null };

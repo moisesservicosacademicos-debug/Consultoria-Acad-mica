@@ -24,12 +24,24 @@ async function carregarMotor(): Promise<any> {
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
+/* comparação em tempo constante; segredo vazio ou ausente nunca autoriza */
+function mesmoSegredo(a: string | null, b: string | null | undefined) {
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "método não permitido" }, 405);
+  // confere o segredo ANTES de qualquer trabalho pesado (sincronizar e ler o registro inteiro)
+  const recebido = req.headers.get("x-cron-secret");
+  if (!recebido) return json({ error: "não autorizado" }, 401);
+  const { data: segredo, error: eS } = await admin.rpc("produtividade_cron_segredo");
+  if (eS) return json({ error: "falha ao conferir a autorização" }, 500);
+  if (!mesmoSegredo(recebido, segredo as string)) return json({ error: "não autorizado" }, 401);
   const { data: pacote, error } = await admin.rpc("produtividade_servico_dados");
   if (error || !pacote) return json({ error: "falha ao ler o registro", detalhe: error?.message }, 500);
-  const segredo = pacote.cron_secret;
-  if (!segredo || req.headers.get("x-cron-secret") !== segredo) return json({ error: "não autorizado" }, 401);
   delete pacote.cron_secret;
 
   // deno-lint-ignore no-explicit-any

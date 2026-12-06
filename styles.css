@@ -3175,3 +3175,14 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
   .topbar, .drawer-h { background: var(--hdr); }
   .drawer { background: var(--paper); }
 }
+
+/* ================= Correções da revisão geral (v4.10.0) ================= */
+/* Celular: uma regra antiga zerava o espaço da barra inferior e o fim das páginas longas ficava escondido. */
+@media (max-width: 900px) {
+  .view { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .pnt-tela { padding-bottom: 0; }
+}
+/* Telas de 901 a 1000 px: o menu da conta saía pela direita. O indicador de sincronização fica só como ponto colorido. */
+@media (min-width: 901px) and (max-width: 1000px) {
+  .top-actions .sync { font-size: 0; gap: 0; }
+}
