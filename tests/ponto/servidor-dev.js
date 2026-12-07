@@ -23,7 +23,8 @@ window.CA_API = (function () {
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.message); e.code = j.code; throw e; } return j; }); });
   }
   return {
-    sb: {},
+    // imita o cliente do Supabase para as telas que chamam CA.api.sb.rpc (produtividade): devolve { data, error }
+    sb: { rpc: function (fn, args) { return post('/__teste/rpc', { fn: fn, args: args || {} }).then(function (d) { return { data: d, error: null }; }, function (e) { return { data: null, error: { message: e.message, code: e.code } }; }); } },
     getSession: async function () { return sess; },
     signIn: async function (email, senha) {
       if (senha !== 'senha-teste') throw new Error('Invalid login credentials');
@@ -44,7 +45,7 @@ function json(res, cod, obj) { res.writeHead(cod, { 'content-type': 'application
 function corpo(req) { return new Promise(function (ok) { var b = ''; req.on('data', function (c) { b += c; }); req.on('end', function () { try { ok(JSON.parse(b || '{}')); } catch (e) { ok({}); } }); }); }
 
 async function rpc(uid, fn, args) {
-  if (!/^ponto_[a-z]+$/.test(fn)) throw Object.assign(new Error('Função não permitida no ambiente de teste.'), { code: 'PGRST202' });
+  if (!/^(ponto|produtividade)_[a-z_]+$/.test(fn)) throw Object.assign(new Error('Função não permitida no ambiente de teste.'), { code: 'PGRST202' });
   var c = await pool.connect();
   try {
     await c.query('begin');

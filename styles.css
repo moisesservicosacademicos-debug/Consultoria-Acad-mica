@@ -3270,3 +3270,48 @@ html.app-instalado, html.app-instalado body { overscroll-behavior-y: none; }
 [data-theme="dark"] .toast { background: #1B3F80; }
 /* a área fixa do ponto encolhe para o tamanho do botão por classe (não depende de :has) */
 @media (max-width: 900px) { .pnt-dock.so-fab { left: auto; background: none; } }
+
+/* ===================== Celular: varredura de telas (v4.11.4) ===================== */
+/* Registros do ponto: horário, descrição e total na primeira linha; etiquetas na segunda (antes a descrição
+   era esmagada e aparecia uma letra por linha) */
+.pnt-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; flex: none; }
+@media (max-width: 700px) {
+  .pnt-reg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; align-items: center; }
+  .pnt-reg .pnt-h { grid-column: 1; grid-row: 1; min-width: 0; }
+  .pnt-reg .main { grid-column: 2; grid-row: 1; }
+  .pnt-reg .val { grid-column: 3; grid-row: 1; }
+  .pnt-reg .pnt-tags { grid-column: 2 / 4; grid-row: 2; }
+}
+/* Linhas de lista em geral: a descrição nunca fica com menos de ~150 px; o que não couber ao lado desce
+   para a linha de baixo, em vez de espremer o texto */
+@media (max-width: 600px) {
+  .row { flex-wrap: wrap; row-gap: 6px; }
+  .row > .main { flex: 1 1 150px; }
+  .row > .chip, .row > .pt-chip, .row > .btn { flex: none; }
+  .pnt-reg { flex-wrap: nowrap; }
+}
+/* Fichas: etiquetas dentro de listas de dados quebram em vez de vazar */
+dd .chip { white-space: normal; max-width: 100%; }
+/* Central de avisos: botões descem quando falta espaço */
+.nc-foot { flex-wrap: wrap; row-gap: 6px; }
+/* Toque: navegação de meses e botões pequenos dos cartões com área de toque confortável no celular */
+@media (max-width: 900px) {
+  .month-nav button { width: 40px; height: 40px; }
+  .eh-m, .eh-x { position: relative; }
+  .eh-m::after, .eh-x::after { content: ''; position: absolute; inset: -9px; }
+}
+@media (max-width: 600px) { .pnt-bar-n { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; } }
+/* Produtividade no celular: título do bloco em linha própria, tabela de indicadores cabendo na tela,
+   botões de período e navegação com tamanho de dedo */
+@media (max-width: 600px) {
+  .pr-sec > .eh { flex-wrap: wrap; row-gap: 8px; }
+  .pr-sec > .eh > h2 { flex: 1 1 100%; }
+  .pr-ti th, .pr-ti td { padding: 8px 3px; }
+  .pr-ti thead th { white-space: normal; font-size: .58rem; letter-spacing: 0; line-height: 1.2; vertical-align: bottom; }
+  .pr-ti td button { min-width: 34px; min-height: 34px; margin-right: 0; padding: 2px 4px; }
+}
+@media (max-width: 900px) {
+  .es button { min-height: 34px; padding: 4px 10px !important; }
+  .pr-nav { height: auto; }
+  .pr-nav button { width: 40px; height: 40px; }
+}

@@ -676,7 +676,7 @@
             return '<button type="button" class="row pnt-reg" data-pt="editar" data-j="' + esc(j.id) + '"><span class="pnt-h num">' + P.horaBR(j.inicio) + '–' + (j.fim ? (P.diaBR(j.fim) !== P.diaBR(j.inicio) ? dataCurta(j.fim) + ' ' : '') + P.horaBR(j.fim) : 'agora') + '</span>'
               + '<div class="main"><b>' + esc(resumoCls.slice(0, 2).join(' / ') + (resumoCls.length > 2 ? ' +' + (resumoCls.length - 2) : '')) + '</b><span>'
               + (t.pausa ? P.dur(t.pausa) + ' de pausa' : 'sem pausas') + (j.origem === 'manual' ? ' · manual' : '') + (j.atualizada_em && j.origem !== 'manual' && j.conferida_em ? ' · conferido' : '') + '</span></div>'
-              + (j.fim == null ? '<span class="chip info">em andamento</span>' : '') + (pd ? '<span class="chip warn">pendente</span>' : '') + (semCl ? '<span class="chip mute">sem classificação</span>' : '')
+              + (j.fim == null || pd || semCl ? '<span class="pnt-tags">' + (j.fim == null ? '<span class="chip info">em andamento</span>' : '') + (pd ? '<span class="chip warn">pendente</span>' : '') + (semCl ? '<span class="chip mute">sem classificação</span>' : '') + '</span>' : '')
               + '<span class="val num"' + (j.fim == null ? ' data-pt-jtot="' + esc(j.id) + '"' : '') + '>' + P.dur(t.trabalho) + '</span></button>';
           }).join('') + '</div></div>';
       }).join('') : '<div class="empty"><b>Nenhum ponto neste mês</b>Use “Lançar horário esquecido” para registrar um período trabalhado.</div>')
