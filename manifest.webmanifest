@@ -1,18 +1,22 @@
 {
+  "id": "/",
   "name": "Consultoria Acadêmica · Gestão",
   "short_name": "Consultoria",
   "description": "Gestão da Consultoria Acadêmica: clientes, mensalidades, serviços, financeiro e agenda.",
   "lang": "pt-BR",
-  "id": "/",
+  "dir": "ltr",
   "start_url": "/#/painel",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#EEF2F7",
-  "theme_color": "#2557B5",
+  "background_color": "#1F4E9E",
+  "theme_color": "#1F4E9E",
+  "categories": ["business", "productivity", "education"],
+  "prefer_related_applications": false,
   "icons": [
-    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/assets/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/app-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

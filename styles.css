@@ -3215,3 +3215,43 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 @media (min-width: 1101px) and (max-width: 1300px) { .top-actions .pnt-pill { min-width: 112px; } }
 /* de 1001 a 1300 px não sobra espaço para o texto do status: fica só o ponto colorido (verde atualizado, azul sincronizando, laranja sem conexão) */
 @media (min-width: 1001px) and (max-width: 1300px) { .top-actions .sync { font-size: 0; gap: 0; min-width: 0; } }
+
+/* ===================== Aplicativo instalado (PWA) ===================== */
+/* Abertura: mesma cor e mesma logo da abertura do Android, para a troca entre as duas não aparecer */
+.splash { background: #1F4E9E; color: rgba(255, 255, 255, .78); transition: opacity .22s ease; }
+.splash img { width: 96px; height: auto; animation: none; }
+.splash span { position: absolute; left: 0; right: 0; top: calc(50% + 66px); text-align: center; opacity: 0; animation: splash-txt .3s ease 1.2s forwards; }
+.splash.sai { opacity: 0; pointer-events: none; }
+@keyframes splash-txt { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .splash, .splash img, .splash span { animation: none; transition: none; } .splash span { opacity: 1; } }
+
+/* Áreas seguras do iPhone (relógio e entalhe) quando o app abre em tela cheia; nos demais aparelhos vale 0 */
+:root { --sat: env(safe-area-inset-top, 0px); }
+.topbar { padding-top: var(--sat); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.login { padding-top: var(--sat); }
+.drawer-h { padding-top: calc(20px + var(--sat)); }
+/* camadas presas ao topo descem junto com a barra (margem soma ao "top" de cada tela sem substituí-lo) */
+.menu, .nt-panel, .nt-alert, .pnt-dock { margin-top: var(--sat); }
+.sidebar { top: calc(var(--hdr-h) + var(--sat)); height: calc(100vh - var(--hdr-h) - var(--sat)); }
+@media (max-width: 1100px) { .content .subbar { top: calc(var(--hdr-h) + var(--sat)); } }
+.bottomnav { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+
+/* Toque: sem o realce azul do Android e sem "puxar para atualizar" engolindo a rolagem do app */
+html { -webkit-tap-highlight-color: transparent; }
+html.app-instalado, html.app-instalado body { overscroll-behavior-y: none; }
+
+/* Convite discreto na tela de entrada */
+.login-inst { margin-top: 6px; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--action); font-weight: 600; font-size: var(--fs-s); cursor: pointer; }
+.login-inst svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.login-inst:hover { background: color-mix(in srgb, var(--action) 8%, transparent); }
+.login-inst:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* Passo a passo da instalação */
+.inst-passos { margin: 4px 0 12px; padding-left: 22px; display: grid; gap: 8px; }
+.inst-aviso { margin-bottom: 12px; padding: 10px 12px; border-radius: 6px; background: var(--warn-soft, #FFF4DB); color: var(--ink); font-size: var(--fs-s); }
+
+/* Aviso de versão nova */
+.nova-versao { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow-pop); font-size: var(--fs-s); font-weight: 600; max-width: calc(100vw - 24px); }
+.nova-versao .nv-x { border: 0; background: transparent; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); cursor: pointer; }
+.nova-versao .nv-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+@media (max-width: 1000px) { .nova-versao { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }

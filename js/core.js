@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.10.1',
+    version: '4.11.0',
     poll: 30000
   };
 
@@ -102,6 +102,7 @@ window.CA = window.CA || {};
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
     down: '<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>',
+    app: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18h3M12 6.5v6.5M9.2 10.4 12 13.2l2.8-2.8"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/>',
     pause: '<path d="M9 5v14M15 5v14"/>',
     play: '<path d="M7 5v14l12-7z"/>',
@@ -343,13 +344,30 @@ window.CA = window.CA || {};
   };
 
   var lastFocus = null;
-  function openLayer() { lastFocus = document.activeElement; CA.$('overlay').hidden = false; document.body.style.overflow = 'hidden'; }
+  /* Botão "Voltar" do celular (e do app instalado): com uma ficha ou formulário aberto, ele fecha a camada
+     em vez de sair da tela. Abrir uma camada cria um passo no histórico; fechar pelo X desfaz esse passo. */
+  var passoHist = false, ignorarPop = 0;
+  function abrirPasso() {
+    if (passoHist) return;
+    try { history.pushState({ caCamada: 1 }, ''); passoHist = true; } catch (e) {}
+  }
+  function desfazerPasso() {
+    if (!passoHist) return;
+    passoHist = false;
+    try { if (history.state && history.state.caCamada) { ignorarPop++; history.back(); } } catch (e) {}
+  }
+  window.addEventListener('popstate', function () {
+    if (ignorarPop > 0) { ignorarPop--; return; }
+    if (passoHist) { passoHist = false; if (CA.layerOpen()) closeLayers(true); }
+  });
+  function openLayer() { lastFocus = document.activeElement; CA.$('overlay').hidden = false; document.body.style.overflow = 'hidden'; abrirPasso(); }
   var dStack = [], dCur = null, dBack = false; // fichas abertas uma por cima da outra (botão Voltar)
   /* Quem abriu o formulário fica sabendo quando ele é fechado (X, Esc, clique fora ou outro formulário por cima):
      uma confirmação fechada sem resposta conta como "Cancelar" e nada fica esperando para sempre. */
   var modalOnClose = null;
   function avisarFechamento() { var f = modalOnClose; modalOnClose = null; if (f) try { f(); } catch (e) {} }
-  function closeLayers() {
+  function closeLayers(peloVoltar) {
+    if (peloVoltar !== true) desfazerPasso(); else passoHist = false;
     avisarFechamento();
     dStack = []; dCur = null;
     CA.$('overlay').hidden = true; CA.$('drawer').hidden = true; CA.$('modal').hidden = true;
