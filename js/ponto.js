@@ -174,6 +174,7 @@
     if (dock._h !== h) { dock.innerHTML = h; dock._h = h; }
     dock.hidden = !h;
     dock.classList.toggle('desk', desk);
+    dock.classList.toggle('so-fab', /^<button[^>]*class="pnt-fab"/.test(h)); // só o botão redondo: a área fixa encolhe junto
     document.body.classList.toggle('pnt-on', !!h && mq.matches);
     if (pill) {
       var ph = on ? htmlPill() : '';
