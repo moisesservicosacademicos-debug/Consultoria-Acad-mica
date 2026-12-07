@@ -886,31 +886,50 @@ CA.snapCharts = function (root) {
   if (window.__ftip) return; window.__ftip = 1;
   var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip'); document.body.appendChild(ft);
   var px = 0, py = 0, cur = null, hideT = 0, raf = 0, sideX = 0, sideY = 0, lastT = '';
-  /* Posição estável: o balão fica do mesmo lado do cursor enquanto houver espaço (sem ficar trocando de lado),
-     anda em pixels inteiros e sem transição de movimento (a transição fazia o balão "tremer" atrás do mouse). */
+  /* Movimento suave e sem tremor:
+     1) o tremor natural da mão (1 a 2 px) é ignorado: o balão só segue o cursor depois de 3 px na horizontal e 5 px na vertical;
+     2) entre um ponto e outro o balão desliza com amortecimento (sem transição CSS, que ficava atrasada atrás do mouse);
+     3) enquanto o balão está aberto ele não encolhe quando o conteúdo muda de uma coluna para outra;
+     4) só troca de lado quando falta espaço, e nesse caso vai direto, sem atravessar o cursor. */
+  var ax = 0, ay = 0, gx = null, gy = null, minW = 0, minH = 0;
   function place() {
     raf = 0; if (!ft.classList.contains('on')) return;
-    var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
-    if (!sideX) sideX = px + 18 + w > vw - 8 ? -1 : 1; else if (sideX > 0 && px + 18 + w > vw - 8) sideX = -1; else if (sideX < 0 && px - 18 - w < 8) sideX = 1;
-    if (!sideY) sideY = py + 16 + h > vh - 8 ? -1 : 1; else if (sideY > 0 && py + 16 + h > vh - 8) sideY = -1; else if (sideY < 0 && py - 16 - h < 8) sideY = 1;
-    var x = sideX > 0 ? px + 18 : px - 18 - w, y = sideY > 0 ? py + 16 : py - 16 - h;
+    if (gx === null) { ax = px; ay = py; }
+    if (Math.abs(px - ax) >= 3) ax = px;
+    if (Math.abs(py - ay) >= 5) ay = py;
+    var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight, sx = sideX, sy = sideY;
+    if (!sideX) sideX = ax + 18 + w > vw - 8 ? -1 : 1; else if (sideX > 0 && ax + 18 + w > vw - 8) sideX = -1; else if (sideX < 0 && ax - 18 - w < 8) sideX = 1;
+    if (!sideY) sideY = ay + 16 + h > vh - 8 ? -1 : 1; else if (sideY > 0 && ay + 16 + h > vh - 8) sideY = -1; else if (sideY < 0 && ay - 16 - h < 8) sideY = 1;
+    var x = sideX > 0 ? ax + 18 : ax - 18 - w, y = sideY > 0 ? ay + 16 : ay - 16 - h;
     x = Math.max(8, Math.min(vw - w - 8, x)); y = Math.max(8, Math.min(vh - h - 8, y));
-    var t = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+    if (gx === null || sx !== sideX || sy !== sideY) { gx = x; gy = y; }
+    else { gx += (x - gx) * 0.32; gy += (y - gy) * 0.32; if (Math.abs(x - gx) < 0.5) gx = x; if (Math.abs(y - gy) < 0.5) gy = y; }
+    var t = 'translate3d(' + Math.round(gx) + 'px,' + Math.round(gy) + 'px,0)';
     if (t !== lastT) { ft.style.transform = t; lastT = t; }
+    if (gx !== x || gy !== y) raf = requestAnimationFrame(place); // continua deslizando até chegar
   }
   function sched() { if (!raf) raf = requestAnimationFrame(place); }
+  /* o balão não muda de tamanho para menos enquanto está aberto: trocar de coluna não faz a caixa pulsar */
+  function travarTamanho(primeiro) {
+    if (primeiro) { ft.style.minWidth = ''; ft.style.minHeight = ''; minW = 0; minH = 0; }
+    var w = ft.offsetWidth, h = ft.offsetHeight;
+    if (w > minW) { minW = w; ft.style.minWidth = w + 'px'; }
+    if (h > minH) { minH = h; ft.style.minHeight = h + 'px'; }
+  }
   document.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
   document.addEventListener('pointerdown', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
   function sync(tip) {
     if (!tip.hidden && tip.innerHTML.trim()) {
       clearTimeout(hideT); cur = tip;
+      var first = !ft.classList.contains('on');
       if (ft._src !== tip.innerHTML) {
         ft._src = tip.innerHTML; ft.innerHTML = tip.innerHTML;
         var a = tip.querySelectorAll('.sw'), z = ft.querySelectorAll('.sw');
         a.forEach(function (sw, i) { if (z[i]) z[i].style.background = getComputedStyle(sw).backgroundColor; });
-      }
-      var first = !ft.classList.contains('on'); ft.classList.add('on');
-      if (first) { sideX = 0; sideY = 0; place(); } else sched();
+        travarTamanho(first);
+      } else if (first) travarTamanho(true);
+      ft.classList.add('on');
+      if (first) { clearTimeout(parkT); sideX = 0; sideY = 0; gx = null; place(); } else sched();
     } else if (tip === cur) {
       clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; estacionar(); } }, 90);
     }
@@ -918,7 +937,7 @@ CA.snapCharts = function (root) {
   /* Depois de sumir, o balão volta para o canto da tela: parado fora da área visível, o iPhone passava a
      deixar a página rolar para o lado. */
   var parkT = 0;
-  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; } }, 220); }
+  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; ft.style.minWidth = ''; ft.style.minHeight = ''; } }, 220); }
   function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } estacionar(); }
   CA.hideTip = esconder;
   /* Só olha para os balões dos gráficos: antes cada mudança em qualquer parte da página (listas, menus,

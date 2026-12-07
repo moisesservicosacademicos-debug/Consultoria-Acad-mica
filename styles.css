@@ -3255,3 +3255,18 @@ html.app-instalado, html.app-instalado body { overscroll-behavior-y: none; }
 .nova-versao .nv-x { border: 0; background: transparent; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); cursor: pointer; }
 .nova-versao .nv-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 @media (max-width: 1000px) { .nova-versao { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Balão dos gráficos: aparece com esmaecer e leve aproximação; o deslocamento é feito no código, quadro a quadro */
+#ftip { scale: .97; transform-origin: 50% 0; transition: opacity .16s ease, scale .16s ease; }
+#ftip.on { scale: 1; }
+@media (prefers-reduced-motion: reduce) { #ftip { scale: 1; transition: none; } }
+
+/* Traço que ficava na tela (celular e, às vezes, computador): quadros que aparecem e somem com desfoque de fundo
+   deixavam no Chrome a borda de baixo "presa" depois de fechados (ex.: "Vai começar a trabalhar agora?" virando o
+   botão "Bater ponto"). Esses quadros passam a ter fundo sólido, sem desfoque; o visual de vidro continua nos fixos. */
+.pnt-card, .menu, .nt-panel, .toast { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pnt-card:not(.inline), .menu, .nt-panel { background: var(--surface); }
+.toast { background: #1F4E9E; }
+[data-theme="dark"] .toast { background: #1B3F80; }
+/* a área fixa do ponto encolhe para o tamanho do botão por classe (não depende de :has) */
+@media (max-width: 900px) { .pnt-dock.so-fab { left: auto; background: none; } }
