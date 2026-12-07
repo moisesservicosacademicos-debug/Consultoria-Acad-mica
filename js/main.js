@@ -74,8 +74,14 @@
     try { CA.closeLayers(); } catch (e) {}
     try { if (CA.hideTip) CA.hideTip(); } catch (e) {}
     closeMenu();
-    ['view', 'areas', 'subtabs', 'bottomnav', 'sideTasks', 'notifPanel', 'notifAlert', 'menu'].forEach(function (id) { var el = $(id); if (el) { el.innerHTML = ''; el._h = null; } });
-    $('notifPanel').hidden = true; $('notifAlert').hidden = true;
+    ['view', 'areas', 'subtabs', 'bottomnav', 'sideTasks', 'menu'].forEach(function (id) { var el = $(id); if (el) { el.innerHTML = ''; el._h = null; } });
+    // Ao entrar de novo, até um aviso idêntico precisa ser montado na tela vazia.
+    ['notifPanel', 'notifAlert'].forEach(function (id) {
+      var el = $(id);
+      el.hidden = true;
+      el.innerHTML = '';
+      el._html = null;
+    });
     var nc = $('notifCount'); if (nc) { nc.hidden = true; nc.textContent = '0'; }
     CA._rk = null;
     if (tinha && CA.api) CA.api.signOut();
