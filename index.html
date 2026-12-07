@@ -6,16 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2557B5">
 <title>Consultoria Acadêmica · Gestão</title>
-<link rel="icon" href="assets/logo-mini.webp" type="image/webp">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/assets/app-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Consultoria">
+<meta name="application-name" content="Consultoria">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html{background:#1F4E9E}</style>
 <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=4.10.1">
-<script src="boot.js?v=4.10.1"></script>
+<link rel="stylesheet" href="styles.css?v=4.11.0">
+<script src="boot.js?v=4.11.0"></script>
 </head>
 <body>
 
@@ -36,6 +39,7 @@
     </div>
     <p id="lgErr" class="form-err" role="alert" hidden></p>
     <button type="submit" class="btn primary block" id="lgBtn">Entrar</button>
+    <button type="button" class="login-inst" id="lgInstalar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18h3M12 6.5v6.5M9.2 10.4 12 13.2l2.8-2.8"/></svg>Instalar aplicativo</button>
   </form>
 </section>
 
@@ -76,22 +80,23 @@
 <div id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden></div>
 <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<div id="splash" class="splash"><img src="assets/logo-mono.webp" alt="" width="64" height="56"><span>Carregando a base…</span></div>
+<div id="splash" class="splash" role="status"><img src="assets/marca/monograma-ms.svg" alt="" width="96" height="85"><span>Carregando a base…</span></div>
 
 <script src="vendor/supabase.js?v=2.119.1"></script>
-<script src="js/core.js?v=4.10.1"></script>
-<script src="js/model.js?v=4.10.1"></script>
-<script src="js/charts.js?v=4.10.1"></script>
-<script src="js/graficos-evo.js?v=4.10.1"></script>
-<script src="js/views.js?v=4.10.1"></script>
-<script src="js/actions.js?v=4.10.1"></script>
-<script src="js/portais.js?v=4.10.1"></script>
-<script src="js/produtividade-motor.js?v=4.10.1"></script>
-<script src="js/produtividade.js?v=4.10.1"></script>
-<script src="js/ponto-motor.js?v=4.10.1"></script>
-<script src="js/ponto.js?v=4.10.1"></script>
-<script src="js/notify.js?v=4.10.1"></script>
-<script src="js/inatividade.js?v=4.10.1"></script>
-<script src="js/main.js?v=4.10.1"></script>
+<script src="js/core.js?v=4.11.0"></script>
+<script src="js/model.js?v=4.11.0"></script>
+<script src="js/charts.js?v=4.11.0"></script>
+<script src="js/graficos-evo.js?v=4.11.0"></script>
+<script src="js/views.js?v=4.11.0"></script>
+<script src="js/actions.js?v=4.11.0"></script>
+<script src="js/portais.js?v=4.11.0"></script>
+<script src="js/produtividade-motor.js?v=4.11.0"></script>
+<script src="js/produtividade.js?v=4.11.0"></script>
+<script src="js/ponto-motor.js?v=4.11.0"></script>
+<script src="js/ponto.js?v=4.11.0"></script>
+<script src="js/notify.js?v=4.11.0"></script>
+<script src="js/instalar.js?v=4.11.0"></script>
+<script src="js/inatividade.js?v=4.11.0"></script>
+<script src="js/main.js?v=4.11.0"></script>
 </body>
 </html>

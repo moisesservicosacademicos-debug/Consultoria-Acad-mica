@@ -1,7 +1,61 @@
-/* Service worker da Consultoria Acadêmica: recebe as notificações enviadas pelo servidor
-   (mesmo com o sistema fechado) e abre a tela certa ao tocar no aviso. */
-self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+/* Service worker da Consultoria Acadêmica.
+   1) Recebe as notificações enviadas pelo servidor (mesmo com o sistema fechado) e abre a tela certa ao tocar.
+   2) Guarda só arquivos estáticos do próprio sistema (código, estilos, fontes, ícones) para o app abrir rápido.
+      Nunca guarda respostas do banco (Supabase), dados de clientes, financeiro, documentos ou credenciais:
+      essas requisições vão para outro endereço e passam direto, sem tocar no cache.
+   3) Sem internet, a abertura do app mostra uma tela própria de "Sem conexão" em vez do erro do navegador. */
+var VERSAO = '4.11.0';
+var CACHE = 'ca-estatico-' + VERSAO;
+var ESSENCIAIS = ['/offline.html', '/assets/marca/monograma-ms.svg', '/assets/favicon-32.png'];
+// só estes caminhos podem ir para o cache (todos públicos e iguais para qualquer usuário)
+var ESTATICO = /^\/(?:assets\/|js\/|vendor\/|styles\.css$|boot\.js$|offline\.html$)/;
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ESSENCIAIS); }).catch(function () {}).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(Promise.all([
+    // apaga caches de versões anteriores: nada antigo se mistura com a versão nova
+    caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('ca-') === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); })); }),
+    self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(function () {}) : null
+  ]).then(function () { return self.clients.claim(); }));
+});
+
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // banco, autenticação e qualquer outro endereço: direto na rede
+
+  if (req.mode === 'navigate') {
+    // página principal: sempre da rede (cada abertura pega a versão publicada mais recente)
+    e.respondWith((async function () {
+      try {
+        var pre = await e.preloadResponse;
+        if (pre) return pre;
+        return await fetch(req);
+      } catch (x) {
+        var off = await caches.match('/offline.html');
+        return off || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (!ESTATICO.test(url.pathname)) return;
+  // arquivos estáticos: responde do cache na hora e confere a rede em segundo plano (stale-while-revalidate).
+  // Os arquivos de código têm ?v=versão no endereço, então uma versão nova nunca reaproveita o arquivo antigo.
+  e.respondWith(caches.open(CACHE).then(function (c) {
+    return c.match(req).then(function (hit) {
+      var rede = fetch(req).then(function (res) {
+        if (res && res.ok && res.type === 'basic') c.put(req, res.clone()).catch(function () {});
+        return res;
+      });
+      if (hit) { e.waitUntil(rede.catch(function () {})); return hit; }
+      return rede;
+    });
+  }));
+});
 
 self.addEventListener('push', function (e) {
   var d = {};
@@ -21,7 +75,7 @@ self.addEventListener('push', function (e) {
   // à direita uma bolinha com a inicial do site (o "C"); com a logo, ela aparece
   // duplicada. Por isso o Android recebe uma imagem transparente, que deixa o lado
   // direito vazio. O computador (Windows/Mac) continua recebendo a logo.
-  opts.icon = /Android/i.test(self.navigator.userAgent || '') ? '/assets/notif-vazio.png' : '/assets/icon-192.png';
+  opts.icon = /Android/i.test(self.navigator.userAgent || '') ? '/assets/notif-vazio.png' : '/assets/app-192.png';
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, opts),
     // Avisa também as janelas abertas do sistema: confirma o teste e mostra o alerta

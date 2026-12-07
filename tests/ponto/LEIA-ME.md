@@ -27,3 +27,11 @@ python3 tests/ponto/e2e.py /tmp/prints               # Playwright (computador e 
 
 Recrie o banco antes de cada rodada do `e2e.py`. O servidor de desenvolvimento serve os mesmos arquivos do sistema e
 troca só a conexão (`window.CA_API`). Para simular falha de rede: `/__teste/rede?modo=perder-resposta` ou `modo=cair`.
+
+## Aplicativo instalável (PWA)
+
+- Ícones: `python3 tests/pwa/gerar_icones.py` gera todos os tamanhos a partir do arquivo mestre `assets/marca/monograma-ms.svg`.
+  Se trocar um ícone, troque também o nome do arquivo (o Chrome trata o endereço do ícone como permanente).
+- Testes: `python3 tests/pwa/servir.py . 8202 &` (servidor com os cabeçalhos do vercel.json) e, com o ambiente de dev no ar,
+  `python3 tests/pwa/pwa.py`.
+- Versão: a mesma em `js/core.js`, nos `?v=` do `index.html` e em `VERSAO` do `sw.js` (o teste confere).
