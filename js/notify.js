@@ -217,7 +217,7 @@
   /* redesenha o painel sem perder a posição da rolagem (e não redesenha se nada mudou) */
   function pintar(p, html) {
     if (!p || p.hidden) return;
-    if (p._html === html) return;
+    if (p._html === html && p.firstElementChild) return; // conteúdo igual e já na tela: não redesenha
     var l = p.querySelector('.nt-l'), top = l ? l.scrollTop : 0;
     p._html = html; p.innerHTML = html;
     var l2 = p.querySelector('.nt-l'); if (l2 && top) l2.scrollTop = top;
@@ -278,7 +278,8 @@
       + '<div class="na-l">' + L.slice(0, 3).map(function (n) { return linha(n, true); }).join('') + '</div>'
       + '<div class="na-f">' + (L.length > 3 ? '<span>+ ' + (L.length - 3) + (L.length - 3 === 1 ? ' item' : ' itens') + ' na central</span>' : '<span></span>') + '<button type="button" class="btn sm ghost" data-nx>Depois</button><button type="button" class="btn sm primary" data-nall>Ver notificações</button></div>';
     if (a.className !== 'nt-alert late') a.className = 'nt-alert late';
-    if (a._html !== html) { a.innerHTML = html; a._html = html; } // mesmo conteúdo: não redesenha (sem piscar)
+    // mesmo conteúdo já na tela: não redesenha (sem piscar). Caixa vazia sempre é redesenhada, para nunca mostrar só a borda.
+    if (a._html !== html || !a.firstElementChild) { a.innerHTML = html; a._html = html; }
     if (a.hidden) a.hidden = false;
   }
 
