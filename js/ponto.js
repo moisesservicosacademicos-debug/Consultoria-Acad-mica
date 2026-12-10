@@ -787,7 +787,7 @@
     var linhas = F.porTrabalho.map(function (x) {
       var sv = x.ref_uid && Mx.svByUid[x.ref_uid], nome = x.chave === '_sem' ? 'Atividades sem serviço específico' : x.nome;
       var recSv = sv ? Mx.paysOf(sv).reduce(function (t, p) { return t + p.valor; }, 0) : 0, T = sv ? P.trabalho(PT.dados, sv.uid, recSv, ag, null) : null;
-      return '<tr><th scope="row">' + (sv ? '<button type="button" class="pnt-link" data-pt="sv" data-uid="' + esc(sv.uid) + '">' + esc(sv.servico) + '</button><small>' + esc(sv.nome + ' · ' + sv.sid + (sv.done ? ' · entregue' : ' · em andamento')) + '</small>' : esc(nome)) + '</th>'
+      return '<tr><th scope="row">' + (sv ? '<button type="button" class="pnt-link" data-pt="sv" data-uid="' + esc(sv.uid) + '">' + esc(sv.servico) + '</button><small>' + esc(sv.nome + ' · ' + sv.sid + (sv.done ? ' · entregue' : ' · em andamento')) + '</small>' : '<span class="pnt-sem">' + esc(nome) + '</span>') + '</th>'
         + cel('No mês', '<b>' + P.dur(x.ms) + '</b>') + cel('Desde o início', T ? P.dur(T.ms) : '—')
         + cel('Contratado', sv ? '<span class="pv">' + CA.brl(sv.total) + '</span>' : '—') + cel('Recebido', sv ? '<span class="pv">' + CA.brl(recSv) + '</span>' : '—')
         + cel('Recebido por hora', T && T.porHora != null ? '<b class="pv">' + CA.brl(T.porHora) + '</b>' : sv ? (recSv > 0 ? 'após 1h' : 'sem recebimento') : '—') + '</tr>';
