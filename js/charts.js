@@ -84,6 +84,7 @@
     });
   };
   CA.mountCharts = function (root) {
+    defsVidro();
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
     (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg && CA.KINDS[cfg.kind]) { try { CA.KINDS[cfg.kind](box, cfg); } catch (e) { box.innerHTML = '<div class="empty">Não foi possível desenhar este gráfico.</div>'; if (window.console) console.error(e); } return; } if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
@@ -425,13 +426,36 @@
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, [cfg.tip]);
   }
   /* colunas: agrupadas (2 séries) ou simples com tons — cfg = { cats:[], series:[{name,color,values}], shades:[], tips:[] } */
-  /* barra com volume (frente + topo + lateral mais escuros), no mesmo estilo da pizza 3D */
-  function bar3d(x, y, w, h, c, d) {
-    var r = function (v) { return Math.round(v * 100) / 100; }, k = function (p) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, #0B1020)'; };
-    return '<path d="M' + r(x) + ',' + r(y) + 'L' + r(x + d) + ',' + r(y - d) + 'L' + r(x + w + d) + ',' + r(y - d) + 'L' + r(x + w) + ',' + r(y) + 'Z" style="fill:color-mix(in srgb, ' + c + ' 78%, #fff)"/>'
-      + '<path d="M' + r(x + w) + ',' + r(y) + 'L' + r(x + w + d) + ',' + r(y - d) + 'L' + r(x + w + d) + ',' + r(y + h - d) + 'L' + r(x + w) + ',' + r(y + h) + 'Z" style="fill:' + k(70) + '"/>'
-      + '<rect x="' + r(x) + '" y="' + r(y) + '" width="' + r(w) + '" height="' + r(h) + '" style="fill:' + c + '"/>';
+  /* Vidro compartilhado: um único conjunto de reflexos na página, aplicado por cima da cor de cada barra ou anel */
+  function defsVidro() {
+    if (document.getElementById('vzDefs')) return;
+    var st = function (o, c, a) { return '<stop offset="' + o + '" stop-color="' + c + '" stop-opacity="' + a + '"/>'; };
+    var g = function (id, x2, y2, stops) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + x2 + '" y2="' + y2 + '">' + stops + '</linearGradient>'; };
+    var d = document.createElement('div'); d.id = 'vzDefs'; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    d.innerHTML = '<svg width="0" height="0"><defs>'
+      + g('vzV', 1, 0, st(0, '#fff', .3) + st(.45, '#fff', 0) + st(.7, '#0B1030', 0) + st(1, '#0B1030', .2))   // volume de coluna
+      + g('vzH', 0, 1, st(0, '#fff', .34) + st(.45, '#fff', .02) + st(.7, '#0B1030', 0) + st(1, '#0B1030', .2))  // volume de barra deitada
+      + g('vzB', 0, 1, st(0, '#fff', .78) + st(1, '#fff', .04))                                                  // reflexo
+      + g('vzS', 0, 1, st(0, '#fff', .38) + st(.42, '#fff', .05) + st(.62, '#fff', 0) + st(1, '#0B1030', .12))    // verniz de anel
+      + '</defs></svg>';
+    document.body.appendChild(d);
   }
+  /* barra de vidro. modo: 'up' (padrão, topo arredondado), 'down' (pendurada) ou 'right' (deitada) */
+  function vidro(x, y, w, h, fill, modo) {
+    var r = function (v) { return Math.round(v * 100) / 100; }; x = r(x); y = r(y); w = r(Math.max(0, w)); h = r(Math.max(0, h));
+    var d, rr, br = '';
+    if (modo === 'right') {
+      rr = r(Math.min(h / 2, 9, w));
+      d = 'M' + x + ',' + y + 'H' + r(x + w - rr) + 'Q' + r(x + w) + ',' + y + ' ' + r(x + w) + ',' + r(y + rr) + 'V' + r(y + h - rr) + 'Q' + r(x + w) + ',' + r(y + h) + ' ' + r(x + w - rr) + ',' + r(y + h) + 'H' + x + 'Z';
+      if (w > 14 && h > 9) br = '<rect class="x3" x="' + r(x + 3) + '" y="' + r(y + h * .14) + '" width="' + r(w - 9) + '" height="' + r(h * .26) + '" rx="' + r(h * .13) + '" fill="url(#vzB)"/>';
+    } else {
+      rr = r(Math.min(w / 2, 8, h));
+      d = modo === 'down' ? 'M' + x + ',' + y + 'V' + r(y + h - rr) + 'Q' + x + ',' + r(y + h) + ' ' + r(x + rr) + ',' + r(y + h) + 'H' + r(x + w - rr) + 'Q' + r(x + w) + ',' + r(y + h) + ' ' + r(x + w) + ',' + r(y + h - rr) + 'V' + y + 'Z' : topRound(x, y, w, h, rr);
+      if (h > 12 && w > 9) br = '<rect class="x3" x="' + r(x + w * .17) + '" y="' + r(y + 3) + '" width="' + r(Math.max(2, w * .17)) + '" height="' + r(Math.min(h - 6, h * .72)) + '" rx="' + r(Math.max(1, w * .085)) + '" fill="url(#vzB)"/>';
+    }
+    return '<path d="' + d + '" style="fill:' + fill + '"/><path class="x3" d="' + d + '" fill="url(#' + (modo === 'right' ? 'vzH' : 'vzV') + ')"/>' + br;
+  }
+  CA.vidro = vidro;
   /* coluna de vidro envernizado: topo arredondado, reflexo vertical e brilho na ponta */
   function capsula(x, y, w, h, url, id) {
     var r = function (v) { return Math.round(v * 100) / 100; }, rr = Math.min(w / 2, 8, h);
@@ -745,7 +769,7 @@
         var val = sr.values[i]; if (val == null || !isFinite(val)) return;
         var x0 = cx(i) - gw / 2 + k * (bw + gap), y0 = y(Math.max(0, val)), y1 = y(Math.min(0, val)), h = Math.max(0, y1 - y0);
         var st = 'fill:' + (pj ? 'url(#hatch-' + esc(box.getAttribute('data-chart')) + ')' : sr.color) + ';color:' + sr.color + (pj ? ';stroke:' + sr.color + ';stroke-width:1.2' : '') + (dim ? ';opacity:.55' : '');
-        if (h > 0) { var dd = Math.max(2, Math.min(7, bw * .2)); s += pj || val < 0 ? '<path class="gb" d="' + topRound(x0, y0, bw, h, Math.min(4, bw / 2)) + '" style="' + st + '"/>' : '<g class="gb gb3"' + (dim ? ' style="opacity:.55"' : '') + '>' + bar3d(x0, y0, bw - dd, h, sr.color, Math.min(dd, h)) + '</g>'; }
+        if (h > 0) { s += pj || val < 0 ? '<path class="gb" d="' + topRound(x0, y0, bw, h, Math.min(4, bw / 2)) + '" style="' + st + '"/>' : '<g class="gb gb3"' + (dim ? ' style="opacity:.55"' : '') + '>' + vidro(x0, y0, bw, h, sr.color) + '</g>'; }
         if (!val || !(vmode === 'all' || vmode === 'sel' && i === cfg.sel)) return;
         var t = cfg.vfmt ? cfg.vfmt(val) : short(val), tw = t.length * 6.1;
         if (tw <= bw + gap + 2) labs += '<text class="vlab pv on" x="' + (x0 + bw / 2) + '" y="' + (y0 - 6) + '" text-anchor="middle">' + esc(t) + '</text>';
@@ -795,7 +819,7 @@
       else { var big = a1 - a0 > Math.PI ? 1 : 0, g = 1.4 / r, b0 = a0 + g / 2, b1 = a1 - g / 2, gi = 1.4 / ri, c0 = a0 + gi / 2, c1 = a1 - gi / 2; s += '<path class="dn" data-k="' + k + '" d="M' + pt(b0, r) + 'A' + r + ',' + r + ' 0 ' + big + ' 1 ' + pt(b1, r) + 'L' + pt(c1, ri) + 'A' + ri + ',' + ri + ' 0 ' + big + ' 0 ' + pt(c0, ri) + 'Z" style="fill:' + x.color + '"/>'; }
       a0 = a1;
     });
-    s += '</svg>';
+    s += '<circle class="x3" cx="' + c + '" cy="' + c + '" r="' + ((r + ri) / 2) + '" fill="none" stroke="url(#vzS)" stroke-width="' + (r - ri) + '"/></svg>';
     var ctr = cfg.center ? '<div class="dn-c"><b class="num pv">' + esc(cfg.center.v) + '</b><span>' + esc(cfg.center.l) + '</span></div>' : '';
     box.innerHTML = '<div class="dn-w" style="width:' + S + 'px;height:' + S + 'px">' + s + ctr + '</div><div class="tip" hidden></div>';
     var tip = box.querySelector('.tip'), wrap = box.querySelector('.dn-w');
@@ -817,26 +841,25 @@
 })(window.CA);
 
 /* Alinha cada gráfico à grade de pixels da tela (evita bordas "escovadas" em telas com escala de 125%, 150%...) */
-/* Volume (3D) em todas as colunas e barras do sistema: cada barra ganha lateral escura e topo claro,
-   no mesmo estilo da análise de receita. Barras já desenhadas em 3D são ignoradas. */
+/* Acabamento de vidro nas demais colunas e barras do sistema: um reflexo por cima de cada barra (a forma não muda) */
 CA.extrude = function (root) {
-  var NS = 'http://www.w3.org/2000/svg', SKIP = /(^|\s)(hl|hit|selbox|proj|bg|tr|track|gl|z)(\s|$)/;
-  (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.arg):not(.apq):not(.agg):not(.ahb):not(.acl):not(.evx)').forEach(function (sv) {
+  var SKIP = /(^|\s)(hl|hit|selbox|proj|bg|tr|track|gl|z|x3|dn)(\s|$)/;
+  (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.apq):not(.ahb):not(.acl):not(.evx)').forEach(function (sv) {
     if (sv.getAttribute('data-x3')) return; sv.setAttribute('data-x3', '1');
+    var alvos = [];
     sv.querySelectorAll('path, rect').forEach(function (el) {
-      if (el.closest('g.cb, g.gb3, g.hb3, g.sl3, defs, pattern, clipPath, mask, .dn-w') || /(^|\s)dn(\s|$)/.test(el.getAttribute('class') || '')) return;
-      var cl = el.getAttribute('class') || ''; if (SKIP.test(cl)) return;
+      if (el.closest('g.cb, g.gb3, g.hb3, defs, pattern, clipPath, mask, .dn-w')) return;
+      if (SKIP.test(el.getAttribute('class') || '')) return;
       var cs = getComputedStyle(el); if (cs.fill === 'none' || cs.fill === 'transparent' || +cs.fillOpacity === 0 || cs.strokeDasharray !== 'none') return;
       var b; try { b = el.getBBox(); } catch (e) { return; }
       if (b.width < 4 || b.width > 90 || b.height < 2 || b.height > b.width * 40) return;
-      // barras = mais altas que largas OU elementos dentro de colunas/linhas de barras
       if (!(el.closest('g.col, g.hr, g.bar, g.grp') || b.height >= b.width * .6)) return;
-      var d = Math.max(2, Math.min(6, b.width * .18)), x = b.x, y = b.y, w = b.width, h = b.height, f = cs.fill;
-      var poly = function (pts, extra) { var p = document.createElementNS(NS, 'polygon'); p.setAttribute('points', pts); p.setAttribute('class', 'x3 ' + (extra || '')); p.style.fill = f; return p; };
-      var side = x + w + ',' + y + ' ' + (x + w + d) + ',' + (y - d) + ' ' + (x + w + d) + ',' + (y + h - d) + ' ' + (x + w) + ',' + (y + h);
-      var top = x + ',' + y + ' ' + (x + d) + ',' + (y - d) + ' ' + (x + w + d) + ',' + (y - d) + ' ' + (x + w) + ',' + y;
-      var par = el.parentNode;
-      [poly(side), poly(side, 'x3s'), poly(top), poly(top, 'x3t')].forEach(function (p) { if (el.style.opacity) p.style.opacity = el.style.opacity; par.insertBefore(p, el); });
+      alvos.push(el);
+    });
+    // primeiro mede tudo, depois escreve: evita o navegador recalcular o desenho a cada barra
+    alvos.forEach(function (el) {
+      var g = el.cloneNode(false); g.removeAttribute('style'); g.setAttribute('class', 'x3'); g.setAttribute('fill', 'url(#vzV)');
+      el.parentNode.insertBefore(g, el.nextSibling);
     });
   });
 };
