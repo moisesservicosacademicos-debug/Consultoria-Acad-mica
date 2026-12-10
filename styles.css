@@ -2475,14 +2475,12 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .chart-box .ahb .hb3 { transition: opacity .15s; }
 .chart-box .arg .rz { pointer-events: none; }
 /* financeiro › evolução: mesmo acabamento 3D do painel (v4.2.0) */
-.chart-box .dn-w svg { filter: drop-shadow(0 4px 0 rgba(15, 23, 42, .16)) drop-shadow(0 6px 10px rgba(15, 23, 42, .08)); }
 .chart-box .gb3 { transition: opacity .15s; }
 .chart-box svg .x3 { pointer-events: none; }
 .chart-box svg .x3s { fill: rgba(11, 16, 32, .34) !important; }
 .chart-box svg .x3t { fill: rgba(255, 255, 255, .3) !important; }
 [data-theme="dark"] .chart-box svg .x3s { fill: rgba(0, 0, 0, .42) !important; }
 [data-theme="dark"] .chart-box svg .x3t { fill: rgba(255, 255, 255, .22) !important; }
-.chart-box .dn-w svg { filter: drop-shadow(0 4px 0 rgba(15, 23, 42, .16)) drop-shadow(0 6px 10px rgba(15, 23, 42, .08)); }
 @container (max-width: 760px) { .ag > .ap:first-child .ap-b { height: 140px; } }
 .chart-box .a3d circle { pointer-events: none; }
 /* ===== Cartões de destaque do painel (v4.3.0) ===== */
@@ -3526,9 +3524,6 @@ dd .chip { white-space: normal; max-width: 100%; }
 .pz-pont { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; margin: 8px 0 14px; }
 .pz-pont .chart-box { width: 188px; margin: 0; }
 .pz-pont > .chart-box:only-child, .pz-pont .chart-box .empty { width: 188px; }
-.chart-box .an-tr { fill: none; stroke: color-mix(in srgb, var(--ink) 7%, transparent); }
-.chart-box .an-sl, .chart-box .an-br { fill: none; stroke-linecap: round; }
-.chart-box .an-br { stroke: rgba(255, 255, 255, .24); pointer-events: none; }
 .pz-pont .dn-c b { font-size: 2rem; } .pz-pont .dn-c span { max-width: 110px; text-align: center; }
 .pz-leg { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pz-leg button { display: grid; grid-template-columns: 12px 1fr auto 44px; gap: 10px; align-items: center; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px; cursor: pointer; font: inherit; font-size: var(--fs-s); color: var(--ink); text-align: left;
@@ -3626,18 +3621,27 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .evk-i svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .evk-v { margin-top: 6px; }
 .evk-s { display: block; width: calc(100% + 32px); height: 38px; margin: 8px -16px 0; flex: none; margin-top: auto; }
-.evk-s .a { fill: rgba(255, 255, 255, .22); }
 .evk-s .l { fill: none; stroke: rgba(255, 255, 255, .92); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
-.evk-s .c { fill: rgba(255, 255, 255, .38); } .evk-s .b { fill: #fff; }
 .evk-f { margin-bottom: 6px; }
 .chart-box svg.evneedle .zero { stroke: var(--ink); stroke-width: 1.5; opacity: .45; }
 .chart-box svg.evneedle .nv { fill: var(--ink); } .chart-box svg.evneedle .nv.neg { fill: var(--out); }
-.chart-box svg.evdonut .sg path, .chart-box svg.evring .an-sl { filter: none; }
 .chart-box.hov svg.evdonut .sg:not(.on) path { opacity: .4; }
-.chart-box svg.evdonut .an-br, .chart-box svg.evring .an-br, .chart-box svg.evneedle .an-br { stroke: rgba(255, 255, 255, .34); }
 .ix-b, .ix-i.on .ix-b, .ix-i:focus-visible .ix-b, .evb-t { height: 14px; }
 .evb-v { height: 14px; }
 .ix-f, .evb-v { background-image: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .06) 48%, rgba(11, 16, 48, .10)) !important; }
 @media (max-width: 600px) { .evk { padding: 12px 12px 0; } .evk-s { width: calc(100% + 24px); margin-left: -12px; margin-right: -12px; height: 30px; } .evk-i { width: 26px; height: 26px; border-radius: 8px; } }
 @media (max-width: 900px) { body:has(.pnt-dock:not([hidden]) .pnt-fab) #view { padding-bottom: 88px; } }
 #view .pnt-tab .pnt-sem { font-size: var(--fs-s); font-weight: 650; }
+
+/* ===== Acabamento dos anéis e das miniaturas (v4.15.1) ===== */
+.chart-box .an-tr { fill: color-mix(in srgb, var(--ink) 6.5%, transparent); }
+.chart-box .an-sl, .chart-box .an-vol { shape-rendering: geometricPrecision; stroke: none; }
+.chart-box .an-vol { pointer-events: none; }
+.chart-box .dn { stroke: none; }
+.chart-box .dn-w svg, .chart-box svg:is(.evring, .evdonut, .evneedle) { overflow: visible; }
+.chart-box svg:is(.evring, .evdonut, .evneedle) text, .dn-w .dn-c { text-rendering: geometricPrecision; }
+.evk-s .l { stroke-width: 1.75; }
+.evk-c { display: flex; align-items: flex-end; gap: 2px; width: auto; margin-left: 0; margin-right: 0; }
+.evk-c i { flex: 1 1 0; min-width: 0; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, rgba(255, 255, 255, .52), rgba(255, 255, 255, .22)); }
+.evk-c i.b { background: #fff; }
+@media (max-width: 600px) { .evk-c { width: auto; margin-left: 0; margin-right: 0; gap: 1px; } .evk-c i { border-radius: 2px 2px 0 0; } }
