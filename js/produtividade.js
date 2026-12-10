@@ -126,40 +126,34 @@
     var out = '<div class="pr-head"><div><h1>Produtividade operacional</h1><p>' + (nF ? '<b>Análise filtrada</b> · ' : '') + 'Atualizado ' + atualizadoTxt() + (ST.carregando ? ' · <span class="pr-sync">sincronizando…</span>' : '') + '</p></div>' + controles(M, J) + '</div>' + caixaFiltros(M);
     out += '<div class="pr-grid">';
 
-    /* 1. Índice, composição e períodos (um único bloco) */
+    /* 1. A resposta primeiro: quanto está o índice, quanto falta para a meta e de onde ele vem */
     var dist = R.distMeta;
-    var tend = T.estado === 'insuficiente' ? '<span class="pr-tend ins" title="São necessários ' + T.minimo + ' meses com demanda">Tendência: dados insuficientes</span>'
+    var tend = T.estado === 'insuficiente' ? ''
       : '<span class="pr-tend ' + T.estado + '" title="Últimos ' + T.meses + ' meses: ' + ppT(T.variacao) + '">' + (T.estado === 'crescente' ? '↗ ' : T.estado === 'decrescente' ? '↘ ' : '→ ') + esc(T.texto) + '</span>';
-    var colA = '<div class="pr-hA">' + anel(R, cfg) + '<div class="pr-hA-t">' + chipClasse(R.classe)
-      + '<p class="pr-meta">' + (dist == null ? 'Sem obrigações vencidas no período' : dist >= 0 ? '<b class="ok">' + n1(dist) + ' p.p. acima</b> da meta de ' + cfg.meta + '%' : '<b class="bad">' + n1(-dist) + ' p.p. abaixo</b> da meta de ' + cfg.meta + '%') + '</p>'
-      + '<p class="pr-meta">' + delta(C.dif) + ' <span>' + (C.emAndamento ? 'vs. mesmo trecho anterior' : 'vs. período anterior') + ' (' + pct(C.anterior.ipo) + ')</span></p>' + tend + '</div></div>';
-    var colB = '<div class="pr-hB"><h3 class="pr-cap">Composição do índice</h3>' + [['sv', 'Serviços acadêmicos', cfg.pesos.servicos], ['pt', 'Conferências de portais', cfg.pesos.portais]].map(function (c) {
-      var X = R.cats[c[0]];
-      return '<button type="button" class="pr-cmp" data-prd="det" data-k="cump:' + c[0] + '"><span class="pr-cmp-h"><b>' + c[1] + '</b><em>peso ' + c[2] + '%</em><strong class="num">' + pct(X.ipo) + '</strong></span>'
-        + barra(X.ipo, cfg.meta, X.ipo == null ? 'var(--line-strong)' : cor(IPO.classe(cfg, X.ipo)))
-        + '<span class="pr-cmp-s">' + (X.ipo == null ? 'Sem demanda no período · peso redistribuído' : 'Prazos ' + pct(X.cump) + ' <i>' + X.cumpOk + '/' + X.cumpN + '</i> · Pendências ' + pct(X.reg) + ' <i>' + X.pendReg + '/' + X.pendN + '</i>') + '</span></button>';
-    }).join('') + '</div>';
-    var colC = '<div class="pr-hC"><h3 class="pr-cap">Por período</h3>' + PER.map(function (p) {
-      var c = IPO.comparar(M, lista, p[0], M.hoje), x = c.atual, on = J.tipo === p[0] && (!u.ref || IPO.periodo(p[0], u.ref).a === IPO.periodo(p[0], M.hoje).a) && u.per !== 'custom';
-      return '<button type="button" class="pr-pl' + (on ? ' on' : '') + '" data-prd="per" data-v="' + p[0] + '" data-hoje="1" title="' + faixaTxt(x.a, x.b) + ' · anterior ' + pct(c.anterior.ipo) + '"><span>' + p[1] + '</span><b class="num" style="color:' + cor(x.classe) + '">' + pct(x.ipo) + '</b>' + deltaMini(c.dif) + '</button>';
-    }).join('') + '</div>';
-    out += '<section class="ec pr-hero">' + colA + colB + colC + '</section>';
+    var frase = dist == null ? 'Nenhum prazo venceu neste período.' : dist >= 0 ? 'Você está <b class="ok">' + pts(dist) + ' acima</b> da meta de ' + cfg.meta + '%.' : 'Faltam <b class="bad">' + pts(-dist) + '</b> para a meta de ' + cfg.meta + '%.';
+    var comp = C.dif ? delta(C.dif) + ' <span>' + (C.emAndamento ? 'em relação ao mesmo trecho anterior' : 'em relação ao período anterior') + ' (' + pct(C.anterior.ipo) + ')</span>' : '<span>Sem período anterior para comparar</span>';
+    var principal = '<div class="pz-main" style="--t:' + cor(R.classe) + '"><div class="pz-lb"><span>Índice de produtividade</span>' + chipClasse(R.classe) + '</div>'
+      + '<b class="pz-num num">' + (R.ipo == null ? '—' : n1(R.ipo) + '<small>%</small>') + '</b><p class="pz-frase">' + frase + '</p>'
+      + barra(R.ipo, cfg.meta, cor(R.classe)) + '<p class="pz-comp">' + comp + '</p>' + tend + '</div>';
+    var parte = function (k, nome, peso) {
+      var X = R.cats[k], tom = X.ipo == null ? 'var(--line-strong)' : cor(IPO.classe(cfg, X.ipo));
+      return '<button type="button" class="pz-parte" data-prd="det" data-k="cump:' + k + '" style="--t:' + tom + '"><span class="pz-lb"><span>' + nome + '</span><em>vale ' + peso + '% do índice</em></span>'
+        + '<b class="pz-val num">' + pct(X.ipo) + '</b>' + barra(X.ipo, cfg.meta, tom)
+        + (X.ipo == null ? '<span class="pz-lin"><span>Sem demanda no período</span></span>'
+          : '<span class="pz-lin"><span>Prazos cumpridos</span><b class="num">' + X.cumpOk + ' de ' + X.cumpN + '</b></span><span class="pz-lin"><span>Atrasos resolvidos</span><b class="num">' + X.pendReg + ' de ' + X.pendN + '</b></span>') + '</button>';
+    };
+    var periodos = '<div class="pz-per" role="group" aria-label="Índice por período">' + PER.map(function (p) {
+      var on = u.per === p[0], c = IPO.comparar(M, lista, p[0], on && u.ref && u.ref <= M.hoje ? u.ref : M.hoje), x = c.atual;
+      return '<button type="button" class="pr-pl' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-prd="per" data-v="' + p[0] + '" data-hoje="1" title="' + faixaTxt(x.a, x.b) + ' · anterior ' + pct(c.anterior.ipo) + '"><span>' + p[1] + '</span><b class="num" style="color:' + cor(x.classe) + '">' + pct(x.ipo) + '</b></button>';
+    }).join('') + '<button type="button" class="pr-pl' + (u.per === 'custom' ? ' on' : '') + '" aria-pressed="' + (u.per === 'custom') + '" data-prd="per" data-v="custom"><span>Período</span><b>escolher</b></button></div>';
+    out += '<section class="ec pz-top">' + principal + parte('sv', 'Serviços acadêmicos', cfg.pesos.servicos) + parte('pt', 'Conferências de portais', cfg.pesos.portais) + periodos + '</section>';
 
-    /* 2. Indicadores do período (tabela única) e pendências */
-    var S = R.cats.sv, P = R.cats.pt, Tt = R.tot;
-    var cel = function (v, k, tom) { return '<td><button type="button" data-prd="det" data-k="' + k + '" class="' + (tom && v ? tom : '') + '">' + v + '</button></td>'; };
-    var linhaInd = function (nome, X, cat) { return '<tr><th>' + nome + '</th>' + cel(X.prev, 'previstas:' + cat) + cel(X.real, 'realizadas:' + cat) + cel(X.noPrazo + X.ant, 'noprazo:' + cat, 'in') + cel(X.atr, 'atraso:' + cat, 'warn') + cel(X.venc, 'vencidas:' + cat, 'out') + '</tr>'; };
-    out += sec('Indicadores do período', '<span class="pr-h-s">' + faixaTxt(R.a, R.b) + '</span>', '<div class="pr-tw"><table class="pr-t pr-ti"><thead><tr><th></th><th>Previstas</th><th>Realizadas</th><th>No prazo</th><th>Com atraso</th><th>Vencidas</th></tr></thead><tbody>'
-      + linhaInd('Serviços', S, 'sv') + linhaInd('Portais', P, 'pt') + '</tbody><tfoot>' + linhaInd('Total', Tt, 'all') + '</tfoot></table></div>'
-      + '<p class="pr-note">' + [Tt.ant ? Tt.ant + (Tt.ant === 1 ? ' entrega antecipada' : ' entregas antecipadas') : '', Tt.atrasoMedio != null ? 'atraso médio de ' + n1(Tt.atrasoMedio) + (Tt.atrasoMedio === 1 ? ' dia' : ' dias') + ' nas regularizações' : '', R.itens.futuras.length ? R.itens.futuras.length + ' ainda no prazo, sem penalidade' : ''].filter(Boolean).join(' · ').replace(/^./, function (c) { return c.toUpperCase(); }) + '</p>', 'pr-w7');
+    /* 2. O que resolver e como foram os prazos */
     out += pendencias(M, R);
+    out += pontualidade(R);
 
-    /* 3. Evolução (índice, produção e pendências) e pontualidade */
+    /* 3. Evolução (índice, produção e pendências) */
     out += evolucao(M, lista, cfg, R);
-    var cats = [['Antecipadas', Tt.ant, 'var(--c-green)', 'antecipadas:all'], ['No dia do prazo', Tt.noPrazo, '#14A89A', 'noprazo_exato:all'], ['Com atraso', Tt.atr, 'var(--c-orange)', 'atraso:all'], ['Vencidas em aberto', Tt.venc, 'var(--c-red)', 'vencidas:all']];
-    var totP = cats.reduce(function (t, c) { return t + c[1]; }, 0);
-    out += sec('Pontualidade', '', '<div class="pr-dn">' + CA.chart('prdPont', { kind: 'donut', size: 150, height: 150, slices: cats.map(function (c) { return { label: c[0], value: c[1], color: c[2] }; }), center: { v: totP ? Math.round((Tt.ant + Tt.noPrazo) / totP * 100) + '%' : '—', l: 'no prazo' }, fmt: function (v) { return v + (v === 1 ? ' obrigação' : ' obrigações'); }, emptyText: 'Nenhum prazo vencido', aria: 'Pontualidade' })
-      + '<ul class="pr-leg">' + cats.map(function (c) { return '<li><button type="button" data-prd="det" data-k="' + c[3] + '"><i style="background:' + c[2] + '"></i><span>' + c[0] + '</span><b class="num">' + c[1] + '</b></button></li>'; }).join('') + '</ul></div>', 'pr-w4');
 
     /* 4. Portais e histórico anual */
     out += portaisCard(M, lista);
@@ -179,7 +173,7 @@
   }
   function controles(M, J) {
     var u = U(), n = Object.keys(u.f).filter(function (k) { return u.f[k]; }).length;
-    return '<div class="pr-ctl">' + seg('per', u.per, PER.concat([['custom', 'Período']]))
+    return '<div class="pr-ctl">'
       + (u.per === 'custom' ? '<span class="pr-cust"><input type="date" data-prdd="de" value="' + esc(u.de) + '" max="' + M.hoje + '" aria-label="Início"><span>a</span><input type="date" data-prdd="ate" value="' + esc(u.ate) + '" max="' + M.hoje + '" aria-label="Fim"></span>'
         : '<span class="pr-nav"><button type="button" data-prd="nav" data-v="-1" aria-label="Período anterior">' + ic('left') + '</button><b>' + esc(rotuloPer(J, M)) + '</b><button type="button" data-prd="nav" data-v="1" aria-label="Próximo período"' + (J.fimP >= M.hoje ? ' disabled' : '') + '>' + ic('chev') + '</button></span>')
       + '<button type="button" class="pr-fbtn' + (n ? ' on' : '') + '" data-prd="filtros" aria-expanded="' + !!u.filtros + '" aria-label="Filtros">' + ic('search') + '<span>Filtros' + (n ? ' · ' + n : '') + '</span></button></div>';
@@ -213,15 +207,32 @@
     if (gran === 'mes') return CA.ymLabel(r.a.slice(0, 7));
     return 'Ano de ' + r.a.slice(0, 4);
   }
+  function pts(v) { return n1(v) + (n1(v) === '1' ? ' ponto' : ' pontos'); }
   function pendencias(M, R) {
     var L = R.itens.abertasFim.slice().sort(function (a, b) { return a.D.localeCompare(b.D); }), ref = R.b < M.hoje ? R.b : M.hoje;
-    var topo = '<div class="pr-pn"><button type="button" data-prd="det" data-k="abertas:all"><span>Em aberto</span><b class="num' + (L.length ? ' bad' : '') + '">' + L.length + '</b><small>' + (L.length ? R.tot.diasAbertas + ' dias de atraso somados' : 'nenhuma vencida') + '</small></button>'
-      + '<button type="button" data-prd="det" data-k="regularizadas:all"><span>Regularizadas</span><b class="num">' + R.tot.regPer + '</b><small>no período</small></button>'
-      + '<button type="button" data-prd="det" data-k="pend:all"><span>Controle</span><b class="num">' + pct(R.tot.pendN ? (R.cats.sv.pendReg + R.cats.pt.pendReg) / R.tot.pendN * 100 : null) + '</b><small>' + (R.cats.sv.pendReg + R.cats.pt.pendReg) + ' de ' + R.tot.pendN + '</small></button></div>';
-    var lista = L.length ? '<div class="pr-rows">' + L.slice(0, 4).map(function (o) { var d = DT.diff(o.D, ref); return '<button type="button" class="pr-row" data-prd="ob" data-k="' + esc(o.k) + '"><span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente) + ' · venceu ' + ds(o.D) + '</small></span><span class="pr-dias">' + d + ' d</span></button>'; }).join('')
-      + (L.length > 4 ? '<button type="button" class="lnk" data-prd="det" data-k="abertas:all">Ver todas (' + L.length + ')</button>' : '') + '</div>'
+    var reg = R.cats.sv.pendReg + R.cats.pt.pendReg;
+    var topo = '<div class="pz-res"><button type="button" data-prd="det" data-k="abertas:all"><b class="num' + (L.length ? ' bad' : '') + '">' + L.length + '</b><span>' + (L.length === 1 ? 'vencida em aberto' : 'vencidas em aberto') + '</span></button>'
+      + '<button type="button" data-prd="det" data-k="regularizadas:all"><b class="num">' + R.tot.regPer + '</b><span>' + (R.tot.regPer === 1 ? 'resolvida no período' : 'resolvidas no período') + '</span></button></div>';
+    var lista = L.length ? '<div class="pr-rows">' + L.slice(0, 5).map(function (o) { var d = DT.diff(o.D, ref); return '<button type="button" class="pr-row" data-prd="ob" data-k="' + esc(o.k) + '"><span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente) + ' · venceu ' + ds(o.D) + '</small></span><span class="pr-dias">' + d + (d === 1 ? ' dia' : ' dias') + '</span></button>'; }).join('')
+      + (L.length > 5 ? '<button type="button" class="lnk" data-prd="det" data-k="abertas:all">Ver todas (' + L.length + ')</button>' : '') + '</div>'
       : '<p class="pr-ok">' + ic('check') + 'Nenhuma obrigação vencida em aberto.</p>';
-    return sec('Pendências', '', topo + lista, 'pr-w5');
+    return sec('O que resolver agora', '<span class="pr-h-s">mais antigas primeiro</span>', topo + lista, 'pr-w5');
+  }
+  /* Pontualidade: cada prazo do período cai em uma só das quatro situações, então as partes sempre somam o total */
+  var SIT = [['ant', 'Antes do prazo', 'var(--c-green)', 'antecipadas'], ['noPrazo', 'No dia', '#14A89A', 'noprazo_exato'], ['atr', 'Com atraso', 'var(--c-orange)', 'atraso'], ['venc', 'Vencidas em aberto', 'var(--c-red)', 'vencidas']];
+  function pontualidade(R) {
+    var T = R.tot, soma = function (X) { return X.ant + X.noPrazo + X.atr + X.venc; }, tot = soma(T), ok = T.ant + T.noPrazo;
+    var anel = CA.chart('prdPont', { kind: 'donut', anel: true, size: 188, height: 188, slices: SIT.map(function (c) { return { label: c[1], value: T[c[0]], color: c[2] }; }),
+      center: { v: tot ? Math.round(ok / tot * 100) + '%' : '—', l: tot ? ok + ' de ' + tot + ' no prazo' : '' }, fmt: function (v) { return v + (v === 1 ? ' prazo' : ' prazos'); }, emptyText: 'Nenhum prazo venceu neste período', aria: 'Pontualidade' });
+    var leg = '<ul class="pz-leg">' + SIT.map(function (c) { return '<li><button type="button" data-prd="det" data-k="' + c[3] + ':all" style="--t:' + c[2] + '"><i></i><span>' + c[1] + '</span><b class="num">' + T[c[0]] + '</b><em class="num">' + (tot ? Math.round(T[c[0]] / tot * 100) + '%' : '—') + '</em></button></li>'; }).join('') + '</ul>';
+    var cats = [['sv', 'Serviços'], ['pt', 'Portais']].map(function (c) {
+      var X = R.cats[c[0]], n = soma(X);
+      return '<button type="button" class="pz-cat" data-prd="det" data-k="previstas:' + c[0] + '"><span class="pz-cat-h"><b>' + c[1] + '</b><small>' + (n ? (X.ant + X.noPrazo) + ' de ' + n + ' no prazo' : 'sem prazos no período') + '</small></span><span class="mix">'
+        + SIT.map(function (s2) { return X[s2[0]] ? '<i style="width:' + (X[s2[0]] / n * 100) + '%;background:' + s2[2] + '" title="' + s2[1] + ': ' + X[s2[0]] + '"></i>' : ''; }).join('') + '</span></button>';
+    }).join('');
+    var nota = '<p class="pr-note"><button type="button" class="lnk" data-prd="det" data-k="realizadas:all">' + T.real + (T.real === 1 ? ' conclusão registrada' : ' conclusões registradas') + ' no período</button>'
+      + (T.atrasoMedio != null ? ' · atraso médio de ' + n1(T.atrasoMedio) + (T.atrasoMedio === 1 ? ' dia' : ' dias') : '') + (R.itens.futuras.length ? ' · ' + R.itens.futuras.length + ' ainda a vencer' : '') + '</p>';
+    return sec('Pontualidade', '<span class="pr-h-s">' + faixaTxt(R.a, R.b) + '</span>', '<div class="pz-pont">' + anel + leg + '</div><div class="pz-cats">' + cats + '</div>' + nota, 'pr-w7');
   }
   function evolucao(M, lista, cfg, R) {
     var u = U(), gran = u.gran, graf = u.graf || 'indice', body;
@@ -233,13 +244,13 @@
     } else {
       var sr = serieGran(M, lista, gran), tk = function (i, ev) { return i % ev === 0 ? tick(sr[i], gran) : ''; }, pick = function (i) { abrirPeriodo(M, lista, sr[i].a, sr[i].b); };
       body = graf === 'indice'
-        ? CA.chart('prdEvo', { height: 250, labels: sr.map(function (r) { return r.a; }), series: [{ key: 'ipo', label: 'Índice', color: 'var(--c-blue)', type: 'line', values: sr.map(function (r) { return r.ipo; }) }], hlines: [{ v: cfg.meta, label: 'Meta ' + cfg.meta + '%' }], yfmt: function (v) { return Math.round(v) + '%'; }, ticks: tk, onPick: pick, aria: 'Evolução do índice',
+        ? CA.chart('prdEvo', { height: 250, labels: sr.map(function (r) { return r.a; }), series: [{ key: 'ipo', label: 'Índice', color: 'var(--c-blue)', type: 'area', values: sr.map(function (r) { return r.ipo; }) }], hlines: [{ v: cfg.meta, label: 'Meta ' + cfg.meta + '%' }], yfmt: function (v) { return Math.round(v) + '%'; }, ticks: tk, onPick: pick, aria: 'Evolução do índice',
           tip: function (i) { var r = sr[i]; return CA.tipMonth(rotSerie(r, gran) + (r.parcial ? ' · parcial' : ''), [['Índice', '<b>' + pct(r.ipo) + '</b>', cor(r.classe)], ['Prazos cumpridos', r.tot.cumpOk + ' de ' + r.tot.cumpN, 'var(--in)'], ['Pendências regularizadas', (r.cats.sv.pendReg + r.cats.pt.pendReg) + ' de ' + (r.cats.sv.pendN + r.cats.pt.pendN), 'var(--warn)']], r.ipo == null ? 'Sem demanda' : r.classe.nome); } })
         : CA.chart('prdProd', { kind: 'gbars', height: 250, labels: sr.map(function (r) { return r.a; }), series: [{ name: 'Previstas', color: 'var(--c-sky)', values: sr.map(function (r) { return r.tot.prev; }) }, { name: 'Realizadas', color: 'var(--c-green)', values: sr.map(function (r) { return r.tot.real; }) }], yfmt: function (v) { return String(Math.round(v)); }, vfmt: function (v) { return String(v); }, valueLabels: sr.length <= 12 ? 'all' : 'none', ticks: tk, onPick: pick, pickWord: 'período', aria: 'Previstas e realizadas',
           tip: function (i) { var r = sr[i]; return CA.tipMonth(rotSerie(r, gran), [['Previstas', String(r.tot.prev), 'var(--c-sky)'], ['Realizadas', String(r.tot.real), 'var(--c-green)']], 'Realizadas incluem antecipações e regularizações'); } });
     }
     var leg = graf === 'producao' ? '<span class="pr-lg"><i style="background:var(--c-sky)"></i>Previstas<i style="background:var(--c-green)"></i>Realizadas</span>' : graf === 'pendencias' ? '<span class="pr-lg"><i style="background:var(--c-orange)"></i>Serviços<i style="background:var(--c-violet)"></i>Portais</span>' : '<span class="pr-lg"><i style="background:var(--c-blue)"></i>Índice<i class="dash"></i>Meta ' + cfg.meta + '%</span>';
-    return '<section class="ec pr-sec pr-w8"><div class="eh pr-evh">' + abas + gseg + '</div>' + body + '<div class="pr-evf">' + leg + '<span>Clique para ver as obrigações</span></div></section>';
+    return '<section class="ec pr-sec"><div class="eh pr-evh">' + abas + gseg + '</div>' + body + '<div class="pr-evf">' + leg + '<span>Clique para ver as obrigações</span></div></section>';
   }
   function portaisCard(M, lista) {
     var PP = IPO.porPortal(M, lista), av = PP.filter(function (p) { return p.avaliadas; }).sort(function (a, b) { return a.taxa - b.taxa; });
@@ -253,8 +264,8 @@
     var anos = IPO.serie(M, lista, 'ano', M.inicio, M.hoje), hoje = M.hoje;
     var mesmo = anos.map(function (r) { var a = r.a, b = a.slice(0, 4) + hoje.slice(4); if (b > r.rotB) b = r.rotB; return IPO.avaliar(M, lista, a, b < hoje ? b : hoje); });
     var body = CA.chart('prdAno', { kind: 'gbars', height: 190, labels: anos.map(function (r) { return r.a.slice(0, 4); }), series: [{ name: 'Ano', color: 'var(--c-blue)', values: anos.map(function (r) { return r.ipo; }) }, { name: 'Mesmo trecho', color: 'var(--c-violet)', values: mesmo.map(function (r) { return r.ipo; }) }], yfmt: function (v) { return Math.round(v) + '%'; }, vfmt: function (v) { return n1(v) + '%'; }, valueLabels: 'all', barMax: 40, tip: function (i) { return CA.tipMonth('Ano de ' + anos[i].a.slice(0, 4) + (anos[i].parcial ? ' · em andamento' : ''), [['Ano', '<b>' + pct(anos[i].ipo) + '</b>', 'var(--c-blue)'], ['1º/jan a ' + ds(hoje), pct(mesmo[i].ipo), 'var(--c-violet)']], anos[i].classe.nome); }, onPick: function (i) { abrirPeriodo(M, lista, anos[i].a, anos[i].b); }, pickWord: 'ano', aria: 'Índice por ano' });
-    var nota = anos.length < 2 ? 'Comparação entre anos a partir de ' + (+hoje.slice(0, 4) + 1) + '.' : 'Lilás: mesmo trecho de cada ano (1º/jan a ' + ds(hoje) + ').';
-    return sec('Evolução anual', '<span class="pr-h-s">' + nota + '</span>', body, 'pr-w6');
+    var nota = anos.length < 2 ? '<p class="pr-note">Comparação entre anos a partir de ' + (+hoje.slice(0, 4) + 1) + '.</p>' : '<div class="pr-evf"><span class="pr-lg"><i style="background:var(--c-blue)"></i>Ano inteiro<i style="background:var(--c-violet)"></i>Só de 1º/jan a ' + ds(hoje) + '</span></div>';
+    return sec('Ano a ano', '', body + nota, 'pr-w6');
   }
   function comparadorLivre(M, lista) {
     var u = U(), res = '';
@@ -265,10 +276,12 @@
     return '<details class="ec pr-sec pr-cmpd"' + (res ? ' open' : '') + '><summary>Comparar dois períodos quaisquer</summary><div class="pr-cmpf"><input type="date" data-prdc="ca" value="' + esc(u.ca) + '" aria-label="Período A, início"><span>a</span><input type="date" data-prdc="cb" value="' + esc(u.cb) + '" aria-label="Período A, fim"><span>com</span><input type="date" data-prdc="cc" value="' + esc(u.cc) + '" aria-label="Período B, início"><span>a</span><input type="date" data-prdc="cd" value="' + esc(u.cd) + '" aria-label="Período B, fim">' + res + '</div></details>';
   }
   function diagnosticoHTML(M, lista) {
-    var g = IPO.diagnostico(M, lista);
+    var g = IPO.diagnostico(M, lista), u = U();
     var bloco = function (t, arr, cls) { return arr.length ? '<div class="pr-dg ' + cls + '"><h3>' + t + '</h3><ul>' + arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : ''; };
-    var esq = bloco('Recomendações', g.recomendacoes, 'act') + bloco('O que piorou', g.causas, 'out') + bloco('O que melhorou', g.melhorias, 'in');
-    return sec('Diagnóstico', '', '<p class="pr-dg-r">' + g.resumo.map(esc).join(' ') + '</p><div class="pr-dgg"><div>' + esq + '</div><div>' + bloco('Pontos de atenção', g.pontos, 'info') + '</div></div>', 'pr-diag');
+    var top = g.recomendacoes.slice(0, 3);
+    var passos = top.length ? '<ol class="pz-passos">' + top.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '';
+    var resto = bloco('Outras recomendações', g.recomendacoes.slice(3), 'act') + bloco('O que piorou', g.causas, 'out') + bloco('O que melhorou', g.melhorias, 'in') + bloco('Pontos de atenção', g.pontos, 'info');
+    return sec('Próximos passos', '', passos + '<details class="pz-mais"><summary>Ver análise completa</summary><p class="pr-dg-r">' + g.resumo.map(esc).join(' ') + '</p><div class="pz-dgg">' + resto + '</div></details>', 'pr-diag');
   }
 
   /* ---------- Detalhamentos ---------- */

@@ -813,6 +813,18 @@
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores neste mês') + '</div>'; return; }
     var s = '<svg width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="' + esc(cfg.aria || 'Gráfico de rosca') + '">', a0 = -Math.PI / 2;
     function pt(a, rr) { return (c + rr * Math.cos(a)).toFixed(2) + ',' + (c + rr * Math.sin(a)).toFixed(2); }
+    if (cfg.anel) { // anel de vidro: arcos grossos de pontas arredondadas sobre um trilho, com reflexo
+      var lw = Math.round(S * .11), rm = S / 2 - lw / 2 - 5, gap = sl.length > 1 ? (lw / 2 + 2.5) / rm : 0;
+      s += '<circle class="an-tr" cx="' + c + '" cy="' + c + '" r="' + rm + '" stroke-width="' + lw + '"/>';
+      sl.forEach(function (x, k) {
+        var a1 = a0 + x.value / tot * Math.PI * 2, b0 = a0 + gap, b1 = Math.max(a1 - gap, b0 + .001), d;
+        if (sl.length === 1) d = 'M' + pt(a0, rm) + 'A' + rm + ',' + rm + ' 0 1 1 ' + pt(a0 + Math.PI, rm) + 'A' + rm + ',' + rm + ' 0 1 1 ' + pt(a0 + 6.2831, rm);
+        else d = 'M' + pt(b0, rm) + 'A' + rm + ',' + rm + ' 0 ' + (b1 - b0 > Math.PI ? 1 : 0) + ' 1 ' + pt(b1, rm);
+        s += '<g class="dn" data-k="' + k + '"><path class="an-sl" d="' + d + '" stroke-width="' + lw + '" style="stroke:' + x.color + '"/><path class="an-br" d="' + d + '" stroke-width="' + (lw * .2).toFixed(1) + '"/></g>';
+        a0 = a1;
+      });
+      s += '</svg>';
+    } else {
     sl.forEach(function (x, k) {
       var frac = x.value / tot, a1 = a0 + frac * Math.PI * 2;
       if (sl.length === 1) s += '<circle class="dn" data-k="0" cx="' + c + '" cy="' + c + '" r="' + ((r + ri) / 2) + '" style="fill:none;stroke:' + x.color + ';stroke-width:' + (r - ri) + '"/>';
@@ -820,6 +832,7 @@
       a0 = a1;
     });
     s += '<circle class="x3" cx="' + c + '" cy="' + c + '" r="' + ((r + ri) / 2) + '" fill="none" stroke="url(#vzS)" stroke-width="' + (r - ri) + '"/></svg>';
+    }
     var ctr = cfg.center ? '<div class="dn-c"><b class="num pv">' + esc(cfg.center.v) + '</b><span>' + esc(cfg.center.l) + '</span></div>' : '';
     box.innerHTML = '<div class="dn-w" style="width:' + S + 'px;height:' + S + 'px">' + s + ctr + '</div><div class="tip" hidden></div>';
     var tip = box.querySelector('.tip'), wrap = box.querySelector('.dn-w');
@@ -879,28 +892,27 @@ CA.snapCharts = function (root) {
 (function () {
   if (window.__ftip) return; window.__ftip = 1;
   var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip'); document.body.appendChild(ft);
-  var px = 0, py = 0, cur = null, hideT = 0, raf = 0, sideX = 0, sideY = 0, lastT = '';
-  /* Movimento suave e sem tremor:
-     1) o tremor natural da mão (1 a 2 px) é ignorado: o balão só segue o cursor depois de 3 px na horizontal e 5 px na vertical;
-     2) entre um ponto e outro o balão desliza com amortecimento (sem transição CSS, que ficava atrasada atrás do mouse);
-     3) enquanto o balão está aberto ele não encolhe quando o conteúdo muda de uma coluna para outra;
-     4) só troca de lado quando falta espaço, e nesse caso vai direto, sem atravessar o cursor. */
-  var ax = 0, ay = 0, gx = null, gy = null, minW = 0, minH = 0;
+  var px = 0, py = 0, dedo = false, cur = null, hideT = 0, raf = 0, lado = 0, lastT = '';
+  /* Balão parado e sem tremor: ele NÃO persegue o cursor. Fica fixo enquanto você está sobre o mesmo ponto do
+     gráfico e só muda de lugar quando o ponto muda (ou quando o cursor vai cobri-lo ou se afasta muito).
+     A troca de lugar é um deslize suave feito pela própria placa de vídeo (transição CSS de transform). */
+  var gx = null, gy = null, ax = 0, ay = 0, novo = true, minW = 0, minH = 0;
   function place() {
     raf = 0; if (!ft.classList.contains('on')) return;
-    if (gx === null) { ax = px; ay = py; }
-    if (Math.abs(px - ax) >= 3) ax = px;
-    if (Math.abs(py - ay) >= 5) ay = py;
-    var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight, sx = sideX, sy = sideY;
-    if (!sideX) sideX = ax + 18 + w > vw - 8 ? -1 : 1; else if (sideX > 0 && ax + 18 + w > vw - 8) sideX = -1; else if (sideX < 0 && ax - 18 - w < 8) sideX = 1;
-    if (!sideY) sideY = ay + 16 + h > vh - 8 ? -1 : 1; else if (sideY > 0 && ay + 16 + h > vh - 8) sideY = -1; else if (sideY < 0 && ay - 16 - h < 8) sideY = 1;
-    var x = sideX > 0 ? ax + 18 : ax - 18 - w, y = sideY > 0 ? ay + 16 : ay - 16 - h;
-    x = Math.max(8, Math.min(vw - w - 8, x)); y = Math.max(8, Math.min(vh - h - 8, y));
-    if (gx === null || sx !== sideX || sy !== sideY) { gx = x; gy = y; }
-    else { gx += (x - gx) * 0.32; gy += (y - gy) * 0.32; if (Math.abs(x - gx) < 0.5) gx = x; if (Math.abs(y - gy) < 0.5) gy = y; }
-    var t = 'translate3d(' + Math.round(gx) + 'px,' + Math.round(gy) + 'px,0)';
+    var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
+    if (!novo && gx !== null) {
+      var cobre = px > gx - 10 && px < gx + w + 10 && py > gy - 10 && py < gy + h + 10;
+      if (!cobre && Math.abs(px - ax) < 150 && Math.abs(py - ay) < 120) return;
+    }
+    novo = false;
+    var cabeDir = px + 20 + w <= vw - 8, cabeEsq = px - 20 - w >= 8;
+    if (!lado || (lado > 0 && !cabeDir) || (lado < 0 && !cabeEsq)) lado = cabeDir ? 1 : cabeEsq ? -1 : 1;
+    var x = lado > 0 ? px + 20 : px - 20 - w, y;
+    if (dedo) { y = py - h - 28; if (y < 8) y = py + 36; } // no toque o balão fica acima do dedo
+    else { y = py - h / 2; if (gy !== null && Math.abs(y - gy) < 28) y = gy; } // pequenas variações de altura não o movem
+    gx = Math.round(Math.max(8, Math.min(vw - w - 8, x))); gy = Math.round(Math.max(8, Math.min(vh - h - 8, y))); ax = px; ay = py;
+    var t = 'translate3d(' + gx + 'px,' + gy + 'px,0)';
     if (t !== lastT) { ft.style.transform = t; lastT = t; }
-    if (gx !== x || gy !== y) raf = requestAnimationFrame(place); // continua deslizando até chegar
   }
   function sched() { if (!raf) raf = requestAnimationFrame(place); }
   /* o balão não muda de tamanho para menos enquanto está aberto: trocar de coluna não faz a caixa pulsar */
@@ -910,8 +922,10 @@ CA.snapCharts = function (root) {
     if (w > minW) { minW = w; ft.style.minWidth = w + 'px'; }
     if (h > minH) { minH = h; ft.style.minHeight = h + 'px'; }
   }
-  document.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
-  document.addEventListener('pointerdown', function (e) { px = e.clientX; py = e.clientY; sched(); }, { passive: true });
+  function onde(e) { px = e.clientX; py = e.clientY; dedo = e.pointerType === 'touch'; sched(); }
+  // na captura: a posição é atualizada antes de o gráfico trocar o conteúdo do balão
+  document.addEventListener('pointermove', onde, { passive: true, capture: true });
+  document.addEventListener('pointerdown', onde, { passive: true, capture: true });
   function sync(tip) {
     if (!tip.hidden && tip.innerHTML.trim()) {
       clearTimeout(hideT); cur = tip;
@@ -920,10 +934,12 @@ CA.snapCharts = function (root) {
         ft._src = tip.innerHTML; ft.innerHTML = tip.innerHTML;
         var a = tip.querySelectorAll('.sw'), z = ft.querySelectorAll('.sw');
         a.forEach(function (sw, i) { if (z[i]) z[i].style.background = getComputedStyle(sw).backgroundColor; });
-        travarTamanho(first);
-      } else if (first) travarTamanho(true);
-      ft.classList.add('on');
-      if (first) { clearTimeout(parkT); sideX = 0; sideY = 0; gx = null; place(); } else sched();
+        travarTamanho(first); novo = true;
+      } else if (first) { travarTamanho(true); novo = true; }
+      if (first) { // aparece já no lugar certo (sem deslizar do canto), só esmaecendo
+        clearTimeout(parkT); lado = 0; gx = null; gy = null; novo = true;
+        ft.classList.add('nomove', 'on'); place(); void ft.offsetWidth; ft.classList.remove('nomove');
+      } else sched();
     } else if (tip === cur) {
       clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; estacionar(); } }, 90);
     }
@@ -931,7 +947,7 @@ CA.snapCharts = function (root) {
   /* Depois de sumir, o balão volta para o canto da tela: parado fora da área visível, o iPhone passava a
      deixar a página rolar para o lado. */
   var parkT = 0;
-  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; ft.style.minWidth = ''; ft.style.minHeight = ''; } }, 220); }
+  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.classList.add('nomove'); ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; gy = null; ft.style.minWidth = ''; ft.style.minHeight = ''; } }, 220); }
   function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } estacionar(); }
   CA.hideTip = esconder;
   /* Só olha para os balões dos gráficos: antes cada mudança em qualquer parte da página (listas, menus,
