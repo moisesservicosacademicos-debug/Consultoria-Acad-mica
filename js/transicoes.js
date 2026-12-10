@@ -7,7 +7,7 @@
 (function (CA) {
   'use strict';
   var mqTela = matchMedia('(max-width: 900px)'), mqCalmo = matchMedia('(prefers-reduced-motion: reduce)');
-  var DUR = 340; // ms, o mesmo ritmo das telas do sistema
+  var DUR = 400; // ms, o mesmo ritmo das telas do sistema
   var ativo = function () { return mqTela.matches && !mqCalmo.matches && !document.hidden; };
   var mov = CA.mov = { ativo: ativo, DUR: DUR };
 
@@ -38,7 +38,9 @@
 
   /* Troca de tela com View Transitions: o navegador fotografa a tela antes e depois e anima as duas fotos;
      o cabeçalho, as abas e a barra de baixo ficam parados. Sem suporte, fica o esmaecer simples de antes. */
-  var rodando = null;
+  var rodando = null, pend = [];
+  // trabalho que pode esperar o fim do movimento (gráficos fora da tela)
+  mov.depois = function (f) { if (rodando) pend.push(f); else setTimeout(f, 0); };
   mov.trocar = function (aplicar) {
     if (!CA.S || !CA.S.route) { aplicar(); return; }
     var ant = CA.S.route; CA.parseRoute(); var nova = CA.S.route; CA.S.route = ant;
@@ -51,7 +53,11 @@
     try { tr = document.startViewTransition(function () { aplicar(); }); }
     catch (e) { html.classList.remove('vt', 'vt-' + k); mov.emCurso = false; aplicar(); return; }
     rodando = tr;
-    var fim = function () { if (rodando === tr) { rodando = null; mov.emCurso = false; } html.classList.remove('vt', 'vt-' + k); };
+    var fim = function () {
+      if (rodando === tr) { rodando = null; mov.emCurso = false; }
+      html.classList.remove('vt', 'vt-' + k);
+      var fs = pend; pend = []; fs.forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error(e); } });
+    };
     tr.finished.then(fim, fim);
   };
 
