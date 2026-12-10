@@ -85,8 +85,10 @@ with sync_playwright() as p:
     ok(not pg.is_visible('#ptDock .pnt-card.ask'), '1. card dispensado não volta no mesmo dia')
 
     # 2. Iniciar e encerrar sem classificar
-    pg.click('#ptPill'); pg.click('#ptDock [data-pt=bater]')
-    pg.wait_for_selector('#modal:not([hidden]) #ptSem'); pg.click('#ptSem'); esperar_salvo(pg)
+    pg.click('#ptPill')
+    pg.wait_for_selector('#modal:not([hidden]) #ptOl')
+    ok('sem classificar' in pg.inner_text('#ptOk'), '2. um toque no topo já abre a escolha do trabalho')
+    pg.click('#ptOk'); esperar_salvo(pg)
     a = abertas()
     ok(len(a) == 1 and blocos(a[0]['id'])[0]['vinculo'] is None and blocos(a[0]['id'])[0]['atividade'] is None, '2. ponto iniciado sem classificação')
     ok(pg.locator('.toast', has_text='Ponto iniciado às').count() > 0, '2. confirmação só depois do servidor ("Ponto iniciado às…")')
@@ -97,8 +99,9 @@ with sync_playwright() as p:
     ok(j1['fim'] is not None and len(abertas()) == 0, '2. ponto encerrado sem classificar')
 
     # 3. Iniciar classificado, trocar serviço, pausar e retomar
-    pg.click('#ptPill'); pg.click('#ptDock [data-pt=bater]')
-    classif_modal(pg, opcao='TCC', atividade='Execução'); pg.click('#ptOk'); esperar_salvo(pg)
+    pg.evaluate("""() => CA.commit([{ type: 'upsert', dataset: 'services', uid: 'sv-slides', record: { _uid: 'sv-slides', 'ID Serviço': 'SV-940', _clientId: 'CR-901', Cliente: 'Aluno Fictício Um', 'Serviço/Projeto': 'Slides', 'Valor Total Contratado': '150', 'Status Entrega': 'Em produção', 'Data Contratação': '2026-12-06' } }], 'teste-slides')""")
+    pg.click('#ptPill')
+    classif_modal(pg, opcao='TCC'); ok(pg.inner_text('#ptOk') == 'Começar', '3. escolher o serviço já basta para começar'); pg.click('#ptOk'); esperar_salvo(pg)
     jid = abertas()[0]['id']
     pg.wait_for_timeout(1200)
     pg.click('#ptPill'); pg.click('#ptDock [data-pt=trocarServ]')
@@ -111,7 +114,7 @@ with sync_playwright() as p:
     ok([b['tipo'] for b in bs] == ['trabalho', 'trabalho', 'pausa', 'trabalho'], '3. sequência trabalho → troca → pausa → retomada')
     ok(bs[0]['tipo_nome'] == 'TCC' and bs[1]['tipo_nome'] == 'Slides' and bs[3]['tipo_nome'] == 'Slides' and bs[3]['atividade'] == 'revisao', '3. retomar mantém o serviço e a atividade escolhidos na troca')
     ok(all(bs[i]['fim'] == bs[i + 1]['inicio'] for i in range(3)), '3. cada trecho termina no mesmo instante em que o próximo começa (sem minuto em dobro)')
-    pg.click('#ptPill'); pg.click('#ptDock [data-pt=trocarAtv]')
+    pg.click('#ptPill'); pg.click('#ptDock [data-pt=trocarServ]')
     classif_modal(pg, atividade='Atendimento pelo WhatsApp'); pg.click('#ptOk'); esperar_salvo(pg)
     bs = blocos(jid)
     ok(bs[-1]['atividade'] == 'whatsapp' and bs[-1]['tipo_nome'] == 'Slides', '3. trocar só a atividade mantém o serviço')
@@ -121,14 +124,14 @@ with sync_playwright() as p:
     pg.click('#ptPill'); pg.click('#ptDock [data-pt=trocarServ]')
     pg.wait_for_selector('#modal:not([hidden]) #ptOl')
     ok(pg.locator('#ptOl .pnt-opt', has_text='Artigo científico').count() == 1, '4. serviço recém-lançado aparece no seletor sem recadastro')
-    classif_modal(pg, opcao='Artigo científico', atividade='Execução'); pg.click('#ptOk'); esperar_salvo(pg)
+    classif_modal(pg, opcao='Artigo científico'); pg.click('#ptOk'); esperar_salvo(pg)
     ok(blocos(jid)[-1]['ref_uid'] == 'sv-novo', '4. tempo registrado no serviço novo, com cliente e tipo dele')
 
     # 5. Ajuste em trabalho já entregue (pesquisa por entregues)
     pg.click('#ptPill'); pg.click('#ptDock [data-pt=trocarServ]')
     pg.wait_for_selector('#modal:not([hidden]) #ptOl')
-    ok(pg.locator('#ptOl .pnt-opt', has_text='SV-902').count() == 0, '5. entregues ficam fora da lista até pesquisar')
-    classif_modal(pg, busca='Fictício Dois', opcao='SV-902', atividade='Ajustes após entrega'); pg.click('#ptOk'); esperar_salvo(pg)
+    ok(pg.locator('#ptOl .pnt-opt', has_text='SV-902').count() == 0, '5. entregues não aparecem entre os trabalhos em aberto')
+    classif_modal(pg, atividade='Ajuste após entrega'); classif_modal(pg, opcao='SV-902'); pg.click('#ptOk'); esperar_salvo(pg)
     ok(blocos(jid)[-1]['ref_uid'] == 'sv2' and blocos(jid)[-1]['atividade'] == 'ajustes', '5. ajuste registrado no mesmo trabalho entregue')
     pg.wait_for_timeout(1500)
 
@@ -162,7 +165,7 @@ with sync_playwright() as p:
     pd = desk2.new_page(); pd.on('pageerror', lambda e: erros.append(str(e)))
     entrar(pd)
     pd.evaluate("CA.PontoEstado.dados.aberta = null; CA.pontoAtualizar()")  # simula a tela antiga, antes de saber do celular
-    pd.click('#ptPill'); pd.click('#ptDock [data-pt=bater]'); pd.wait_for_selector('#modal:not([hidden]) #ptSem'); pd.click('#ptSem'); esperar_salvo(pd)
+    pd.click('#ptPill'); pd.wait_for_selector('#modal:not([hidden]) #ptOl'); pd.click('#ptOk'); esperar_salvo(pd)
     ok(len(abertas()) == 1 and pd.evaluate("CA.PontoEstado.dados.aberta.id") == jid, '8. não cria segunda sessão; mostra a que já estava aberta')
     ok(pd.locator('.toast', has_text='Já havia um ponto aberto').count() > 0, '8. aviso de ponto já aberto em outro aparelho')
     pd.click('#ptPill'); pd.click('#ptDock [data-pt=encerrar]'); pd.click('#cfYes'); esperar_salvo(pd)
@@ -189,14 +192,14 @@ with sync_playwright() as p:
     ok('Sobrepõe o ponto de' in pm.inner_text('#ptWarn') and pm.is_disabled('#ptOk'), '10. sobreposição avisada antes de salvar (botão travado)')
     pm.screenshot(path=f'{PRINTS}/10-sobreposicao.png')
     pm.fill('#ptRows [data-f=ini]', '2026-12-01T14:00'); pm.fill('#ptRows [data-f=fim]', '2026-12-01T15:00'); pm.wait_for_timeout(200)
-    pm.click('#ptRows [data-cl]'); classif_modal(pm, busca='SV-902', opcao='SV-902', atividade='Execução'); pm.click('#ptOk2')
+    pm.click('#ptRows [data-cl]'); classif_modal(pm, busca='SV-902', opcao='SV-902'); pm.click('#ptOk2')
     pm.wait_for_selector('#ptRows .pnt-er')
     ok('Slides' in pm.inner_text('#ptRows') and pm.input_value('#ptRows [data-f=ini]') == '2026-12-01T14:00', '10. editor volta da classificação com os horários preservados')
     pm.click('[data-add=trabalho]')
     pm.locator('#ptRows .pnt-er').nth(1).locator('[data-f=ini]').fill('2026-12-02T08:00')
     pm.locator('#ptRows .pnt-er').nth(1).locator('[data-f=fim]').fill('2026-12-02T08:35')
     pm.locator('#ptRows .pnt-er').nth(1).locator('[data-cl]').click()
-    classif_modal(pm, busca='SV-902', opcao='SV-902', atividade='Ajustes após entrega'); pm.click('#ptOk2'); pm.wait_for_selector('#ptRows .pnt-er')
+    classif_modal(pm, atividade='Ajuste após entrega'); classif_modal(pm, busca='SV-902', opcao='SV-902'); pm.click('#ptOk2'); pm.wait_for_selector('#ptRows .pnt-er')
     ok(not pm.is_disabled('#ptOk'), '10. lançamento sem sobreposição liberado')
     salvar_editor(pm)
     man = sql("select id from ponto.jornada where origem = 'manual' and excluida_em is null")
@@ -223,14 +226,20 @@ with sync_playwright() as p:
     ok(kpi == dur(float(tot)), f'12. horas líquidas do mês: tela {kpi} = banco {dur(float(tot))}')
     rec = 720.0
     por_hora = rec / (float(tot) / 3600000)
-    tela_ph = pm.locator('.pnt-k').nth(2).locator('.pnt-k-v').inner_text().replace('\xa0', ' ')
+    tela_ph = pm.locator('.pnt-k').nth(3).locator('.pnt-k-v').inner_text().replace('\xa0', ' ')
     ok(f'{por_hora:.2f}'.replace('.', ',') in tela_ph, f'12. recebimento por hora: tela {tela_ph.splitlines()[0]} ≈ R$ {por_hora:.2f} (R$ 720,00 do mês ÷ horas)')
-    tocar(pm, 'details.pnt-det > summary')
-    soma_vis = {}
-    for v in ['atividade', 'tipo', 'trabalho']:
-        tocar(pm, f'details.pnt-det [data-pt=det][data-v={v}]'); pm.wait_for_timeout(150)
-        soma_vis[v] = pm.evaluate("""() => { const F = PONTO.fechamento(CA.PontoEstado.dados, '%s', 0, new Date()); const l = { atividade: F.porAtividade, tipo: F.porTipo, trabalho: F.porTrabalho }['%s']; return [l.reduce((t, x) => t + x.ms, 0), F.ms]; }""" % (ym, v))
-    ok(all(abs(a - b) < 1 for a, b in soma_vis.values()), '12. as três visões do detalhamento repartem o mesmo total')
+    soma = pm.evaluate("""() => { const F = PONTO.fechamento(CA.PontoEstado.dados, '%s', 0, new Date()); return [F.porAtividade, F.porTipo, F.porTrabalho].map(l => l.reduce((t, x) => t + x.ms, 0) - F.ms); }""" % ym)
+    ok(all(abs(d) < 1 for d in soma), '12. as três visões repartem o mesmo total')
+    ok(pm.locator('.pnt-tab tbody tr').count() == pm.evaluate("PONTO.fechamento(CA.PontoEstado.dados, '%s', 0, new Date()).porTrabalho.length" % ym), '12. uma linha por trabalho na tabela de horas e valor')
+
+    # 12b. Agendamento em aberto: um toque em "Começar" registra execução com o nome dele
+    pm.evaluate("""() => CA.commit([{ type: 'upsert', dataset: 'schedules', uid: 'ag-novo', record: { _uid: 'ag-novo', ID: 'AG-901', Tipo: 'Reunião', 'Cliente/Aluno': 'Aluno Fictício Um', 'Descrição': 'Alinhar entrega', 'Data agendada': '2030-01-10', Status: 'Pendente' } }], 'teste-agenda')""")
+    pm.goto(URL + '#/ponto/hoje'); pm.wait_for_selector('.pnt-ab')
+    linha = pm.locator('.pnt-ab .row', has_text='Alinhar entrega')
+    linha.locator('[data-pt=comecar]').evaluate("e => e.scrollIntoView({ block: 'center' })"); linha.locator('[data-pt=comecar]').click(); esperar_salvo(pm)
+    b = sql("select vinculo, outro_desc, atividade from ponto.bloco where fim is null")
+    ok(len(b) == 1 and b[0]['vinculo'] == 'outro' and b[0]['outro_desc'] == 'Agendamento: Alinhar entrega · Aluno Fictício Um' and b[0]['atividade'] == 'execucao', '12b. agendamento em aberto começa com um toque e fica identificado')
+    ok(pm.locator('.pnt-ab .row.agora', has_text='Alinhar entrega').count() == 1, '12b. a lista marca o trabalho que está no ponto')
     pm.screenshot(path=f'{PRINTS}/12-fechamento-celular.png', full_page=True)
     sv2 = sql("select sum(extract(epoch from b.fim - b.inicio)) * 1000 ms from ponto.bloco b join ponto.jornada j on j.id = b.jornada_id where b.ref_uid = 'sv2' and b.tipo = 'trabalho' and j.excluida_em is null")[0]['ms']
     pm.evaluate("CA.action('sv', { getAttribute: () => 'sv2' })"); pm.wait_for_selector('#drawer .pnt-ficha')
