@@ -9,18 +9,12 @@
   var MES3U = function (ym) { return CA.MES3[+ym.slice(5, 7) - 1].toUpperCase(); };
   function svgOpen(W, H, aria, extra) { return '<svg class="evx ' + (extra || '') + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria || '') + '">'; }
   function grad(id, c1, c2, vert) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (vert === false ? 1 : 0) + '" y2="' + (vert === false ? 0 : 1) + '"><stop offset="0" style="stop-color:' + c1 + '"/><stop offset="1" style="stop-color:' + c2 + '"/></linearGradient>'; }
-  /* Volume (3D) no mesmo padrão do painel: frente, topo mais claro e lateral mais escura */
-  var dark = function (c, p) { return 'color-mix(in srgb, ' + c + ' ' + (p || 68) + '%, #0B1020)'; }, lite = function (c) { return 'color-mix(in srgb, ' + c + ' 76%, #fff)'; };
-  function box3d(x, y, w, h, front, base, d, cls) {
-    var top = 'M' + r2(x) + ',' + r2(y) + 'L' + r2(x + d) + ',' + r2(y - d) + 'L' + r2(x + w + d) + ',' + r2(y - d) + 'L' + r2(x + w) + ',' + r2(y) + 'Z';
-    var side = 'M' + r2(x + w) + ',' + r2(y) + 'L' + r2(x + w + d) + ',' + r2(y - d) + 'L' + r2(x + w + d) + ',' + r2(y + h - d) + 'L' + r2(x + w) + ',' + r2(y + h) + 'Z';
-    return '<g class="' + (cls || 'b') + '"><path d="' + side + '" style="fill:' + dark(base) + '"/><path d="' + top + '" style="fill:' + lite(base) + '"/><rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" style="fill:' + front + '"/></g>';
-  }
-  // barra pendurada abaixo do zero (despesas): só a lateral aparece, o topo fica escondido na linha do zero
-  function box3dDown(x, y, w, h, front, base, d) {
-    var side = 'M' + r2(x + w) + ',' + r2(y) + 'L' + r2(x + w + d) + ',' + r2(y - d) + 'L' + r2(x + w + d) + ',' + r2(y + h - d) + 'L' + r2(x + w) + ',' + r2(y + h) + 'Z';
-    return '<g class="b"><path d="' + side + '" style="fill:' + dark(base) + '"/><rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" style="fill:' + front + '"/></g>';
-  }
+  /* Colunas e barras de vidro (mesmo acabamento do painel). "d" é o espaço da antiga lateral 3D, agora somado à largura */
+  var dark = function (c, p) { return 'color-mix(in srgb, ' + c + ' ' + (p || 68) + '%, #0B1020)'; };
+  function box3d(x, y, w, h, front, base, d, cls) { return '<g class="' + (cls || 'b') + '">' + CA.vidro(x, y, w + d, h, front) + '</g>'; }
+  function box3dDown(x, y, w, h, front, base, d) { return '<g class="b">' + CA.vidro(x, y, w + d, h, front, 'down') + '</g>'; }
+  // verniz por cima de um anel (não captura o mouse)
+  function verniz(d) { return '<path class="x3" d="' + d + '" fill="url(#vzS)"/>'; }
   // base em profundidade de um anel (fatias deslocadas para baixo e escurecidas)
   function ringBase(cx, cy, ro, ri, a0, a1, color, dz) { return '<path d="' + arcBand(cx, cy + dz, ro, ri, a0, a1) + '" style="fill:' + dark(color, 62) + '"/>'; }
   function uid(box) { return 'g' + String(box.getAttribute('data-chart') || Math.random()).replace(/[^a-z0-9]/gi, ''); }
@@ -117,6 +111,7 @@
     if (f > 0) s += '<path d="' + (f >= .9999 ? full(ro, ri, cy + dz) : arcBand(cx, cy + dz, ro, ri, a0, ae)) + '" style="fill:var(--ev-cy-d)"/>';
     s += '<path class="trkf" d="' + full(ro, ri, cy) + '"/>';
     if (f > 0) s += '<path class="arc" d="' + (f >= .9999 ? full(ro, ri, cy) : arcBand(cx, cy, ro, ri, a0, ae)) + '" fill="url(#' + id + 'g)"/>';
+    s += verniz(full(ro, ri, cy));
     var txt = (pct < 0 ? '−' : '') + Math.abs(Math.round(pct)) + '%', fs = Math.round(Math.min(ri * .62, 44));
     s += '<text class="rv' + (pct < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);
@@ -132,7 +127,7 @@
     (function () { var b0 = -Math.PI / 2; sl.forEach(function (x) { var b1 = b0 + 2 * Math.PI * x.value / tot; s += x.value / tot >= .9999 ? ringBase(cx, cy, ro, ri, b0, b0 + Math.PI, x.color, dz) + ringBase(cx, cy, ro, ri, b0 + Math.PI, b0 + 2 * Math.PI - 1e-4, x.color, dz) : ringBase(cx, cy, ro, ri, b0, b1, x.color, dz); b0 = b1; }); })();
     sl.forEach(function (x, i) {
       var f = x.value / tot, a1 = a + 2 * Math.PI * f, d = f >= .9999 ? arcBand(cx, cy, ro, ri, a, a + Math.PI) + arcBand(cx, cy, ro, ri, a + Math.PI, a + 2 * Math.PI - 1e-4) : arcBand(cx, cy, ro, ri, a + gap / 2, a1 - gap / 2);
-      s += '<g class="sg" data-t="' + i + '"><path d="' + d + '" style="fill:' + x.color + '"/>';
+      s += '<g class="sg" data-t="' + i + '"><path d="' + d + '" style="fill:' + x.color + '"/>' + verniz(d);
       var p = Math.round(f * 100) + '%', am = (a + a1) / 2, rm = (ro + ri) / 2, th = ro - ri, fsz = th >= 26 ? 13 : 11.5;
       // cabe? largura do texto contra o espaço da fatia na horizontal e na vertical, no ângulo em que o rótulo fica
       var tw = p.length * fsz * .56 + 4, tht = fsz + 2, arc = 2 * Math.PI * rm * f - 4, ca = Math.max(.18, Math.abs(Math.cos(am))), sa = Math.max(.18, Math.abs(Math.sin(am)));
@@ -150,7 +145,7 @@
 
   /* ===== Mostrador com ponteiro: este ano contra o mesmo período do ano anterior ===== */
   K.evneedle = function (box, cfg) {
-    var W = Math.max(150, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170);
+    var W = Math.max(120, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170);
     var ro = Math.floor(Math.min(W * .33, (H - 46) / 1.62)), cx = Math.round(W / 2), cy = Math.round(ro + 18), ri = Math.round(ro * .52);
     var A0 = Math.PI * .75, SW = Math.PI * 1.5, ang = function (t) { return A0 + SW * t; };
     var zones = [[0, .5, 'var(--ev-gz-1)'], [.5, .6, 'var(--ev-gz-2)'], [.6, 1, 'var(--ev-gz-3)']];
@@ -162,6 +157,7 @@
       var a = ang(tk[0]), x = cx + (ro + 4) * Math.cos(a), yy = cy + (ro + 4) * Math.sin(a);
       s += '<text class="tk" x="' + r2(x) + '" y="' + r2(yy + (tk[0] === .5 ? -3 : 9)) + '" text-anchor="' + (tk[0] === 0 ? 'end' : tk[0] === 1 ? 'start' : 'middle') + '">' + tk[1] + '</text>';
     });
+    s += verniz(arcBand(cx, cy, ro, ri, ang(0), ang(1)));
     var ok = cfg.ratio != null && isFinite(cfg.ratio);
     if (ok) {
       var t = Math.max(0, Math.min(1, cfg.ratio / 2)), a = ang(t), ln = ro * .9, bw = Math.max(3, ro * .07);
@@ -224,7 +220,7 @@
     Rw.forEach(function (r, i) {
       var yc = 2 + rh * i + rh / 2, w = Math.max(2, bmax * r.v / mx);
       s += '<g class="hr" data-t="' + i + '"><rect class="hl" x="0" y="' + r2(yc - rh / 2) + '" width="' + W + '" height="' + r2(rh) + '" rx="5"/><text class="hn" x="' + nw + '" y="' + r2(yc + 4) + '" text-anchor="end">' + esc(G.cut(r.name, nw, 6.2)) + '</text>'
-        + box3d(x0, yc - bh / 2 + 2, Math.max(2, w - 4), bh - 2, r.color, r.color, 4, 'hb') + '<text class="hv" x="' + r2(x0 + w + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
+        + '<g class="hb">' + CA.vidro(x0, yc - bh / 2 + 1, Math.max(3, w), bh - 1, r.color, 'right') + '</g>' + '<text class="hv" x="' + r2(x0 + w + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
     });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, Rw.map(function (r) { return r.tip; }));
   };
