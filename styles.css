@@ -2307,37 +2307,19 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .rt-top { flex-wrap: nowrap; }
 @media (max-width: 1400px) { .rt { gap: 4px; } .rt-top b { font-size: 1.1rem; } .rt-c { font-size: .6rem; padding: 0 5px; } .rt-r { grid-template-columns: 80px minmax(0, 1fr) auto; } }
 /* receita total em anel (v3.8.8) */
-.rt2 { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 8px; }
-.rt-ring { --s: clamp(84px, 11vh, 118px); flex: none; width: var(--s); height: var(--s); border-radius: 50%; background: conic-gradient(var(--c-green) calc(var(--p) * 1%), var(--c-blue) 0); display: grid; place-items: center; }
 .rt-in { width: 72%; height: 72%; border-radius: 50%; background: var(--ap-bg, var(--surface)); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .rt-in b { font-size: 1.15rem; font-weight: 650; color: var(--ink); }
 .rt-in b.up { color: var(--in); } .rt-in b.dn { color: var(--out); }
 .rt-in small { font-size: .6rem; color: var(--muted); font-weight: 600; }
 .rt-list { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.rt2 .rt-r { display: grid; grid-template-columns: 9px auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
-.rt2 .rt-r i { width: 9px; height: 9px; border-radius: 2px; grid-row: 1; }
-.rt2 .rt-l { font-size: .64rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.rt2 .rt-r b { grid-column: 2; font-size: .8rem; font-weight: 650; color: var(--ink); white-space: nowrap; }
-.drawer .rt2 { position: static; padding: 30px 10px; }
-.drawer .rt-ring { --s: 160px; }
-.rt2 .rt-list { gap: 3px; }
-.rt2 .rt-r { display: flex; align-items: center; gap: 6px; grid-template-columns: none; grid-template-rows: none; padding: 3px 0; border-bottom: 1px solid var(--line); }
-.rt2 .rt-r:last-child { border-bottom: 0; }
-.rt2 .rt-l { flex: 1 1 auto; min-width: 70px; }
-.rt2 .rt-r b { font-size: .74rem; margin-left: 10px; }
 .rt-in b { font-size: .95rem; letter-spacing: 0; }
 .rt-in small { font-size: .56rem; }
-.rt-ring { background: none !important; position: relative; display: block; }
-.rt-ring .chart-box.fill { position: absolute; inset: 0; }
 .chart-box .arg .rs { fill: none; cursor: pointer; transition: opacity .15s; }
 .chart-box.hov .arg .rs:not(.on) { opacity: .45; }
 .chart-box .arg .rv { fill: var(--ink); font-weight: 650; letter-spacing: 0; }
 .chart-box .arg .rv.up { fill: var(--in); } .chart-box .arg .rv.dn { fill: var(--out); }
 .chart-box .arg .rsb { fill: var(--muted); font-size: 9px; font-weight: 600; }
-.rt-ring .tip { white-space: nowrap; z-index: 5; }
 .ap-b:has(.rt2), .ap.ap-total { overflow: visible; }
-.rt2 .chart-box .tip { display: none !important; }
-.rt2 { cursor: default; }
 .rt-tip { position: absolute; z-index: 6; pointer-events: none; white-space: nowrap; }
 
 .rt2 .rt-tip {
@@ -2437,20 +2419,8 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .nc-meta .nc-act { border: 0 !important; padding-top: 0 !important; }
 .nc-top { margin-bottom: 1px; }
 /* análise expandida: receita total cabe no quadro como os demais (v3.9.3) */
-.drawer .rt2 { position: absolute !important; inset: 0; padding: 0 12px !important; gap: 22px; }
-.drawer .rt-ring { --s: clamp(110px, 62%, 150px) !important; width: min(150px, 42%); height: auto; aspect-ratio: 1; }
-.drawer .rt2 .rt-list { min-width: 0; }
-.drawer .rt2 .rt-r b { font-size: .82rem; }
-.drawer .rt2 { gap: 16px; padding: 0 16px !important; }
-.drawer .rt-ring { width: min(140px, 36%) !important; }
-.drawer .rt2 .rt-list { flex: 0 1 auto; max-width: 60%; }
-.rt2 .rt-r > i { display: inline-block !important; flex: none; width: 9px !important; height: 9px !important; border-radius: 2px; }
-.rt2 .rt-r b { flex: none; }
-.drawer .rt2 .rt-r b { font-size: .78rem; margin-left: 6px; }
-.drawer .rt2 { justify-content: center; }
 .drawer .ec-x { height: auto !important; max-height: none !important; min-height: 0; overflow: visible !important; }
 .drawer .ec-x .ag { flex: none !important; }
-@media (max-width: 760px) { .rt2 .rt-l { white-space: normal; min-width: 0; } .drawer .rt2 .rt-list { max-width: none; } }
 /* aviso de atraso refinado (v3.9.4) */
 .nt-alert { width: 372px; border: 1px solid var(--line) !important; border-radius: 14px; background: var(--surface); box-shadow: 0 20px 50px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .06); }
 .nt-alert::before { display: none; }
@@ -3314,4 +3284,81 @@ dd .chip { white-space: normal; max-width: 100%; }
   .es button { min-height: 34px; padding: 4px 10px !important; }
   .pr-nav { height: auto; }
   .pr-nav button { width: 40px; height: 40px; }
+}
+
+/* ===================== Painel "verniz" (v4.12.0) =====================
+   Só o painel principal e a análise expandida. Uma peça de destaque (Receita total), o resto calmo:
+   cantos amplos, sem faixas cinza nem quadros dentro de quadros, volume com brilho nos gráficos. */
+.erp > .ec { border-radius: 18px; }
+.erp .eh, .ec-x .eh { border-bottom: 0; }
+.erp .eh h2 { font-size: 1rem; }
+.erp .seg.es { border: 0; border-radius: 99px; padding: 2px; background: color-mix(in srgb, var(--c-blue) 9%, transparent); }
+.erp .seg.es button { border: 0; border-radius: 99px; }
+.erp .seg.es button[aria-pressed="true"] { background: linear-gradient(180deg, #4C86EE, #2459C4); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 8px rgba(36, 89, 196, .35); }
+.erp .eh-x, .erp .eh-m { border-radius: 99px; }
+
+.ag { --aq-1: #19B5E8; --aq-2: #7B61F0; --aq-3: #FF9A3D; --aq-4: #18BF8C; --tp-a: #3D7BF0; --tp-b: #FFA23E; }
+[data-theme="dark"] .ag { --tp-a: #5B95F5; --tp-b: #FFB057; }
+.ap-comparativo { --aq-4: #3D7BF0; --aq-1: #9DB9F5; }
+[data-theme="dark"] .ap-comparativo { --aq-4: #5B95F5; --aq-1: #455C93; }
+.ap-servicos { --ranking-cor: #0FB5A2 !important; }
+.ap-clientes { --ranking-cor: #7B61F0; }
+.ag .ap { border: 0; border-radius: 14px; background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .6)); box-shadow: inset 0 0 0 1px rgba(61, 123, 240, .09), inset 0 1px 0 #fff, 0 8px 20px -14px rgba(31, 62, 140, .35); }
+[data-theme="dark"] .ag .ap { background: linear-gradient(180deg, rgba(38, 55, 90, .6), rgba(24, 36, 62, .55)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), inset 0 1px 0 rgba(255, 255, 255, .07), 0 10px 22px -16px #000; }
+.ag .ap-h { background: transparent; border: 0; justify-content: flex-start; padding-left: 12px; padding-right: 12px; }
+
+/* peça de destaque: Receita total */
+.ag .ap.ap-total { background: radial-gradient(90% 90% at 100% 0%, rgba(139, 108, 255, .75), transparent 60%), radial-gradient(80% 80% at 0% 110%, rgba(24, 191, 190, .5), transparent 62%), linear-gradient(145deg, #14265E 0%, #1E43A0 60%, #2B62CF 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 14px 28px -14px rgba(27, 57, 140, .7); position: relative; overflow: hidden; }
+.ag .ap.ap-total::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, rgba(255, 255, 255, .17) 0%, rgba(255, 255, 255, .05) 34%, transparent 34.4%); }
+.ag .ap-total .ap-h b { color: #fff; }
+.ag .ap-total .ap-h small { color: rgba(255, 255, 255, .72); }
+.ag .ap-total .ap-b { container-type: size; }
+.ag .ap-total .rt2 { display: flex; flex-direction: column; justify-content: center; gap: clamp(3px, 5cqh, 12px); width: 100%; height: 100%; min-height: 0; padding: 0 14px 8px; color: #fff; position: relative; z-index: 1; }
+.rt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rt-big { font-size: clamp(1.25rem, 22cqh, 2.15rem); font-weight: 650; line-height: 1.05; letter-spacing: 0; white-space: nowrap; }
+.rt-var { font-size: .74rem; font-weight: 650; padding: 3px 9px; border-radius: 99px; white-space: nowrap; background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.rt-var.up { background: linear-gradient(180deg, #5BF0BC, #27D39A); color: #06392A; }
+.rt-var.dn { background: linear-gradient(180deg, #FFA0A4, #FF7378); color: #4A0A0D; }
+.ag .ap-total .rt-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.ag .ap-total .rt-r { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 9px; border: 0; padding: 0; font-size: .74rem; }
+.ag .ap-total .rt-l { color: rgba(255, 255, 255, .78); }
+.ag .ap-total .rt-r b { color: #fff; font-size: .8rem; }
+.rt-t { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25); overflow: hidden; }
+.ag .ap-total .rt-t i { display: block; width: 0; height: 100%; border-radius: 99px; }
+.ag .ap-total .rt-r.a .rt-t i { background: linear-gradient(180deg, #A8FFE0 0%, #35E3AC 45%, #17B985 100%); box-shadow: 0 0 10px rgba(53, 227, 172, .65); }
+.ag .ap-total .rt-r.b .rt-t i { background: linear-gradient(180deg, #E4ECFF 0%, #A9C0F7 45%, #86A3EA 100%); }
+.rt-foot { font-size: .72rem; color: rgba(255, 255, 255, .72); }
+.rt-foot b { color: #fff; font-weight: 600; margin-left: 4px; }
+@container (max-height: 112px) { .rt-foot { display: none; } }
+
+/* gráficos */
+.chart-box .vz-sombra { fill: rgba(40, 62, 130, .17); }
+[data-theme="dark"] .chart-box .vz-sombra { fill: rgba(0, 0, 0, .45); }
+.chart-box .vz-trilho { fill: color-mix(in srgb, var(--ranking-cor) 10%, transparent); }
+.chart-box .a3d .vz-c { fill: var(--ink); font-weight: 700; }
+.chart-box .a3d .vz-s { fill: var(--muted); font-size: 9.5px; }
+.chart-box .a3d .cl-b { fill: transparent; stroke: none; }
+.chart-box .a3d .cl:hover .cl-b, .chart-box .a3d .cl.on .cl-b { fill: color-mix(in srgb, var(--c-blue) 11%, transparent); }
+.chart-box .a3d .cl-t { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; letter-spacing: 0; }
+.chart-box .a3d .cl-p { fill: var(--muted); font-weight: 500; font-size: 10.5px; }
+.chart-box .a3d .cl-v { font-size: 12px; }
+.erp .chart-box line.gl:not(.z), .ec-x .chart-box line.gl:not(.z) { stroke-dasharray: 2 4; }
+
+/* indicadores do topo: verniz colorido, sem a faixa lateral */
+.erp > .ek-row .ek { border: 0; border-radius: 18px; background: radial-gradient(75% 140% at 100% 0%, color-mix(in srgb, var(--k) 24%, transparent), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .68)); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--k) 16%, transparent), 0 10px 22px -16px color-mix(in srgb, var(--k) 70%, transparent); }
+[data-theme="dark"] .erp > .ek-row .ek { background: radial-gradient(75% 140% at 100% 0%, color-mix(in srgb, var(--k) 30%, transparent), transparent 70%), linear-gradient(180deg, rgba(34, 50, 82, .85), rgba(22, 33, 56, .85)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px color-mix(in srgb, var(--k) 24%, transparent), 0 12px 24px -18px #000; }
+.erp > .ek-row .ek:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 1px color-mix(in srgb, var(--k) 40%, transparent), 0 14px 26px -14px color-mix(in srgb, var(--k) 65%, transparent); }
+.erp > .ek-row .ek::before { content: none; }
+.erp > .ek-row .ek .ek-i { width: 38px; height: 38px; border-radius: 13px; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--k) 62%, #fff), var(--k) 55%, color-mix(in srgb, var(--k) 78%, #10173A)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 7px 14px -5px color-mix(in srgb, var(--k) 75%, transparent); }
+
+/* listas */
+.erp .el { border-top-color: color-mix(in srgb, var(--line) 65%, transparent); border-radius: 10px; }
+.erp button.el:hover { background: color-mix(in srgb, var(--c-blue) 8%, transparent); }
+.erp .el .av, .erp .el .st { background: linear-gradient(160deg, color-mix(in srgb, var(--c) 58%, #fff), var(--c) 58%, color-mix(in srgb, var(--c) 80%, #10173A)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 5px 10px -5px color-mix(in srgb, var(--c) 80%, transparent); }
+
+@media (prefers-reduced-transparency: reduce) { .ag .ap:not(.ap-total), .erp > .ek-row .ek { background: var(--surface); } }
+.ag .ap-total .rt2 .rt-big { color: #fff; text-shadow: 0 2px 10px rgba(8, 18, 60, .45); }
+@media (min-width: 1280px) {
+  .erp > .ek-row .ek { padding-right: 62px; }
+  .erp > .ek-row .ek .ek-i { display: grid; position: absolute; right: 14px; top: 50%; margin-top: -19px; }
 }
