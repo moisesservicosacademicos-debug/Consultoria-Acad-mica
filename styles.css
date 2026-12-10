@@ -3373,8 +3373,8 @@ dd .chip { white-space: normal; max-width: 100%; }
                radial-gradient(36% 40% at 14% 96%, rgba(255, 162, 62, .17), transparent 70%);
   --gl-card: rgba(255, 255, 255, .56);
   --gl-card-2: rgba(255, 255, 255, .40);
-  --gl-float: rgba(250, 252, 255, .74);
-  --gl-blur: blur(20px) saturate(170%);
+  --gl-float: rgba(250, 252, 255, .82);
+  --gl-blur: blur(28px) saturate(160%);
 }
 [data-theme="dark"] {
   --gl-canvas: radial-gradient(52% 48% at 12% 6%, rgba(74, 134, 240, .30), transparent 70%),
@@ -3383,7 +3383,7 @@ dd .chip { white-space: normal; max-width: 100%; }
                radial-gradient(36% 40% at 14% 96%, rgba(255, 162, 62, .07), transparent 70%);
   --gl-card: rgba(22, 34, 60, .60);
   --gl-card-2: rgba(32, 47, 80, .46);
-  --gl-float: rgba(18, 28, 50, .74);
+  --gl-float: rgba(18, 28, 50, .83);
 }
 
 /* cartões que ainda eram sólidos */
@@ -3399,17 +3399,17 @@ dd .chip { white-space: normal; max-width: 100%; }
 #view input:not([type="checkbox"]):not([type="radio"]), #view select, #view textarea { background-color: color-mix(in srgb, var(--surface) 70%, transparent); }
 
 /* janelas, gavetas e balões: translúcidos, dá para perceber o que está atrás */
-.overlay { background: rgba(14, 22, 56, .22); -webkit-backdrop-filter: blur(3px) saturate(130%); backdrop-filter: blur(3px) saturate(130%); }
+.overlay { background: rgba(14, 22, 56, .24); -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%); }
 [data-theme="dark"] .overlay { background: rgba(3, 6, 20, .42); }
 .modal, .menu, .nt-panel, .pnt-card, .idle-warn .iw-c { background: linear-gradient(150deg, color-mix(in srgb, #7FA8FF 13%, transparent), transparent 45%), var(--gl-float); }
 .modal { border-radius: 22px; }
-.drawer { background: linear-gradient(160deg, rgba(120, 160, 255, .18), transparent 40%), color-mix(in srgb, var(--paper) 66%, transparent); }
+.drawer { background: linear-gradient(160deg, rgba(120, 160, 255, .18), transparent 40%), color-mix(in srgb, var(--paper) 78%, transparent); }
 .drawer-h { background: linear-gradient(105deg, rgba(34, 82, 166, .86), rgba(86, 92, 205, .80) 70%, rgba(40, 130, 190, .78)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
 [data-theme="dark"] .drawer-h { background: linear-gradient(105deg, rgba(24, 52, 108, .86), rgba(58, 54, 138, .80) 70%, rgba(20, 82, 128, .78)); }
 .drawer .panel, .drawer .ec, .modal .panel { background: var(--gl-card); }
 .modal input:not([type="checkbox"]):not([type="radio"]), .modal select, .modal textarea { background-color: color-mix(in srgb, var(--surface) 78%, transparent); }
 .modal-f { border-top-color: var(--gl-hair); }
-#ftip { background: linear-gradient(150deg, rgba(74, 112, 220, .30), transparent 55%), rgba(20, 34, 78, .80) !important; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); border: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 14px !important; }
+#ftip { background: linear-gradient(150deg, rgba(74, 112, 220, .30), transparent 55%), rgba(20, 34, 78, .97) !important; border: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 14px !important; }
 
 /* ícones de vidro */
 .si, .sb-i .ar, .pnt-ic {
@@ -3449,12 +3449,12 @@ dd .chip { white-space: normal; max-width: 100%; }
 :root:not([data-theme="dark"]) .ag .ap-total .rt-r.b .rt-t i { background: linear-gradient(180deg, #A9C3FA 0%, #6F94EA 50%, #587EDB 100%); }
 
 /* celular: desfoque menor, para rolar leve */
-@media (max-width: 900px) { :root { --gl-blur: blur(12px) saturate(150%); } }
+@media (max-width: 900px) { :root { --gl-blur: blur(18px) saturate(150%); } }
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-theme="dark"] { --gl-card: var(--surface); --gl-card-2: var(--surface); --gl-float: var(--surface); }
   .drawer { background: var(--paper); }
   .drawer-h { background: var(--hdr); }
-  .overlay, #ftip { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* faixa do "Resultado do mês": vidro claro no tema claro, vidro azul no escuro (texto acompanha) */
 .ledger { background: radial-gradient(60% 140% at 100% 0%, rgba(140, 108, 245, .20), transparent 65%), radial-gradient(50% 130% at 0% 110%, rgba(24, 190, 178, .18), transparent 66%), var(--gl-card) !important; color: var(--ink); }
@@ -3470,3 +3470,17 @@ dd .chip { white-space: normal; max-width: 100%; }
 .facts { background: var(--gl-card); border-radius: 14px; border-color: var(--gl-hair); }
 .drawer .facts > div { box-shadow: 0 0 0 .5px var(--gl-hair); }
 @media (max-width: 600px) { .ix-i { margin: 0; padding-left: 0; padding-right: 0; } }
+
+/* Menu da conta e central de avisos: o desfoque fica num véu de tela inteira atrás do quadro, e não no próprio quadro.
+   Desfoque no quadro que aparece e some deixava um traço preso na tela no Chrome (ver v4.11.1); as bordas do véu
+   coincidem com as da tela, então não há traço para sobrar. O véu não captura cliques: tocar fora continua fechando. */
+body:has(> #menu:not([hidden]))::after, body:has(> #notifPanel:not([hidden]))::after {
+  content: ''; position: fixed; inset: 0; z-index: 68; pointer-events: none;
+  background: rgba(14, 22, 56, .12); -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%);
+}
+[data-theme="dark"] body:has(> #menu:not([hidden]))::after, [data-theme="dark"] body:has(> #notifPanel:not([hidden]))::after { background: rgba(3, 6, 20, .34); }
+#menu, #notifPanel { z-index: 80; }
+@media (prefers-reduced-transparency: reduce) {
+  body:has(> #menu:not([hidden]))::after, body:has(> #notifPanel:not([hidden]))::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .menu, .nt-panel { background: var(--surface); }
+}
