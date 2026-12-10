@@ -806,7 +806,7 @@
       + '<div><div class="lb">Lucro acumulado até este mês</div><div class="vl sm num pv gold">' + brl0(accYm.rec - accYm.desp) + '</div><div class="ft">receita acumulada de ' + brl0(accYm.rec) + '</div></div></section>';
     out += '<section class="panel c6"><div class="panel-h"><h2>Composição da receita</h2></div><div class="panel-b">' + mix(m) + '</div></section>';
     var gk = Object.keys(byG).sort(function (a, b) { return byG[b] - byG[a]; });
-    out += '<section class="panel c6"><div class="panel-h"><h2>Despesas por grupo</h2></div><div class="panel-b">' + (gk.length ? '<div class="mix-l">' + gk.map(function (g) { return '<span class="sw" style="background:var(--out)"></span><span>' + esc(g) + '</span><span class="v num">' + brl(byG[g]) + '</span>'; }).join('') + '</div>' : empty('Sem despesas neste mês')) + '</div></section>';
+    out += '<section class="panel c6"><div class="panel-h"><h2>Despesas por grupo</h2></div><div class="panel-b">' + (gk.length ? '<div class="mix-g">' + gk.map(function (g) { return '<div><span>' + esc(g) + '</span><span class="v num">' + brl(byG[g]) + '</span><span class="mix"><i style="width:' + Math.max(2, byG[g] / byG[gk[0]] * 100) + '%;background:var(--out)"></i></span></div>'; }).join('') + '</div>' : empty('Sem despesas neste mês')) + '</div></section>';
     out += '</div>';
     return out;
   };
