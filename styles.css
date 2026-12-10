@@ -3727,3 +3727,11 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 @keyframes mvDesce { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes mvJanela { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes mvJanelaSai { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -50%) scale(.94); } }
+
+/* Pente fino (v4.16.1): área de toque confortável nos controles pequenos, sem mudar o tamanho visível */
+@media (max-width: 900px) {
+  .evsw, .ar-tabs button, .lnk, .pr-more, .pz-mais > summary, .pr-foot a { position: relative; }
+  .evsw::before, .ar-tabs button::before, .lnk::before, .pr-more::before, .pz-mais > summary::before, .pr-foot a::before { content: ''; position: absolute; inset: -9px -4px; z-index: 1; }
+  .eh-m::after, .eh-x::after { z-index: 1; }
+  .ar-tabs button { min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
+}

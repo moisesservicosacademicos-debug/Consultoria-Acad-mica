@@ -53,6 +53,8 @@
     try { tr = document.startViewTransition(function () { aplicar(); }); }
     catch (e) { html.classList.remove('vt', 'vt-' + k); mov.emCurso = false; aplicar(); return; }
     rodando = tr;
+    // um toque novo interrompe o movimento anterior: isso é esperado e não é erro
+    var calar = function () {}; if (tr.ready) tr.ready.catch(calar); if (tr.updateCallbackDone) tr.updateCallbackDone.catch(calar);
     var fim = function () {
       if (rodando === tr) { rodando = null; mov.emCurso = false; }
       html.classList.remove('vt', 'vt-' + k);
