@@ -3186,7 +3186,7 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 
 /* ===================== Aplicativo instalado (PWA) ===================== */
 /* Abertura: mesma cor e mesma logo da abertura do Android, para a troca entre as duas não aparecer */
-.splash { background: #1F4E9E; color: rgba(255, 255, 255, .78); transition: opacity .22s ease; }
+.splash { background: #1F4E9E; color: rgba(255, 255, 255, .78); transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
 .splash img { width: 96px; height: auto; animation: none; }
 .splash span { position: absolute; left: 0; right: 0; top: calc(50% + 66px); text-align: center; opacity: 0; animation: splash-txt .3s ease 1.2s forwards; }
 .splash.sai { opacity: 0; pointer-events: none; }
@@ -3604,7 +3604,17 @@ dd .chip { white-space: normal; max-width: 100%; }
   .pnt-ab .val { text-align: left; flex: 1; }
 }
 /* o aviso de prazos não pode cobrir o botão do ponto: quando os dois aparecem em telas menores, o aviso sobe */
-@media (max-width: 1000px) { body:has(.pnt-dock:not([hidden])) .nt-alert { top: calc(var(--hdr-h) + 8px + var(--sat, 0px)); bottom: auto; } }
+/* Celular e tablet: o aviso de pendências fica SEMPRE no topo, desde o primeiro instante.
+   Antes ele nascia embaixo e pulava para cima quando o ponto terminava de carregar. */
+@media (max-width: 1000px) {
+  .nt-alert { top: calc(var(--hdr-h) + 8px + var(--sat, 0px)); bottom: auto; }
+  .nt-alert:not([hidden]) { animation: naInTopo .42s cubic-bezier(.16, 1, .3, 1) both; }
+  /* o cartão do ponto chega com calma, sem surgir de repente */
+  .pnt-dock:not([hidden]) { animation: naInBaixo .42s cubic-bezier(.16, 1, .3, 1) both; }
+}
+@keyframes naInTopo { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes naInBaixo { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1000px) and (prefers-reduced-motion: reduce) { .nt-alert:not([hidden]), .pnt-dock:not([hidden]) { animation: none; } }
 .pnt-tab tbody th { background: none; color: var(--ink); font-size: var(--fs-s); text-transform: none; letter-spacing: 0; position: static; }
 .pnt-tab thead th { background: none; }
 .pnt-tab .pnt-link { font-size: var(--fs-s); }

@@ -11,7 +11,7 @@
     if (on) { el.classList.remove('sai'); el.hidden = false; return; }
     if (el.hidden) return;
     el.classList.add('sai');
-    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai'); }, 240);
+    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai'); }, 460);
   }
   CA.splash = splash;
 
@@ -40,8 +40,10 @@
     entrando = false;
     if (!S.user || !S.data) return showLogin(); // a sessão foi encerrada enquanto a base carregava
     if (CA.idle) CA.idle.iniciar();
-    $('login').hidden = true; $('app').hidden = false; splash(false);
+    $('login').hidden = true; $('app').hidden = false;
+    // monta a tela por baixo da abertura e só depois a esmaece: o esmaecer não disputa o processador com os gráficos
     CA.parseRoute(); CA.render(true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { splash(false); }); });
     startPoll();
   }
   function startPoll() {
