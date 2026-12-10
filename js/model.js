@@ -98,7 +98,7 @@
       var ent = s['Status Entrega'] || 'Em produção', prazo = CA.normDate(s['Data Entrega Prevista']);
       var vinc = s['Vínculo do projeto'] || (s._serviceClassV438 === 'recurring-extra' ? 'Extra de recorrente' : 'Serviço eventual');
       var done = ent === 'Concluído' || ent === 'Cancelado';
-      return { r: s, uid: s._uid, sid: s['ID Serviço'] || '', cid: s._clientId || '', nome: s.Cliente || '', servico: s['Serviço/Projeto'] || 'Serviço', total: total, rec: rec, saldo: Math.max(0, r2(saldo)), ent: ent, fin: s['Status Financeiro'] || '', vinc: vinc, extra: /recorrente/i.test(vinc), prazo: prazo, dc: CA.normDate(s['Data Contratação']), entregue: CA.normDate(s['Data Entrega Real'] || s['Entrega real']), done: done, dias: CA.isISO(prazo) ? CA.days(hoje, prazo) : null, proxPgto: CA.normDate(s['Data Prevista Próx. Pgto']), tel: s.WhatsApp || '' };
+      return { r: s, uid: s._uid, sid: s['ID Serviço'] || '', cid: s._clientId || '', nome: s.Cliente || '', servico: s['Serviço/Projeto'] || 'Serviço', total: total, rec: rec, saldo: Math.max(0, r2(saldo)), ent: ent, fin: s['Status Financeiro'] || '', vinc: vinc, extra: /recorrente/i.test(vinc), prazo: prazo, dc: CA.normDate(s['Data Contratação']), entregue: CA.normDate(s['Data Entrega Real'] || s['Entrega real']), done: done, dias: CA.isISO(prazo) ? CA.days(hoje, prazo) : null, proxPgto: saldo > 0 ? CA.normDate(s['Data Prevista Próx. Pgto']) : '', tel: s.WhatsApp || '' };
     }).sort(function (a, b) { return (b.dc || '').localeCompare(a.dc || '') || b.sid.localeCompare(a.sid); });
     M.svByUid = {}; M.services.forEach(function (s) { M.svByUid[s.uid] = s; });
     M.paysOf = function (s) { return M.spay.filter(function (p) { return p.sid === s.sid && (!s.cid || !p.cid || p.cid === s.cid); }); };

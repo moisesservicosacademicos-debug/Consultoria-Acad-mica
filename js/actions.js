@@ -178,7 +178,9 @@
           if (dia >= 1 && dia <= 31 && CA.isISO(ini)) { var due = CA.dueIn(ini.slice(0, 7), dia); if (due < ini) due = CA.proxVenc(ini.slice(0, 7), dia); m.querySelector('#fProx').value = due; }
         };
         if (mc) {
-          mc.onchange = function () { m.querySelector('#mensBox').hidden = !mc.checked; if (mc.checked) m.querySelector('#fTipo').value = 'Cliente recorrente'; };
+          var tp = m.querySelector('#fTipo');
+          mc.onchange = function () { m.querySelector('#mensBox').hidden = !mc.checked; if (mc.checked) tp.value = 'Cliente recorrente'; else if (tp.value === 'Cliente recorrente') tp.value = 'Cliente não recorrente'; };
+          tp.onchange = function () { mc.checked = tp.value === 'Cliente recorrente'; m.querySelector('#mensBox').hidden = !mc.checked; };
           m.querySelector('#fDia').oninput = calc; m.querySelector('#fIni').onchange = calc;
         }
         m.querySelector('#bOk').onclick = function () {
@@ -473,12 +475,14 @@
       + '<div class="full" id="cOld">' + field('sC', 'Escolha o cliente', sel('sC', clientOptions(M, cid))) + '</div>'
       + '<div class="form-grid full" id="cNew" hidden>' + field('sNN', 'Nome do cliente novo', inp('sNN', 'text', '')) + field('sNT', 'WhatsApp', inp('sNT', 'tel', '', ' inputmode="tel"')) + '</div>'
       + field('sS', 'Serviço', '<input id="sS" list="svNames" autocomplete="off"><datalist id="svNames">' + M.serviceNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>', '')
-      + field('sVinc', 'Tipo', sel('sVinc', opts([['eventual', 'Serviço eventual'], ['extra', 'Extra de mensalista']], 'eventual')), '')
+      + '<div id="vBox" hidden>' + field('sVinc', 'Tipo', sel('sVinc', opts([['eventual', 'Serviço eventual'], ['extra', 'Extra de mensalista']], 'eventual'))) + '</div>'
       + field('sT', 'Valor total', money('sT', ''), '')
       + field('sDC', 'Data da contratação', inp('sDC', 'date', CA.today()), '')
       + field('sPz', 'Prazo de entrega', inp('sPz', 'date', ''), '')
       + field('sPg', 'Pagamento agora', sel('sPg', opts([['none', 'Nada recebido ainda'], ['entrada', 'Entrada (parte do valor)'], ['unico', 'Pagamento integral']], 'none')), '')
-      + '<div class="form-grid full" id="pBox" hidden>' + field('sPV', 'Valor recebido', money('sPV', '')) + field('sPD', 'Data do pagamento', inp('sPD', 'date', CA.today(), ' max="' + CA.today() + '"')) + field('sPF', 'Forma', sel('sPF', opts(CA.FORMAS, 'Pix'))) + field('sPP', 'Próximo pagamento previsto', inp('sPP', 'date', '')) + '</div>'
+      + '<div class="form-grid full" id="pBox" hidden><div id="vrBox">' + field('sPV', 'Valor recebido', money('sPV', '')) + '</div>' + field('sPD', 'Data do pagamento', inp('sPD', 'date', CA.today(), ' max="' + CA.today() + '"')) + field('sPF', 'Forma', sel('sPF', opts(CA.FORMAS, 'Pix'))) + '</div>'
+      + '<div id="ppBox">' + field('sPP', 'Próximo pagamento previsto', inp('sPP', 'date', ''), '', 'Opcional.') + '</div>'
+      + '<div class="review full" id="sInfo" hidden></div>'
       + field('sO', 'Observações', txt('sO', ''), 'full') + '</div>' + ERR;
     CA.modal({
       title: 'Novo serviço', sub: 'Cria o serviço, o prazo de entrega e, se houver, o recebimento no financeiro.', body: body,
@@ -486,11 +490,26 @@
       mount: function (m) {
         var mode = 'old';
         m.querySelector('#bNo').onclick = CA.closeModal;
-        m.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-cm'); m.querySelectorAll('[data-cm]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); m.querySelector('#cOld').hidden = mode !== 'old'; m.querySelector('#cNew').hidden = mode !== 'new'; if (mode === 'new') m.querySelector('#sVinc').value = 'eventual'; }; });
-        var setVinc = function () { var rc = M.rcByCid[val(m, 'sC')]; m.querySelector('#sVinc').value = rc && rc.status === 'Ativo' ? 'extra' : 'eventual'; };
+        m.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-cm'); m.querySelectorAll('[data-cm]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); m.querySelector('#cOld').hidden = mode !== 'old'; m.querySelector('#cNew').hidden = mode !== 'new'; setVinc(); }; });
+        /* "Extra de mensalista" só existe para quem é mensalista: para os demais o campo nem aparece */
+        var setVinc = function () {
+          var id = mode === 'old' ? val(m, 'sC') : '', rc = M.rcByCid[id], c = M.cById[id];
+          m.querySelector('#vBox').hidden = !(rc || (c && c.tipo === 'Cliente recorrente'));
+          m.querySelector('#sVinc').value = rc && rc.status === 'Ativo' ? 'extra' : 'eventual';
+        };
         m.querySelector('#sC').onchange = setVinc; if (cid) setVinc();
-        m.querySelector('#sS').onchange = function () { var c = M.catalog.filter(function (x) { return CA.normS(x.nome) === CA.normS(val(m, 'sS')); })[0]; if (c && !val(m, 'sT') && c.valor) m.querySelector('#sT').value = String(c.promo || c.valor).replace('.', ','); };
-        var pg = m.querySelector('#sPg'); pg.onchange = function () { m.querySelector('#pBox').hidden = pg.value === 'none'; if (pg.value === 'unico') m.querySelector('#sPV').value = val(m, 'sT'); };
+        m.querySelector('#sS').onchange = function () { var c = M.catalog.filter(function (x) { return CA.normS(x.nome) === CA.normS(val(m, 'sS')); })[0]; if (c && !val(m, 'sT') && c.valor) { m.querySelector('#sT').value = String(c.promo || c.valor).replace('.', ','); pagto(); } };
+        /* Mostra só o que a escolha de pagamento exige e diz o que vai acontecer */
+        var pagto = function () {
+          var k = val(m, 'sPg'), t = CA.numOrNaN(val(m, 'sT')), v = CA.numOrNaN(val(m, 'sPV')), box = m.querySelector('#sInfo'), msg = '';
+          m.querySelector('#pBox').hidden = k === 'none';
+          m.querySelector('#vrBox').hidden = k !== 'entrada';
+          m.querySelector('#ppBox').hidden = k === 'unico';
+          if (t > 0 && k === 'unico') msg = 'Recebido <b>' + brl(t) + '</b>. O serviço fica quitado e falta só a entrega.';
+          if (t > 0 && k === 'entrada' && v > 0 && v < t - 0.005) msg = 'Fica faltando receber <b>' + brl(r2(t - v)) + '</b>.';
+          box.innerHTML = msg; box.hidden = !msg;
+        };
+        m.querySelector('#sPg').onchange = pagto; m.querySelector('#sT').oninput = pagto; m.querySelector('#sPV').oninput = pagto;
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
             var servico = val(m, 'sS').replace(/\s+/g, ' '), total = CA.numOrNaN(val(m, 'sT')), dc = val(m, 'sDC'), pz = val(m, 'sPz'), pgm = val(m, 'sPg'), extra = val(m, 'sVinc') === 'extra';
@@ -498,12 +517,12 @@
             if (pz < dc) fail('O prazo de entrega é anterior à contratação.');
             var pv = 0, pd = '', pf = 'Pix', pp = '';
             if (pgm !== 'none') {
-              pv = CA.numOrNaN(val(m, 'sPV')); pd = val(m, 'sPD'); pf = val(m, 'sPF'); pp = val(m, 'sPP');
+              pv = pgm === 'unico' ? total : CA.numOrNaN(val(m, 'sPV')); pd = val(m, 'sPD'); pf = val(m, 'sPF');
               if (!(pv > 0)) fail('Informe o valor recebido.'); if (!CA.isISO(pd)) fail('Informe a data do pagamento.'); if (pd > CA.today()) fail('A data do pagamento não pode ser no futuro.');
               if (pv > total + 0.005) fail('O valor recebido é maior que o total.');
-              if (pgm === 'unico' && Math.abs(pv - total) > 0.005) fail('Pagamento integral precisa ser igual ao total. Use Entrada para parte do valor.');
               if (pgm === 'entrada' && pv >= total - 0.005) fail('Entrada igual ao total. Escolha Pagamento integral.');
             }
+            if (pgm !== 'unico') pp = val(m, 'sPP');
             var data = await CA.fresh(), ts = CA.ts(), ops = [], cli;
             if (mode === 'new') {
               var nn = val(m, 'sNN').replace(/\s+/g, ' '), nt = CA.telDig(val(m, 'sNT'));
@@ -557,19 +576,28 @@
     if (!open.length) { CA.toast('Nenhum serviço com saldo a receber.', true); return; }
     var body = '<div class="form-grid">' + field('rS', 'Serviço', sel('rS', '<option value="">Escolha…</option>' + open.map(function (s) { return '<option value="' + esc(s.uid) + '"' + (s.uid === uid ? ' selected' : '') + '>' + esc(s.sid + ' · ' + s.nome + ' · ' + s.servico + ' · falta ' + brl(s.saldo)) + '</option>'; }).join('')), 'full')
       + field('rV', 'Valor recebido', money('rV', '')) + field('rD', 'Data do pagamento', inp('rD', 'date', CA.today(), ' max="' + CA.today() + '"'))
-      + field('rF', 'Forma', sel('rF', opts(CA.FORMAS, 'Pix'))) + field('rP', 'Próximo pagamento previsto', inp('rP', 'date', ''), '', 'Só se ainda sobrar saldo.')
+      + field('rF', 'Forma', sel('rF', opts(CA.FORMAS, 'Pix'))) + '<div id="rpBox" hidden>' + field('rP', 'Próximo pagamento previsto', inp('rP', 'date', ''), '', 'Opcional.') + '</div>'
       + field('rO', 'Observação (opcional)', inp('rO', 'text', ''), 'full') + '</div><div id="rInfo" class="review" style="margin-top:14px" hidden></div>' + ERR;
     CA.modal({
       title: 'Registrar recebimento de serviço', sub: 'Atualiza o saldo do serviço e lança a entrada no financeiro.', body: body,
       foot: [{ label: 'Cancelar', id: 'bNo' }, { label: 'Registrar recebimento', cls: 'primary', id: 'bOk' }],
       mount: function (m) {
         m.querySelector('#bNo').onclick = CA.closeModal;
+        /* A data do próximo pagamento só aparece quando o valor digitado deixa saldo */
         var info = function () {
-          var s = M.svByUid[val(m, 'rS')], box = m.querySelector('#rInfo'); if (!s) { box.hidden = true; return; }
-          box.hidden = false; box.innerHTML = '<span>Total <b>' + brl(s.total) + '</b>, já recebido <b>' + brl(s.rec) + '</b>, saldo <b>' + brl(s.saldo) + '</b>.</span><span>Se o valor for igual ao saldo, o serviço fica quitado.</span>';
-          if (!val(m, 'rV')) m.querySelector('#rV').value = String(s.saldo).replace('.', ',');
+          var s = M.svByUid[val(m, 'rS')], box = m.querySelector('#rInfo'); if (!s) { box.hidden = true; m.querySelector('#rpBox').hidden = true; return; }
+          var v = CA.numOrNaN(val(m, 'rV')), resta = v > 0 ? r2(s.saldo - v) : 0;
+          m.querySelector('#rpBox').hidden = !(resta > 0.004);
+          box.hidden = false; box.innerHTML = '<span>Total <b>' + brl(s.total) + '</b>, já recebido <b>' + brl(s.rec) + '</b>, saldo <b>' + brl(s.saldo) + '</b>.</span>'
+            + (v > 0 ? '<span>' + (resta > 0.004 ? 'Depois deste, ainda falta <b>' + brl(resta) + '</b>.' : resta < -0.004 ? 'O valor passa do saldo.' : 'Com este valor o serviço fica <b>quitado</b>.') + '</span>' : '');
         };
-        m.querySelector('#rS').onchange = function () { m.querySelector('#rV').value = ''; info(); }; if (uid) info();
+        var escolher = function () {
+          var s = M.svByUid[val(m, 'rS')];
+          m.querySelector('#rV').value = s ? String(s.saldo).replace('.', ',') : '';
+          m.querySelector('#rP').value = s && s.proxPgto >= CA.today() ? s.proxPgto : ''; // mantém a data já combinada
+          info();
+        };
+        m.querySelector('#rS').onchange = escolher; m.querySelector('#rV').oninput = info; if (uid) escolher();
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
             var v = CA.numOrNaN(val(m, 'rV')), d = val(m, 'rD'), f = val(m, 'rF'), pp = val(m, 'rP');
@@ -701,7 +729,7 @@
     var body = '<dl class="facts"><div><dt>Total contratado</dt><dd class="num pv">' + brl(s.total) + '</dd></div><div><dt>Recebido</dt><dd class="num pv in">' + brl(s.rec) + '</dd></div>'
       + '<div><dt>Saldo</dt><dd class="num pv ' + (s.saldo > 0 ? 'warn' : '') + '">' + (s.saldo > 0 ? brl(s.saldo) : 'Quitado') + '</dd></div><div><dt>Tipo</dt><dd>' + esc(s.vinc) + '</dd></div>'
       + '<div><dt>Contratado em</dt><dd class="num">' + (s.dc ? dbr(s.dc) : '—') + '</dd></div><div><dt>Prazo</dt><dd><span class="num">' + (s.prazo ? dbr(s.prazo) : '—') + '</span>' + (!s.done && s.dias !== null ? '<small class="fct-st ' + (s.dias < 0 ? 'late' : s.dias <= 3 ? 'soon' : '') + '">' + esc(CA.prazoTxt(s.dias)) + '</small>' : '') + '</dd></div>'
-      + '<div><dt>Entrega</dt><dd>' + esc(s.ent) + (s.entregue ? ' em ' + dbr(s.entregue) : '') + '</dd></div><div><dt>Próximo pagamento</dt><dd class="num">' + (s.proxPgto ? dbr(s.proxPgto) : '—') + '</dd></div></dl>';
+      + '<div><dt>Entrega</dt><dd>' + esc(s.ent) + (s.entregue ? ' em ' + dbr(s.entregue) : '') + '</dd></div>' + (s.saldo > 0 ? '<div><dt>Próximo pagamento</dt><dd class="num">' + (s.proxPgto ? dbr(s.proxPgto) : 'Sem data') + '</dd></div>' : '') + '</dl>';
     if (s.r['Observações']) body += '<div class="note info">' + esc(s.r['Observações']) + '</div>';
     body += '<section class="panel"><div class="panel-h"><h2>Recebimentos</h2><span class="muted">' + pays.length + '</span></div><div class="panel-b"><div class="rows">' + (pays.length ? pays.map(function (p) {
       return '<div class="row"><div class="main"><b>' + esc(p.parcela || 'Recebimento') + '</b><span>' + dbr(p.data) + ' · ' + esc(p.forma) + '</span></div><div class="val num in">' + brl(p.valor) + '</div><button class="btn-ghost sm danger" data-undo="' + esc(p.uid) + '">' + ic('undo') + 'Estornar</button></div>';
@@ -726,14 +754,16 @@
     CA.modal({
       title: 'Editar serviço', sub: s.sid + ' · ' + s.nome,
       body: '<div class="form-grid">' + field('eS', 'Serviço', inp('eS', 'text', s.servico)) + field('eT', 'Valor total', money('eT', s.total), '', 'O saldo é recalculado com base no que já foi recebido.')
-        + field('eP', 'Prazo de entrega', inp('eP', 'date', s.prazo)) + field('eN', 'Próximo pagamento previsto', inp('eN', 'date', s.proxPgto)) + field('eO', 'Observações', txt('eO', s.r['Observações']), 'full') + '</div>' + ERR,
+        + field('eP', 'Prazo de entrega', inp('eP', 'date', s.prazo)) + '<div id="enBox"' + (s.saldo > 0 ? '' : ' hidden') + '>' + field('eN', 'Próximo pagamento previsto', inp('eN', 'date', s.proxPgto)) + '</div>' + field('eO', 'Observações', txt('eO', s.r['Observações']), 'full') + '</div>' + ERR,
       foot: [{ label: 'Cancelar', id: 'bNo' }, { label: 'Salvar', cls: 'primary', id: 'bOk' }],
       mount: function (m) {
         m.querySelector('#bNo').onclick = CA.closeModal;
+        m.querySelector('#eT').oninput = function () { m.querySelector('#enBox').hidden = !(CA.numOrNaN(val(m, 'eT')) > s.rec + 0.004); };
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
             var nomeS = val(m, 'eS'), t = CA.numOrNaN(val(m, 'eT')), pz = val(m, 'eP');
             if (!nomeS) fail('Informe o serviço.'); if (!(t > 0)) fail('Informe o valor total.'); if (pz && !CA.isISO(pz)) fail('Prazo inválido.');
+            if (pz && pz !== s.prazo && s.dc && pz < s.dc) fail('O prazo de entrega é anterior à contratação.');
             var data = await CA.fresh(), sv = recordOf(data, 'services', uid); if (!sv) fail('Serviço não encontrado.');
             var rec = num(sv['Total Recebido']); if (t < rec - 0.005) fail('O total não pode ser menor que o já recebido (' + brl(rec) + ').');
             var ts = CA.ts(), saldo = r2(t - rec), quit = saldo <= 0.004, wasQuit = /quitado/i.test(sv['Status Financeiro'] || '');
@@ -763,7 +793,7 @@
         m.querySelector('#bNo').onclick = CA.closeModal;
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
-            var d = val(m, 'dD'); if (!CA.isISO(d)) fail('Informe a data.');
+            var d = val(m, 'dD'); if (!CA.isISO(d)) fail('Informe a data.'); if (d > CA.today()) fail('A data não pode ser no futuro.');
             var data = await CA.fresh(), r = recordOf(data, 'deadlines', uid); if (!r) fail('Prazo não encontrado.');
             var pr = CA.normDate(r['Prazo previsto']), diff = CA.isISO(pr) ? CA.days(pr, d) : 0, pts = concPts(diff), ts = CA.ts();
             Object.assign(r, { Status: 'Concluído', 'Entrega real': d, 'Entrega numérica': Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 3), 'Meta cumprida?': diff <= 0 ? 'Sim' : 'Não', 'Situação do prazo': diff <= 0 ? 'Cumprido' : 'Cumprido com atraso', 'Dias (+ atraso / - adiantado)': diff, 'Dias até o prazo': 0, 'Pontuação do prazo': pts, 'Pontuação ponderada': r2(pts * (Number(r.Peso) || 2)), _editedAt: ts, _lastEditedAt: ts });
@@ -929,11 +959,14 @@
         + field('lV', 'Valor potencial', money('lV', c ? c.valor : ''))
         + field('lSt', 'Etapa', sel('lSt', opts(CA.FUNIL, c ? (CA.FUNIL.indexOf(c.status) >= 0 ? c.status : 'Novo contato') : 'Novo contato')))
         + field('lI', 'Interesse', sel('lI', opts(['Frio', 'Morno', 'Quente', 'Muito quente'], c ? c.nivel : 'Morno')))
-        + field('lC', 'Data do contato', inp('lC', 'date', c ? c.contato : CA.today())) + field('lF', 'Próximo retorno', inp('lF', 'date', c ? c.follow : ''))
+        + field('lC', 'Data do contato', inp('lC', 'date', c ? c.contato : CA.today())) + '<div id="lfBox">' + field('lF', 'Próximo retorno', inp('lF', 'date', c ? c.follow : '')) + '</div>'
         + field('lO', 'Observações', txt('lO', c ? c.obs : ''), 'full') + '</div>' + ERR,
       foot: (c && CA.waLink(c.tel) ? [{ label: 'Abrir WhatsApp', id: 'bWa' }] : []).concat([{ label: 'Cancelar', id: 'bNo' }, { label: c ? 'Salvar' : 'Adicionar', cls: 'primary', id: 'bOk' }]),
       mount: function (m) {
         m.querySelector('#bNo').onclick = CA.closeModal;
+        var encerrado = function () { return /^(Convertido\/Fechado|Perdido)$/.test(val(m, 'lSt')); };
+        var retorno = function () { m.querySelector('#lfBox').hidden = encerrado(); };
+        m.querySelector('#lSt').onchange = retorno; retorno();
         var wa = m.querySelector('#bWa'); if (wa) wa.onclick = function () { window.open(CA.waLink(c.tel), '_blank', 'noopener'); };
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
@@ -942,7 +975,7 @@
             if (c) { rec = recordOf(data, 'crm', c.uid); if (!rec) fail('Contato não encontrado.'); }
             else rec = Object.assign({ _uid: 'crm_web_' + CA.slug(nome) + '_' + CA.rnd(5), _clientKey: CA.chaveCli(nome, tel), _createdAt: ts }, CA.creator());
             var dC = val(m, 'lC');
-            Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': val(m, 'lF'), 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
+            Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': encerrado() ? '' : val(m, 'lF'), 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
             await CA.commit([{ type: 'upsert', dataset: 'crm', uid: rec._uid, record: rec }], 'crm', c ? 'Contato atualizado.' : 'Contato adicionado.');
             CA.closeLayers();
           });
