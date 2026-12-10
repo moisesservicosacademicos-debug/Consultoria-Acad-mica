@@ -69,7 +69,7 @@
     if (sc && gs) gs.scrollTop = sc.scrollTop;
     var tira = function () { if (g.parentNode) g.parentNode.removeChild(g); };
     g.addEventListener('animationend', function (e) { if (e.target === g) tira(); });
-    setTimeout(tira, DUR + 200);
+    setTimeout(tira, mov.DUR + 900); // reserva: aparelho lento pode atrasar o fim da animação
   };
   /* Um elemento que sai de cena já fora do documento lógico (a ficha anterior quando outra entra por cima) */
   mov.sair = function (el, cls) {
@@ -78,6 +78,6 @@
     el.classList.add('mv-fant', cls);
     var tira = function () { if (el.parentNode) el.parentNode.removeChild(el); };
     el.addEventListener('animationend', function (e) { if (e.target === el) tira(); });
-    setTimeout(tira, DUR + 200);
+    setTimeout(tira, mov.DUR + 900);
   };
 })(window.CA);

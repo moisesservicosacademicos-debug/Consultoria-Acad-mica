@@ -3661,24 +3661,27 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: var(--mv); animation-timing-function: var(--mv-ease); animation-fill-mode: both; }
 
   /* troca de área pela barra de baixo: a atual some depressa e a nova surge crescendo de leve */
-  html.vt-aba::view-transition-old(root) { animation-name: mvAbaSai; animation-duration: 150ms; animation-timing-function: ease-in; }
-  html.vt-aba::view-transition-new(root) { animation-name: mvAbaEnt; animation-delay: 60ms; }
+  /* a nova fica por cima e cobre a anterior antes que ela some: nunca as duas meio transparentes ao mesmo tempo */
+  html.vt-aba::view-transition-old(root) { animation-name: mvAbaSai; }
+  html.vt-aba::view-transition-new(root) { animation-name: mvAbaEnt; }
+  html.vt-aba::view-transition-new(root), html.vt-lado-dir::view-transition-new(root), html.vt-lado-esq::view-transition-new(root) { z-index: 2; }
   /* troca de seção na mesma área: deslize curto para o lado da aba */
   html.vt-lado-dir::view-transition-old(root) { animation-name: mvLadoSaiEsq; }
   html.vt-lado-dir::view-transition-new(root) { animation-name: mvLadoEntDir; }
   html.vt-lado-esq::view-transition-old(root) { animation-name: mvLadoSaiDir; }
   html.vt-lado-esq::view-transition-new(root) { animation-name: mvLadoEntEsq; }
   /* abrir algo de dentro da tela: entra por cima vindo da direita; a anterior recua e escurece */
+  html.vt-entra::view-transition, html.vt-volta::view-transition { background: #0B1030; }
   html.vt-entra::view-transition-old(root) { animation-name: mvRecua; }
-  html.vt-entra::view-transition-new(root) { animation-name: mvEntraDir; box-shadow: -12px 0 32px rgba(8, 10, 34, .14); }
+  html.vt-entra::view-transition-new(root) { animation-name: mvEntraDir; }
   /* Voltar: a tela de cima sai para a direita e revela a anterior */
-  html.vt-volta::view-transition-old(root) { animation-name: mvSaiDir; z-index: 2; box-shadow: -12px 0 32px rgba(8, 10, 34, .14); }
+  html.vt-volta::view-transition-old(root) { animation-name: mvSaiDir; z-index: 2; }
   html.vt-volta::view-transition-new(root) { animation-name: mvRetorna; }
 
   /* fichas laterais */
   .drawer { animation: mvEntraDir var(--mv) var(--mv-ease) both; }
   .drawer.mv-volta { animation: mvRetorna var(--mv) var(--mv-ease) both; }
-  .drawer.mv-ent { animation: mvEntraDir var(--mv) var(--mv-ease) both; box-shadow: -12px 0 32px rgba(8, 10, 34, .14); }
+  .drawer.mv-ent { animation: mvEntraDir var(--mv) var(--mv-ease) both; }
   .drawer.mv-recua { animation: mvRecua var(--mv) var(--mv-ease) both; z-index: 59; }
   .drawer.mv-sai-dir { animation: mvSaiDir var(--mv) var(--mv-ease) both; z-index: 61; }
   /* camada escura por trás: acende e apaga junto */
@@ -3696,16 +3699,16 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
   .modal { animation: mvJanela 300ms var(--mv-ease) both; }
   .modal.mv-sai-baixo { animation: mvJanelaSai 200ms var(--mv-sai) both; z-index: 70; }
 }
-@keyframes mvAbaSai { to { opacity: 0; transform: scale(.985); } }
-@keyframes mvAbaEnt { from { opacity: 0; transform: scale(.955); } to { opacity: 1; transform: none; } }
-@keyframes mvLadoSaiEsq { to { opacity: 0; transform: translateX(-14%); } }
-@keyframes mvLadoEntDir { from { opacity: 0; transform: translateX(18%); } to { opacity: 1; transform: none; } }
-@keyframes mvLadoSaiDir { to { opacity: 0; transform: translateX(14%); } }
-@keyframes mvLadoEntEsq { from { opacity: 0; transform: translateX(-18%); } to { opacity: 1; transform: none; } }
+@keyframes mvAbaSai { 0%, 45% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.985); } }
+@keyframes mvAbaEnt { 0% { opacity: 0; transform: scale(.955); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes mvLadoSaiEsq { 0% { opacity: 1; transform: none; } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(-14%); } }
+@keyframes mvLadoEntDir { 0% { opacity: 0; transform: translateX(18%); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes mvLadoSaiDir { 0% { opacity: 1; transform: none; } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(14%); } }
+@keyframes mvLadoEntEsq { 0% { opacity: 0; transform: translateX(-18%); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes mvEntraDir { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes mvRecua { from { transform: none; filter: none; } to { transform: translateX(-28%); filter: brightness(.82); } }
+@keyframes mvRecua { from { transform: none; opacity: 1; } to { transform: translateX(-28%); opacity: .84; } }
 @keyframes mvSaiDir { from { transform: none; } to { transform: translateX(100%); } }
-@keyframes mvRetorna { from { transform: translateX(-28%); filter: brightness(.82); } to { transform: none; filter: none; } }
+@keyframes mvRetorna { from { transform: translateX(-28%); opacity: .84; } to { transform: none; opacity: 1; } }
 @keyframes mvFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mvFadeSai { from { opacity: 1; } to { opacity: 0; } }
 @keyframes mvSobe { from { transform: translateY(100%); } to { transform: none; } }
