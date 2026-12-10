@@ -22,7 +22,7 @@
     CA.S.route = { area: a.id, sub: sub };
   };
   CA.go = function (area, sub) { location.hash = '#/' + area + (sub ? '/' + sub : ''); };
-  window.addEventListener('hashchange', function () { CA.parseRoute(); CA.render(true); });
+  window.addEventListener('hashchange', function () { var f = function () { CA.parseRoute(); CA.render(true); }; if (CA.mov) CA.mov.trocar(f); else f(); });
 
   function badges(M) {
     var hojeAtras = M.prazos.filter(function (p) { return p.dias !== null && p.dias < 0; }).length;
@@ -74,7 +74,7 @@
     }
     if (CA.hideTip) CA.hideTip();
     vw.innerHTML = html; vw._h = html;
-    if (nova) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
+    if (nova && !(CA.mov && CA.mov.emCurso)) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (keepOpen[dt.getAttribute('data-k')]) dt.open = true; });
     bindView();
     CA.mountCharts($('view'));

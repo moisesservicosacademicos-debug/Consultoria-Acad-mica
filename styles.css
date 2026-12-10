@@ -3645,3 +3645,85 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .evk-c i { flex: 1 1 0; min-width: 0; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, rgba(255, 255, 255, .52), rgba(255, 255, 255, .22)); }
 .evk-c i.b { background: #fff; }
 @media (max-width: 600px) { .evk-c { width: auto; margin-left: 0; margin-right: 0; gap: 1px; } .evk-c i { border-radius: 2px 2px 0 0; } }
+
+/* ===== Transições do celular no ritmo do sistema (v4.16.0). Só até 900 px e só sem "reduzir movimento". ===== */
+:root { --mv: 400ms; --mv-ease: cubic-bezier(.16, 1, .3, 1); --mv-sai: cubic-bezier(.32, .72, 0, 1); }
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  /* trocas de tela: só o conteúdo se move; cabeçalho, abas, barra de baixo e o botão de ponto ficam parados */
+  html.vt .topbar { view-transition-name: mv-topo; }
+  html.vt .subbar { view-transition-name: mv-abas; }
+  html.vt .bottomnav { view-transition-name: mv-barra; }
+  html.vt .pnt-dock { view-transition-name: mv-ponto; }
+  ::view-transition-group(mv-topo), ::view-transition-group(mv-abas), ::view-transition-group(mv-barra), ::view-transition-group(mv-ponto),
+  ::view-transition-new(mv-topo), ::view-transition-new(mv-abas), ::view-transition-new(mv-barra), ::view-transition-new(mv-ponto) { animation: none; }
+  ::view-transition-old(mv-topo), ::view-transition-old(mv-abas), ::view-transition-old(mv-barra), ::view-transition-old(mv-ponto) { animation: none; opacity: 0; }
+  ::view-transition { background: var(--paper); }
+  ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: var(--mv); animation-timing-function: var(--mv-ease); animation-fill-mode: both; }
+
+  /* troca de área pela barra de baixo: a atual some depressa e a nova surge crescendo de leve */
+  /* a nova fica por cima e cobre a anterior antes que ela some: nunca as duas meio transparentes ao mesmo tempo */
+  html.vt-aba::view-transition-old(root) { animation-name: mvAbaSai; animation-duration: 340ms; }
+  html.vt-aba::view-transition-new(root) { animation-name: mvAbaEnt; animation-duration: 360ms; }
+  html.vt-aba::view-transition-new(root), html.vt-lado-dir::view-transition-new(root), html.vt-lado-esq::view-transition-new(root) { z-index: 2; }
+  /* troca de seção na mesma área: deslize curto para o lado da aba */
+  html.vt-lado-dir::view-transition-old(root) { animation-name: mvLadoSaiEsq; }
+  html.vt-lado-dir::view-transition-new(root) { animation-name: mvLadoEntDir; }
+  html.vt-lado-esq::view-transition-old(root) { animation-name: mvLadoSaiDir; }
+  html.vt-lado-esq::view-transition-new(root) { animation-name: mvLadoEntEsq; }
+  /* abrir algo de dentro da tela: entra por cima vindo da direita; a anterior recua e escurece */
+  html.vt-entra::view-transition, html.vt-volta::view-transition { background: #0B1030; }
+  html.vt-entra::view-transition-old(root) { animation-name: mvRecua; }
+  html.vt-entra::view-transition-new(root) { animation-name: mvEntraDir; }
+  /* Voltar: a tela de cima sai para a direita e revela a anterior */
+  html.vt-volta::view-transition-old(root) { animation-name: mvSaiDir; z-index: 2; }
+  html.vt-volta::view-transition-new(root) { animation-name: mvRetorna; }
+
+  /* fichas laterais */
+  .drawer { animation: mvEntraDir var(--mv) var(--mv-ease) both; }
+  .drawer.mv-volta { animation: mvRetorna var(--mv) var(--mv-ease) both; }
+  .drawer.mv-ent { animation: mvEntraDir var(--mv) var(--mv-ease) both; }
+  .drawer.mv-recua { animation: mvRecua var(--mv) var(--mv-ease) both; z-index: 59; }
+  .drawer.mv-sai-dir { animation: mvSaiDir 340ms var(--mv-sai) both; z-index: 61; }
+  /* no celular a ficha cobre a tela inteira: fundo sólido, sem vidro (o vidro em movimento é recalculado a cada quadro) */
+  .drawer { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .drawer, .modal, .overlay { will-change: transform, opacity; }
+  /* resposta imediata ao toque: o item afunda de leve sob o dedo e volta macio */
+  .bottomnav a, .subtabs a, .btn, .icon-btn, .pnt-fab, .drawer-back, .launch-grid button, .card[data-act], .card[data-go], [data-act]:is(div, button, a, section), [data-go]:is(div, button, a, section), details.grp > summary {
+    -webkit-tap-highlight-color: transparent; transition: transform 260ms var(--mv-ease), opacity 260ms var(--mv-ease);
+  }
+  :is(.bottomnav a, .subtabs a, .btn, .icon-btn, .pnt-fab, .drawer-back, .launch-grid button, .card[data-act], .card[data-go], [data-act]:is(div, button, a, section), [data-go]:is(div, button, a, section), details.grp > summary):active {
+    transform: scale(.965); transition-duration: 90ms;
+  }
+  .bottomnav a svg { transition: transform 300ms var(--mv-ease); }
+  .bottomnav a[aria-current="page"] svg { transform: translateY(-1px) scale(1.06); }
+  /* camada escura por trás: acende e apaga junto */
+  .overlay:not([hidden]) { animation: mvFade var(--mv) var(--mv-ease) both; }
+  .overlay.mv-sai-fade { animation: mvFadeSai 320ms var(--mv-sai) both; z-index: 50; }
+  .mv-fant { pointer-events: none !important; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  /* formulários: sobem do rodapé como as folhas do sistema e descem ao fechar */
+  .modal { animation: mvSobe 440ms var(--mv-ease) both; }
+  .modal.mv-sai-baixo { animation: mvDesce 320ms var(--mv-sai) both; z-index: 70; }
+}
+@media (min-width: 641px) and (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  /* tablet: formulário no centro abre crescendo e fecha encolhendo, como as janelas do sistema */
+  .modal { animation: mvJanela 360ms var(--mv-ease) both; }
+  .modal.mv-sai-baixo { animation: mvJanelaSai 240ms var(--mv-sai) both; z-index: 70; }
+}
+@keyframes mvAbaSai { 0%, 45% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.985); } }
+@keyframes mvAbaEnt { 0% { opacity: 0; transform: scale(.955); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes mvLadoSaiEsq { 0% { opacity: 1; transform: none; } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(-14%); } }
+@keyframes mvLadoEntDir { 0% { opacity: 0; transform: translateX(18%); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes mvLadoSaiDir { 0% { opacity: 1; transform: none; } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(14%); } }
+@keyframes mvLadoEntEsq { 0% { opacity: 0; transform: translateX(-18%); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes mvEntraDir { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes mvRecua { from { transform: none; opacity: 1; } to { transform: translateX(-28%); opacity: .84; } }
+@keyframes mvSaiDir { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes mvRetorna { from { transform: translateX(-28%); opacity: .84; } to { transform: none; opacity: 1; } }
+@keyframes mvFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mvFadeSai { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mvSobe { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes mvDesce { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes mvJanela { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes mvJanelaSai { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -50%) scale(.94); } }

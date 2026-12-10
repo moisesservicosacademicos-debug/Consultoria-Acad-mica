@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.15.1',
+    version: '4.16.0',
     poll: 30000
   };
 
@@ -370,6 +370,7 @@ window.CA = window.CA || {};
     if (peloVoltar !== true) desfazerPasso(); else passoHist = false;
     avisarFechamento();
     dStack = []; dCur = null;
+    if (CA.mov) { CA.mov.fantasma(CA.$('drawer'), 'mv-sai-dir'); CA.mov.fantasma(CA.$('modal'), 'mv-sai-baixo'); CA.mov.fantasma(CA.$('overlay'), 'mv-sai-fade'); }
     CA.$('overlay').hidden = true; CA.$('drawer').hidden = true; CA.$('modal').hidden = true;
     CA.$('drawer').innerHTML = ''; CA.$('modal').innerHTML = ''; document.body.style.overflow = '';
     if (lastFocus && lastFocus.focus && lastFocus.isConnected) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
@@ -378,6 +379,7 @@ window.CA = window.CA || {};
   CA.closeLayers = closeLayers;
   CA.closeModal = function () {
     avisarFechamento();
+    if (CA.mov) CA.mov.fantasma(CA.$('modal'), 'mv-sai-baixo');
     CA.$('modal').hidden = true; CA.$('modal').innerHTML = '';
     if (CA.$('drawer').hidden) closeLayers();
   };
@@ -402,14 +404,20 @@ window.CA = window.CA || {};
     return m;
   };
   CA.drawer = function (o) {
-    var aberta = !CA.$('drawer').hidden && dCur;
+    var aberta = !CA.$('drawer').hidden && dCur, prevKey = aberta ? dCur.key : null;
     if (!aberta) { dStack = []; openLayer(); }
     else if (!dBack && !(o.key && dCur.key === o.key)) dStack.push(dCur); // mesma ficha atualizada: não empilha
     if (dStack.length > 8) dStack.shift();
     dCur = o;
     var prev = dStack[dStack.length - 1];
     // nova gaveta a cada abertura: elimina ouvintes de cliques de fichas abertas antes
-    var d0 = CA.$('drawer'), d = d0.cloneNode(false); d0.parentNode.replaceChild(d, d0);
+    var d0 = CA.$('drawer'), d = d0.cloneNode(false);
+    d.classList.remove('mv-ent', 'mv-volta');
+    if (aberta && CA.mov && CA.mov.ativo() && !(o.key && dCur && prevKey === o.key)) {
+      d0.parentNode.insertBefore(d, d0.nextSibling);
+      d.classList.add(dBack ? 'mv-volta' : 'mv-ent');
+      CA.mov.sair(d0, dBack ? 'mv-sai-dir' : 'mv-recua');
+    } else d0.parentNode.replaceChild(d, d0);
     d.innerHTML = '<div class="drawer-h">' + (prev ? '<button type="button" class="drawer-back" data-back>' + CA.icon('chev') + '<span>Voltar para <b>' + esc(prev.title) + '</b></span></button>' : '') + '<h2 id="drawerTitle">' + esc(o.title) + '</h2>' + (o.sub ? '<p>' + esc(o.sub) + '</p>' : '')
       + '<button class="icon-btn" type="button" data-close aria-label="Fechar">' + CA.icon('x') + '</button>'
       + (o.actions ? '<div class="drawer-actions">' + o.actions + '</div>' : '') + '</div><div class="drawer-b">' + (o.body || '') + '</div>';

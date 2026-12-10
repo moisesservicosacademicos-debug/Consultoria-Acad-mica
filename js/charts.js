@@ -87,9 +87,28 @@
     defsVidro();
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
-    (root || document).querySelectorAll('.chart-box[data-chart]').forEach(function (box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg && CA.KINDS[cfg.kind]) { try { CA.KINDS[cfg.kind](box, cfg); } catch (e) { box.innerHTML = '<div class="empty">Não foi possível desenhar este gráfico.</div>'; if (window.console) console.error(e); } return; } if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); });
+    var boxes = [].slice.call((root || document).querySelectorAll('.chart-box[data-chart]'));
+    // durante a troca de tela no celular: desenha agora só o que aparece; o resto logo depois do movimento
+    if (CA.mov && CA.mov.emCurso && CA.mov.depois) {
+      var lim = innerHeight + 160, agora = [], depois = [];
+      // posição na página nova (ela abre do topo)
+      boxes.forEach(function (b) { (b.closest('#view') && b.getBoundingClientRect().top + window.scrollY > lim ? depois : agora).push(b); });
+      if (depois.length) {
+        boxes = agora;
+        CA.mov.depois(function () {
+          var i = 0;
+          (function passo() {
+            var b = depois[i++]; if (!b) { CA.snapCharts(root); return; }
+            if (b.isConnected) desenhar(b);
+            requestAnimationFrame(passo);
+          })();
+        });
+      }
+    }
+    boxes.forEach(desenhar);
     CA.snapCharts(root);
   };
+  function desenhar(box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg && CA.KINDS[cfg.kind]) { try { CA.KINDS[cfg.kind](box, cfg); } catch (e) { box.innerHTML = '<div class="empty">Não foi possível desenhar este gráfico.</div>'; if (window.console) console.error(e); } return; } if (cfg) (cfg.kind === 'hero' ? drawHero : cfg.kind === 'bars' ? drawBars : cfg.kind === 'analise' ? drawAnalise : cfg.kind === 'mini' ? drawMini : cfg.kind === 'ystack' ? drawYStack : cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basecombo' ? drawBaseCombo : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'rcbar' ? drawRcBar : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'gauge2' ? drawGauge : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : cfg.kind === 'receita' ? drawReceita : cfg.kind === 'despesa' ? drawDespesa : draw)(box, cfg); }
   // redimensionamento: tratado em views.js (um só ouvinte, ignora mudanças só de altura no celular)
 
   function draw(box, cfg) {
