@@ -853,14 +853,24 @@
     /* ===== 1. Painel principal (modelo enviado) ===== */
     // desenho pequeno dentro de cada cartão: a mesma grandeza mês a mês (o mês em andamento fica de fora)
     var fechados = sr.length > 2 && sr[sr.length - 1].ym === end ? sr.slice(0, -1) : sr;
-    var linhaK = function (vals) {
+    // miniaturas dos cartões: curva suave (sem passar do valor real) e colunas em HTML, que ficam nítidas em qualquer largura
+    var suave = function (P) {
+      var n = P.length, d = [], t = [], i;
+      for (i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));
+      for (i = 0; i < n; i++) t.push(!i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+      var s = 'M' + P[0][0].toFixed(2) + ',' + P[0][1].toFixed(2);
+      for (i = 0; i < n - 1; i++) { var h = (P[i + 1][0] - P[i][0]) / 3; s += 'C' + (P[i][0] + h).toFixed(2) + ',' + (P[i][1] + t[i] * h).toFixed(2) + ' ' + (P[i + 1][0] - h).toFixed(2) + ',' + (P[i + 1][1] - t[i + 1] * h).toFixed(2) + ' ' + P[i + 1][0].toFixed(2) + ',' + P[i + 1][1].toFixed(2); }
+      return s;
+    };
+    var nK = 0, linhaK = function (vals) {
       if (vals.length < 2) return '';
-      var mx = Math.max.apply(null, vals.concat([1])), mn = Math.min.apply(null, vals.concat([0])), pts = vals.map(function (v, i) { return (i * 100 / (vals.length - 1)).toFixed(2) + ',' + (31 - (v - mn) / ((mx - mn) || 1) * 27).toFixed(2); });
-      return '<svg class="evk-s" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0,32L' + pts.join('L') + 'L100,32Z"/><path class="l" d="M' + pts.join('L') + '"/></svg>';
+      var mx = Math.max.apply(null, vals.concat([1])), mn = Math.min.apply(null, vals.concat([0])), id = 'evk' + (++nK);
+      var d = suave(vals.map(function (v, i) { return [i * 100 / (vals.length - 1), 30 - (v - mn) / ((mx - mn) || 1) * 26]; }));
+      return '<svg class="evk-s" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient></defs><path d="' + d + 'L100,32L0,32Z" fill="url(#' + id + ')"/><path class="l" d="' + d + '"/></svg>';
     };
     var colsK = function () {
-      var mx = Math.max.apply(null, sr.map(function (m) { return m.rec; }).concat([1])), w = 100 / sr.length;
-      return '<svg class="evk-s" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">' + sr.map(function (m, i) { var h = Math.max(1.5, m.rec / mx * 30); return '<rect class="' + (m === best ? 'b' : 'c') + '" x="' + (i * w + w * .18).toFixed(2) + '" y="' + (32 - h).toFixed(2) + '" width="' + (w * .64).toFixed(2) + '" height="' + h.toFixed(2) + '"/>'; }).join('') + '</svg>';
+      var mx = Math.max.apply(null, sr.map(function (m) { return m.rec; }).concat([1]));
+      return '<div class="evk-s evk-c" aria-hidden="true">' + sr.map(function (m) { return '<i' + (m === best ? ' class="b"' : '') + ' style="height:' + Math.max(6, m.rec / mx * 100).toFixed(1) + '%"></i>'; }).join('') + '</div>';
     };
     var ICK = { rec: '<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>', luc: '<path d="M12 3v18M16.5 7.5C16 6 14.4 5.2 12 5.2c-2.6 0-4.4 1.2-4.4 3.1 0 4.3 9 2.4 9 6.9 0 2.1-2 3.4-4.6 3.4-2.4 0-4.3-1-4.9-2.7"/>', desp: '<path d="M4 7l5 5 4-3 7 8M15 17h5v-5"/>', best: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/>' };
     var card = function (cls, ico, lb, vl, ft, spark) { return '<div class="evk ' + cls + '"><div class="evk-h"><span class="evk-i" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICK[ico] + '</svg></span><span class="evk-l">' + lb + '</span></div><span class="evk-v num">' + vl + '</span><span class="evk-f">' + ft + '</span>' + spark + '</div>'; };

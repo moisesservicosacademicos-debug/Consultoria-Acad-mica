@@ -90,22 +90,15 @@
     box.innerHTML = s; G.hoverCols(box, n, L, st, cx, 8, cfg.tip);
   };
 
-  /* ===== Anéis de vidro (o mesmo do painel): trilho, arco de pontas arredondadas e reflexo ===== */
-  function arco(cx, cy, r, a0, a1) {
-    var p = function (a) { return r2(cx + r * Math.cos(a)) + ',' + r2(cy + r * Math.sin(a)); };
-    if (a1 - a0 >= 2 * Math.PI - .001) return 'M' + p(a0) + 'A' + r + ',' + r + ' 0 1 1 ' + p(a0 + Math.PI) + 'A' + r + ',' + r + ' 0 1 1 ' + p(a0 + 2 * Math.PI - .0005);
-    return 'M' + p(a0) + 'A' + r + ',' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + p(a1);
-  }
-  function trilho(cx, cy, r, lw, a0, a1) { return '<path class="an-tr" d="' + arco(cx, cy, r, a0, a1) + '" stroke-width="' + lw + '" stroke-linecap="round"/>'; }
-  function fatia(d, lw, cor) { return '<path class="an-sl" d="' + d + '" stroke-width="' + lw + '" style="stroke:' + cor + '"/><path class="an-br" d="' + d + '" stroke-width="' + r2(lw * .22) + '"/>'; }
-  function medidas(W, H) { var sz = Math.min(W - 12, H) - 8, lw = Math.max(9, Math.round(sz * .11)); return { lw: lw, r: Math.floor((sz - lw) / 2) }; }
+  /* ===== Anéis: o mesmo desenho do restante do sistema (CA.anel) ===== */
+  function medidas(W, H) { var sz = Math.min(W - 12, H) - 8, lw = Math.max(10, Math.round(sz * .115)); return { lw: lw, R: Math.floor(sz / 2), r: Math.floor(sz / 2) - lw / 2 }; }
 
   K.evring = function (box, cfg) {
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220), m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2);
-    var pct = cfg.pct, f = Math.max(0, Math.min(100, pct)) / 100, a0 = -Math.PI / 2, id = uid(box);
-    var s = svgOpen(W, H, cfg.aria, 'evring') + '<defs><linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="' + (cy - m.r) + '" x2="0" y2="' + (cy + m.r) + '"><stop offset="0" style="stop-color:var(--ev-cy-1)"/><stop offset="1" style="stop-color:var(--ev-cy-2)"/></linearGradient></defs>';
-    s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + trilho(cx, cy, m.r, m.lw, 0, 2 * Math.PI);
-    if (f > 0) s += fatia(arco(cx, cy, m.r, a0, a0 + 2 * Math.PI * f), m.lw, 'url(#' + id + 'g)');
+    var pct = cfg.pct, f = Math.max(0, Math.min(100, pct)) / 100, a0 = -Math.PI / 2, id = uid(box), an = CA.anel(cx, cy, m.R, m.lw);
+    var s = svgOpen(W, H, cfg.aria, 'evring') + an.defs + '<defs><linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="' + (cy - m.r) + '" x2="0" y2="' + (cy + m.r) + '"><stop offset="0" style="stop-color:var(--ev-cy-1)"/><stop offset="1" style="stop-color:var(--ev-cy-2)"/></linearGradient></defs>';
+    s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + an.trilho();
+    if (f > 0) s += an.arco(a0, a0 + 2 * Math.PI * f, 'url(#' + id + 'g)');
     var txt = (pct < 0 ? '−' : '') + Math.abs(Math.round(pct)) + '%', fs = Math.round(Math.min(m.r * .52, 42));
     s += '<text class="rv' + (pct < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);
@@ -116,13 +109,12 @@
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220);
     var sl = cfg.slices.filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores no período.') + '</div>'; return; }
-    var m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2), a = -Math.PI / 2, gap = sl.length > 1 ? (m.lw / 2 + 2) / m.r : 0;
-    var s = svgOpen(W, H, cfg.aria, 'evdonut') + trilho(cx, cy, m.r, m.lw, 0, 2 * Math.PI), tips = [];
+    var m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2), an = CA.anel(cx, cy, m.R, m.lw);
+    var s = svgOpen(W, H, cfg.aria, 'evdonut') + an.defs + an.trilho(), tips = [], pecas = an.fatias(sl.map(function (x) { return x.value; }), sl.map(function (x) { return x.color; }));
     sl.forEach(function (x, i) {
-      var f = x.value / tot, a1 = a + 2 * Math.PI * f, b0 = a + gap, b1 = Math.max(a1 - gap, b0 + .001);
-      s += '<g class="sg" data-t="' + i + '">' + fatia(sl.length === 1 ? arco(cx, cy, m.r, a, a1) : arco(cx, cy, m.r, b0, b1), m.lw, x.color) + '</g>';
+      var f = x.value / tot;
+      s += '<g class="sg" data-t="' + i + '">' + pecas[i] + '</g>';
       tips.push(x.tip || CA.tipMonth(x.label, [[x.label, CA.brl(x.value), x.color], ['Participação', (Math.round(f * 1000) / 10).toString().replace('.', ',') + '%', x.color]], ''));
-      a = a1;
     });
     // texto do centro sempre dentro do furo da rosca: o valor encolhe e a legenda some se não couber
     var ri = m.r - m.lw / 2, v = String(cfg.center.v), fs = Math.min(22, Math.floor(ri * 1.6 / (v.length * .5))), lab = ri >= fs * .5 + 20;
@@ -132,12 +124,12 @@
 
   /* Crescimento: o mesmo anel, aberto embaixo. O meio do arco é 0%; as pontas, −100% e +100% */
   K.evneedle = function (box, cfg) {
-    var W = Math.max(120, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170), m = medidas(Math.min(W, H + 10), H + 10), cx = Math.round(W / 2), cy = Math.round(H / 2 + 4);
-    var A0 = Math.PI * .75, SW = Math.PI * 1.5, ok = cfg.ratio != null && isFinite(cfg.ratio), g = ok ? Math.round((cfg.ratio - 1) * 100) : null;
+    var W = Math.max(120, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170), m = medidas(Math.min(W, H - 4), H - 4), cx = Math.round(W / 2), cy = Math.round(H / 2 + 8);
+    var an = CA.anel(cx, cy, m.R, m.lw), A0 = Math.PI * .75, SW = Math.PI * 1.5, ok = cfg.ratio != null && isFinite(cfg.ratio), g = ok ? Math.round((cfg.ratio - 1) * 100) : null;
     var cor = !ok ? 'var(--muted)' : g < 0 ? 'var(--out)' : g <= 20 ? 'var(--warn)' : 'var(--in)';
-    var s = svgOpen(W, H, cfg.aria, 'evneedle') + '<g data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + trilho(cx, cy, m.r, m.lw, A0, A0 + SW);
-    if (ok) s += fatia(arco(cx, cy, m.r, A0, A0 + SW * Math.max(.005, Math.min(1, cfg.ratio / 2))), m.lw, cor);
-    s += '<line class="zero" x1="' + cx + '" x2="' + cx + '" y1="' + r2(cy - m.r - m.lw / 2 - 2) + '" y2="' + r2(cy - m.r + m.lw / 2 + 2) + '"/><text class="tk" x="' + cx + '" y="' + r2(cy - m.r - m.lw / 2 - 6) + '" text-anchor="middle">0%</text>';
+    var s = svgOpen(W, H, cfg.aria, 'evneedle') + an.defs + '<g data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + an.trilho(A0, A0 + SW);
+    if (ok) s += an.arco(A0, A0 + SW * Math.max(.03, Math.min(1, cfg.ratio / 2)), cor);
+    s += '<line class="zero" x1="' + cx + '" x2="' + cx + '" y1="' + r2(cy - m.R - 5) + '" y2="' + r2(cy - m.R - 1) + '"/><text class="tk" x="' + cx + '" y="' + r2(cy - m.R - 9) + '" text-anchor="middle">0%</text>';
     var txt = ok ? (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + '%' : 'sem base', fs = Math.round(Math.min(26, m.r * .46));
     s += '<text class="nv' + (ok && g < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);

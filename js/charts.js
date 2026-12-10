@@ -98,7 +98,8 @@
     var R = 12, T = 14, B = 30, L;
     var all = []; cfg.series.forEach(function (s) { if (!s.hidden) s.values.forEach(function (v) { if (v != null && isFinite(v)) all.push(v); }); });
     var hasBar = cfg.series.some(function (s) { return s.type === 'bar' && !s.hidden; });
-    var mx = Math.max.apply(null, all.concat([0])), mn = Math.min.apply(null, all.concat([0]));
+    // a linha de meta também entra na escala, para ficar dentro da grade
+    var mx = Math.max.apply(null, all.concat((cfg.hlines || []).map(function (h) { return h.v; }), [0])), mn = Math.min.apply(null, all.concat([0]));
     var nk = nice(mx || 1, mn < 0 ? mn : 0);
     var fmt = cfg.yfmt || kfmt; L = axisW(nk, mobile, fmt);
     var y = function (v) { return T + (H - T - B) * (1 - (v - nk.lo) / ((nk.hi - nk.lo) || 1)); };
@@ -805,34 +806,50 @@
     svg.addEventListener('click', function (e) { var i = idx(e.clientX); if (cfg.onPick && i !== cfg.sel) { hide(); cfg.onPick(i); } else { last = -1; show(e.clientX); } });
   }
 
+  /* ===== Anel padrão (acabamento v4.15.1): setores preenchidos com cantos suaves, vão paralelo entre as fatias
+     e um volume em degradê contínuo, sem faixa desenhada por cima (que serrilhava na tela). ===== */
+  var anelN = 0;
+  function setor(cx, cy, R, r, a0, a1, cr, vao) {
+    var P = function (rr, a) { return (cx + rr * Math.cos(a)).toFixed(3) + ',' + (cy + rr * Math.sin(a)).toFixed(3); };
+    if (a1 - a0 >= 2 * Math.PI - 1e-4) return [R, r].map(function (q) { return 'M' + P(q, 0) + 'A' + q + ',' + q + ' 0 1 1 ' + P(q, Math.PI) + 'A' + q + ',' + q + ' 0 1 1 ' + P(q, 0) + 'Z'; }).join('');
+    var gR = Math.asin(vao / 2 / R), gr = Math.asin(vao / 2 / r), o0 = a0 + gR, o1 = a1 - gR, i0 = a0 + gr, i1 = a1 - gr;
+    if (i1 < i0) i0 = i1 = (a0 + a1) / 2;
+    // o canto nunca é maior que metade da largura nem que a metade do arco interno da fatia
+    var s = Math.sin(Math.min((i1 - i0) / 2, 1.4)), c = Math.max(0, Math.min(cr, (R - r) / 2, r * s / Math.max(.001, 1 - s)));
+    var dR = Math.asin(c / (R - c)), dr = Math.asin(c / (r + c)), eR = (R - c) * Math.cos(dR), er = (r + c) * Math.cos(dr);
+    var arc = function (q, g, sw) { return 'A' + q + ',' + q + ' 0 ' + g + ' ' + sw + ' '; }, k = c.toFixed(3);
+    return 'M' + P(eR, o0) + arc(k, 0, 1) + P(R, o0 + dR) + arc(R, o1 - o0 - 2 * dR > Math.PI ? 1 : 0, 1) + P(R, o1 - dR) + arc(k, 0, 1) + P(eR, o1)
+      + 'L' + P(er, i1) + arc(k, 0, 1) + P(r, i1 - dr) + arc(r, i1 - i0 - 2 * dr > Math.PI ? 1 : 0, 0) + P(r, i0 + dr) + arc(k, 0, 1) + P(er, i0) + 'Z';
+  }
+  CA.anel = function (cx, cy, R, lw) {
+    var r = R - lw, id = 'an' + (++anelN), f = r / R, st = function (o, c, a) { return '<stop offset="' + (f + (1 - f) * o).toFixed(4) + '" stop-color="' + c + '" stop-opacity="' + a + '"/>'; };
+    var cr = lw * .32, vao = Math.max(2.5, lw * .16);
+    var peca = function (d, cor) { return '<path class="an-sl" fill-rule="evenodd" d="' + d + '" style="fill:' + cor + '"/><path class="an-vol" fill-rule="evenodd" d="' + d + '" fill="url(#' + id + ')"/>'; };
+    return {
+      defs: '<defs><radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="' + cx + '" cy="' + cy + '" r="' + R + '">' + st(0, '#0B1030', .16) + st(.2, '#0B1030', 0) + st(.62, '#fff', .26) + st(.86, '#fff', .06) + st(1, '#0B1030', .08) + '</radialGradient></defs>',
+      trilho: function (a0, a1) { return '<path class="an-tr" fill-rule="evenodd" d="' + setor(cx, cy, R, r, a0 || 0, a1 == null ? 2 * Math.PI : a1, cr, 0) + '"/>'; },
+      arco: function (a0, a1, cor) { return peca(setor(cx, cy, R, r, a0, a1, cr, 0), cor); },
+      // fatias proporcionais; as muito pequenas ganham um mínimo visível (o valor exato fica na legenda)
+      fatias: function (vals, cores) {
+        var tot = vals.reduce(function (t, v) { return t + v; }, 0), n = vals.length, TAU = 2 * Math.PI;
+        if (n === 1) return [peca(setor(cx, cy, R, r, 0, TAU, 0, 0), cores[0])];
+        var mn = (vao + 4) / r, ang = vals.map(function (v) { return v / tot * TAU; }), falta = 0, sobra = 0;
+        ang.forEach(function (a) { if (a < mn) falta += mn - a; else sobra += a - mn; });
+        var a = -Math.PI / 2;
+        return ang.map(function (q, i) { var w = q < mn ? mn : q - (sobra ? falta * (q - mn) / sobra : 0), d = setor(cx, cy, R, r, a, a + w, cr, vao); a += w; return peca(d, cores[i]); });
+      }
+    };
+  };
+
   /* ===== Rosca com fatias separadas por um vão e detalhe ao passar o mouse =====
      cfg = { kind:'donut', slices:[{label,value,color}], center:{v,l}, size } */
   function drawDonut(box, cfg) {
     var sl = (cfg.slices || []).filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
-    var S = Math.min(cfg.size || 200, Math.max(140, box.clientWidth)), r = S / 2 - 4, ri = r * .64, c = S / 2;
+    var S = Math.min(cfg.size || 200, Math.max(140, box.clientWidth)), c = S / 2;
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores neste mês') + '</div>'; return; }
-    var s = '<svg width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="' + esc(cfg.aria || 'Gráfico de rosca') + '">', a0 = -Math.PI / 2;
-    function pt(a, rr) { return (c + rr * Math.cos(a)).toFixed(2) + ',' + (c + rr * Math.sin(a)).toFixed(2); }
-    if (cfg.anel) { // anel de vidro: arcos grossos de pontas arredondadas sobre um trilho, com reflexo
-      var lw = Math.round(S * .11), rm = S / 2 - lw / 2 - 5, gap = sl.length > 1 ? (lw / 2 + 2.5) / rm : 0;
-      s += '<circle class="an-tr" cx="' + c + '" cy="' + c + '" r="' + rm + '" stroke-width="' + lw + '"/>';
-      sl.forEach(function (x, k) {
-        var a1 = a0 + x.value / tot * Math.PI * 2, b0 = a0 + gap, b1 = Math.max(a1 - gap, b0 + .001), d;
-        if (sl.length === 1) d = 'M' + pt(a0, rm) + 'A' + rm + ',' + rm + ' 0 1 1 ' + pt(a0 + Math.PI, rm) + 'A' + rm + ',' + rm + ' 0 1 1 ' + pt(a0 + 6.2831, rm);
-        else d = 'M' + pt(b0, rm) + 'A' + rm + ',' + rm + ' 0 ' + (b1 - b0 > Math.PI ? 1 : 0) + ' 1 ' + pt(b1, rm);
-        s += '<g class="dn" data-k="' + k + '"><path class="an-sl" d="' + d + '" stroke-width="' + lw + '" style="stroke:' + x.color + '"/><path class="an-br" d="' + d + '" stroke-width="' + (lw * .2).toFixed(1) + '"/></g>';
-        a0 = a1;
-      });
-      s += '</svg>';
-    } else {
-    sl.forEach(function (x, k) {
-      var frac = x.value / tot, a1 = a0 + frac * Math.PI * 2;
-      if (sl.length === 1) s += '<circle class="dn" data-k="0" cx="' + c + '" cy="' + c + '" r="' + ((r + ri) / 2) + '" style="fill:none;stroke:' + x.color + ';stroke-width:' + (r - ri) + '"/>';
-      else { var big = a1 - a0 > Math.PI ? 1 : 0, g = 1.4 / r, b0 = a0 + g / 2, b1 = a1 - g / 2, gi = 1.4 / ri, c0 = a0 + gi / 2, c1 = a1 - gi / 2; s += '<path class="dn" data-k="' + k + '" d="M' + pt(b0, r) + 'A' + r + ',' + r + ' 0 ' + big + ' 1 ' + pt(b1, r) + 'L' + pt(c1, ri) + 'A' + ri + ',' + ri + ' 0 ' + big + ' 0 ' + pt(c0, ri) + 'Z" style="fill:' + x.color + '"/>'; }
-      a0 = a1;
-    });
-    s += '<circle class="x3" cx="' + c + '" cy="' + c + '" r="' + ((r + ri) / 2) + '" fill="none" stroke="url(#vzS)" stroke-width="' + (r - ri) + '"/></svg>';
-    }
+    var an = CA.anel(c, c, c - 6, Math.round(S * .115));
+    var s = '<svg width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="' + esc(cfg.aria || 'Gráfico de rosca') + '">' + an.defs + an.trilho()
+      + an.fatias(sl.map(function (x) { return x.value; }), sl.map(function (x) { return x.color; })).map(function (p, k) { return '<g class="dn" data-k="' + k + '">' + p + '</g>'; }).join('') + '</svg>';
     var ctr = cfg.center ? '<div class="dn-c"><b class="num pv">' + esc(cfg.center.v) + '</b><span>' + esc(cfg.center.l) + '</span></div>' : '';
     box.innerHTML = '<div class="dn-w" style="width:' + S + 'px;height:' + S + 'px">' + s + ctr + '</div><div class="tip" hidden></div>';
     var tip = box.querySelector('.tip'), wrap = box.querySelector('.dn-w');
