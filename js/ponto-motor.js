@@ -70,13 +70,15 @@
   function semClass(b) { return !b.vinculo || !b.atividade; }
   function chaveAtividade(b) { return b.atividade ? (b.atividade === 'outro' ? 'outro:' + (b.atividade_desc || '') : b.atividade) : '_'; }
   function nomeAtividade(b) { return !b.atividade ? 'Sem atividade definida' : b.atividade === 'outro' ? 'Outro: ' + (b.atividade_desc || '') : ATV[b.atividade] || b.atividade; }
-  function chaveTipo(b) { return !b.vinculo ? '_' : b.vinculo === 'sem' ? '_sem' : b.vinculo === 'outro' ? '_outro' : 't:' + String(b.tipo_nome || '').toLowerCase(); }
-  function nomeTipo(b) { return !b.vinculo ? 'Sem serviço definido' : b.vinculo === 'sem' ? 'Sem vínculo' : b.vinculo === 'outro' ? 'Outro' : (b.tipo_nome || 'Serviço'); }
+  /* agendamentos e prazos avulsos em aberto são gravados como "outro", com o prefixo no texto */
+  function daAgenda(b) { var m = b.vinculo === 'outro' && /^(Agendamento|Prazo): /.exec(b.outro_desc || ''); return m ? m[1] : null; }
+  function chaveTipo(b) { return !b.vinculo ? '_' : b.vinculo === 'sem' ? '_sem' : daAgenda(b) ? '_ag:' + daAgenda(b) : b.vinculo === 'outro' ? '_outro' : 't:' + String(b.tipo_nome || '').toLowerCase(); }
+  function nomeTipo(b) { return !b.vinculo ? 'Sem serviço definido' : b.vinculo === 'sem' ? 'Sem vínculo' : daAgenda(b) ? (daAgenda(b) === 'Prazo' ? 'Prazos avulsos' : 'Agendamentos') : b.vinculo === 'outro' ? 'Outro' : (b.tipo_nome || 'Serviço'); }
   function chaveTrabalho(b) { return b.vinculo === 'servico' ? 's:' + b.ref_uid : b.vinculo === 'tipo' ? 'c:' + b.ref_uid : b.vinculo === 'outro' ? 'o:' + (b.outro_desc || '') : b.vinculo === 'sem' ? '_sem' : '_'; }
   function nomeTrabalho(b) {
     if (b.vinculo === 'servico') return (b.ref_nome || 'Serviço') + (b.cliente_nome ? ' · ' + b.cliente_nome : '') + (b.servico_codigo ? ' · ' + b.servico_codigo : '');
     if (b.vinculo === 'tipo') return (b.ref_nome || 'Tipo') + ' (sem trabalho específico)';
-    if (b.vinculo === 'outro') return 'Outro: ' + (b.outro_desc || '');
+    if (b.vinculo === 'outro') return (daAgenda(b) ? '' : 'Outro: ') + (b.outro_desc || '');
     if (b.vinculo === 'sem') return 'Sem vínculo';
     return 'Sem serviço definido';
   }
@@ -110,7 +112,7 @@
     return {
       ym: ym, ms: total, pausasMs: pausas, horas: h,
       recebido: recebido || 0,
-      porHora: h > 0 ? (recebido || 0) / h : null,           // recebimento por hora trabalhada (não é lucro)
+      porHora: h >= 1 ? (recebido || 0) / h : null,          // só a partir de 1h: com poucos minutos o valor fica absurdo; recebimento por hora trabalhada (não é lucro)
       porAtividade: lista(atv, total), porTipo: lista(tip, total), porTrabalho: lista(trb, total),
       semClassificacaoMs: semCl,
       pendentes: Object.keys(pend).map(function (k) { return pend[k]; }), nPendentes: nPend
@@ -135,10 +137,15 @@
     var h = horasDec(total);
     return {
       ms: total, horas: h, pendenteMs: pendMs, recebido: recebido || 0,
-      porHora: h > 0 && recebido > 0 ? recebido / h : null,   // recebido no trabalho ÷ TODAS as horas dele
+      porHora: h >= 1 && recebido > 0 ? recebido / h : null,   // recebido no trabalho ÷ TODAS as horas dele
       porAtividade: lista(atv, total), etapas: etapas,
       antesEntregaMs: corte != null ? antes : null, depoisEntregaMs: corte != null ? depois : null
     };
+  }
+
+  /* Horas líquidas entre dois instantes (sem pontos pendentes de confirmação) */
+  function entre(dados, a, b, agora) {
+    return trechos(dados, agora).reduce(function (t, x) { var i = Math.max(x.a, a), f = Math.min(x.f, b); return t + (x.trabalho && !x.pend && f > i ? f - i : 0); }, 0);
   }
 
   /* ---------- Totais da jornada (tela de hoje e registros) ---------- */
@@ -174,6 +181,6 @@
     ATIVIDADES: ATIVIDADES, ATV: ATV, diaBR: diaBR, horaBR: horaBR, limitesMes: limitesMes, deLocal: deLocal, paraLocal: paraLocal,
     dur: dur, horasDec: horasDec, pendencia: pendencia, fechamento: fechamento, trabalho: trabalho, totalJornada: totalJornada,
     blocoAtual: blocoAtual, ultimoTrabalho: ultimoTrabalho, sobreposicoes: sobreposicoes, nomeAtividade: nomeAtividade,
-    nomeTipo: nomeTipo, nomeTrabalho: nomeTrabalho, semClass: semClass
+    nomeTipo: nomeTipo, nomeTrabalho: nomeTrabalho, semClass: semClass, entre: entre, inicioDiaBR: inicioDiaBR
   };
 });

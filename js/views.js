@@ -851,12 +851,24 @@
     var out = head('Evolução desde o início', 'Desde ' + esc(CA.ymLabel(start).toLowerCase()) + ' · ' + nFull + ' meses de operação. Clique em um mês do gráfico de resultados para ver o detalhamento.', perSeg);
 
     /* ===== 1. Painel principal (modelo enviado) ===== */
-    var card = function (cls, lb, vl, ft) { return '<div class="evk ' + cls + '"><span class="evk-l">' + lb + '</span><span class="evk-v num">' + vl + '</span><span class="evk-f">' + ft + '</span></div>'; };
+    // desenho pequeno dentro de cada cartão: a mesma grandeza mês a mês (o mês em andamento fica de fora)
+    var fechados = sr.length > 2 && sr[sr.length - 1].ym === end ? sr.slice(0, -1) : sr;
+    var linhaK = function (vals) {
+      if (vals.length < 2) return '';
+      var mx = Math.max.apply(null, vals.concat([1])), mn = Math.min.apply(null, vals.concat([0])), pts = vals.map(function (v, i) { return (i * 100 / (vals.length - 1)).toFixed(2) + ',' + (31 - (v - mn) / ((mx - mn) || 1) * 27).toFixed(2); });
+      return '<svg class="evk-s" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0,32L' + pts.join('L') + 'L100,32Z"/><path class="l" d="M' + pts.join('L') + '"/></svg>';
+    };
+    var colsK = function () {
+      var mx = Math.max.apply(null, sr.map(function (m) { return m.rec; }).concat([1])), w = 100 / sr.length;
+      return '<svg class="evk-s" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">' + sr.map(function (m, i) { var h = Math.max(1.5, m.rec / mx * 30); return '<rect class="' + (m === best ? 'b' : 'c') + '" x="' + (i * w + w * .18).toFixed(2) + '" y="' + (32 - h).toFixed(2) + '" width="' + (w * .64).toFixed(2) + '" height="' + h.toFixed(2) + '"/>'; }).join('') + '</svg>';
+    };
+    var ICK = { rec: '<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>', luc: '<path d="M12 3v18M16.5 7.5C16 6 14.4 5.2 12 5.2c-2.6 0-4.4 1.2-4.4 3.1 0 4.3 9 2.4 9 6.9 0 2.1-2 3.4-4.6 3.4-2.4 0-4.3-1-4.9-2.7"/>', desp: '<path d="M4 7l5 5 4-3 7 8M15 17h5v-5"/>', best: '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/>' };
+    var card = function (cls, ico, lb, vl, ft, spark) { return '<div class="evk ' + cls + '"><div class="evk-h"><span class="evk-i" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICK[ico] + '</svg></span><span class="evk-l">' + lb + '</span></div><span class="evk-v num">' + vl + '</span><span class="evk-f">' + ft + '</span>' + spark + '</div>'; };
     var cards = '<div class="evd-k">'
-      + card('evk-1', 'Receita', brl(recP), 'média de ' + brl(recP / n) + ' por mês')
-      + card('evk-2', 'Lucro líquido', brl(resP), recP ? 'margem de ' + pct1(margP) : 'sem receita no período')
-      + card('evk-3', 'Despesas', brl(despP), recP ? pct1(despP / recP * 100) + ' da receita' : 'sem receita no período')
-      + card('evk-4', 'Melhor mês', brl(best.rec), esc(CA.ymLabel(best.ym).toLowerCase()))
+      + card('evk-1', 'rec', 'Receita', brl(recP), 'média de ' + brl(recP / n) + ' por mês', linhaK(fechados.map(function (m) { return m.rec; })))
+      + card('evk-2', 'luc', 'Lucro líquido', brl(resP), recP ? 'margem de ' + pct1(margP) : 'sem receita no período', linhaK(fechados.map(function (m) { return m.res; })))
+      + card('evk-3', 'desp', 'Despesas', brl(despP), recP ? pct1(despP / recP * 100) + ' da receita' : 'sem receita no período', linhaK(fechados.map(function (m) { return m.desp; })))
+      + card('evk-4', 'best', 'Melhor mês', brl(best.rec), esc(CA.ymLabel(best.ym).toLowerCase()), colsK())
       + '</div>';
     var selYm = ui.evoSel && ui.evoSel >= pFrom && ui.evoSel <= pTo ? ui.evoSel : (pTo === end && +diaHj < 8 && n > 1 ? sr[n - 2].ym : pTo), si = 0;
     sr.forEach(function (m, i) { if (m.ym === selYm) si = i; });
@@ -935,7 +947,7 @@
     var gauges = '<div class="evg">'
       + '<div class="evg-i"><span class="evg-t">Receita</span>' + CA.chart('evG1', { kind: 'evneedle', height: 190, aria: 'Crescimento da receita', ratio: C0 && C0.rec > 0 ? C1.rec / C0.rec : null, tip: gTip('Receita', C1.rec, C0 ? C0.rec : null) }) + '</div>'
       + '<div class="evg-i"><span class="evg-t">Lucro líquido</span>' + CA.chart('evG2', { kind: 'evneedle', height: 190, aria: 'Crescimento do lucro líquido', ratio: C0 && C0.res > 0 ? C1.res / C0.res : null, tip: gTip('Lucro líquido', C1.res, C0 ? C0.res : null) }) + '</div></div>'
-      + evLeg([['Caiu', 'var(--ev-gz-1)'], ['Cresceu até 20%', 'var(--ev-gz-2)'], ['Cresceu mais de 20%', 'var(--ev-gz-3)']])
+      + evLeg([['Caiu', 'var(--out)'], ['Cresceu até 20%', 'var(--warn)'], ['Cresceu mais de 20%', 'var(--in)']])
       + (cm === 'ano' && curM === 1 ? '<p class="ev-note">Começo de ano: com poucos dias, a comparação oscila bastante. Use "Últimos 12 meses" para uma visão estável.</p>' : '');
 
     /* Índices do negócio: cada um responde uma pergunta, com barra, referência, frase em reais e o cálculo no balão */
@@ -995,7 +1007,7 @@
     var gmap = {}; M.fin.forEach(function (f) { if (f.tipo !== 'desp' || f.ym !== m.ym) return; var g = f.grupo || 'Sem grupo'; gmap[g] = (gmap[g] || 0) + f.desp; });
     var gcolors = ['#F2648F', '#FFB020', '#3B9BEA', '#2FC4A0', '#9B7BEA', '#7F8790', '#B9C0C8'];
     var gsl = Object.keys(gmap).sort(function (x, y) { return gmap[y] - gmap[x]; }).map(function (g, i) { return { label: g, value: gmap[g], color: gcolors[i] || gcolors[6] }; });
-    var dleg = function (sl, t) { return t ? '<div class="ev-dl">' + sl.filter(function (x) { return x.value > 0; }).map(function (x) { return '<span class="sw" style="background:' + x.color + '"></span><span>' + esc(x.label) + '</span><span class="num">' + brl(x.value) + '</span>'; }).join('') + '</div>' : ''; };
+    var dleg = function (sl, t) { return t ? '<div class="ev-dl">' + sl.filter(function (x) { return x.value > 0; }).map(function (x) { return '<span class="sw" style="background:' + x.color + '"></span><span>' + esc(x.label) + '</span><span class="num">' + brl(x.value) + ' · ' + pct1(x.value / t * 100) + '</span>'; }).join('') + '</div>' : ''; };
     var mLab = esc(CA.ymLabel(m.ym));
     out += '<div class="grid evm">'
       + '<section class="evp c4"><div class="evp-h"><div><h2>' + mLab + '</h2><span class="evp-s">' + (partial ? 'Mês em andamento' : 'Detalhamento do mês') + '</span></div>' + nav + '</div><div class="evp-b">' + detail + '</div></section>'

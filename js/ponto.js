@@ -15,7 +15,7 @@
   CA.ICONS.stop = '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>';
   CA.ICONS.tag = '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>';
   var ip = CA.AREAS.map(function (a) { return a.id; }).indexOf('produtividade'), ia = CA.AREAS.map(function (a) { return a.id; }).indexOf('agenda');
-  if (!CA.AREAS.some(function (a) { return a.id === 'ponto'; })) CA.AREAS.splice((ip >= 0 ? ip : ia) + 1, 0, { id: 'ponto', label: 'Ponto e horas', icon: 'clock', subs: [['hoje', 'Ponto de hoje'], ['registros', 'Registros'], ['fechamento', 'Fechamento do mês']] });
+  if (!CA.AREAS.some(function (a) { return a.id === 'ponto'; })) CA.AREAS.splice((ip >= 0 ? ip : ia) + 1, 0, { id: 'ponto', label: 'Ponto e horas', icon: 'clock', subs: [['hoje', 'Ponto de hoje'], ['registros', 'Registros'], ['fechamento', 'Horas e valores']] });
 
   /* ---------- Estado ---------- */
   var K_PEND = 'ca2_ponto_pend', K_DISP = 'ca2_ponto_dispensa';
@@ -43,11 +43,12 @@
     var srv = Date.parse(r.agora); if (isFinite(srv)) PT.offset = srv - Date.now();
   }
   function carregar(forcar) {
-    if (!CA.api || !CA.api.rpc || !CA.S.user || PT.carregando) return Promise.resolve();
+    if (PT.carregando) return PT.p || Promise.resolve();
+    if (!CA.api || !CA.api.rpc || !CA.S.user) return Promise.resolve();
     if (!forcar && PT.dados && Date.now() - PT.em < 20000) return Promise.resolve();
     PT.carregando = true;
     var quem = uid();
-    return CA.api.rpc('ponto_dados', {}).then(function (r) {
+    return PT.p = CA.api.rpc('ponto_dados', {}).then(function (r) {
       if (quem !== uid()) return; // a sessão mudou enquanto o pedido estava no ar
       aplicar(r);
       if (!PT.pend) { // comando que não foi confirmado antes de a tela fechar (bloqueio, aba fechada)
@@ -115,8 +116,7 @@
     var bt = function (k, label, icon, cls, extra) { return '<button type="button" class="pnt-b ' + (cls || '') + '" data-pt="' + k + '"' + (extra || '') + (PT.enviando ? ' disabled' : '') + '>' + ic(icon) + '<span>' + label + '</span></button>'; };
     if (pend) return '<div class="pnt-acts">' + bt('encerrarReal', 'Informar quando parei', 'stop', 'warn') + '</div>';
     return '<div class="pnt-acts' + (grande ? ' lg' : '') + '">' + (pausa ? bt('retomar', 'Retomar', 'play', 'go') : bt('pausar', 'Pausar', 'pause'))
-      + bt('trocarServ', grande ? 'Trocar serviço' : 'Serviço', 'swap', '', pausa ? ' disabled title="Retome antes de trocar"' : '')
-      + bt('trocarAtv', grande ? 'Trocar atividade' : 'Atividade', 'tag', '', pausa ? ' disabled title="Retome antes de trocar"' : '')
+      + bt('trocarServ', 'Trocar', 'swap', '', pausa ? ' disabled title="Retome antes de trocar"' : '')
       + bt('encerrar', 'Encerrar', 'stop', 'end') + '</div>';
   }
   function statusSessao(j, grande) {
@@ -151,11 +151,9 @@
     if (painel && !dispensadoHoje()) return '<div class="pnt-card ask" role="dialog" aria-label="Bater ponto"><div class="pnt-ask"><span class="pnt-ask-i">' + ic('clock') + '</span><b>Vai começar a trabalhar agora?</b></div>'
       + '<div class="pnt-ask-a"><button type="button" class="btn primary" data-pt="bater">' + ic('play') + 'Bater ponto</button><button type="button" class="btn-ghost" data-pt="dispensar">Agora não</button></div></div>';
     if (PT.aberto) return '<div class="pnt-card"><div class="pnt-ask"><span class="pnt-ask-i">' + ic('clock') + '</span><b>Nenhum ponto aberto</b></div><div class="pnt-ask-a"><button type="button" class="btn primary" data-pt="bater">' + ic('play') + 'Bater ponto</button><a class="btn-ghost" href="#/ponto/hoje">Ponto de hoje</a></div></div>';
-    if (painel) return '<button type="button" class="pnt-fab" data-pt="bater" aria-label="Bater ponto">' + ic('clock') + '<span>Bater ponto</span></button>';
-    return '';
+    return mq.matches ? '<button type="button" class="pnt-fab" data-pt="bater" aria-label="Bater ponto">' + ic('clock') + '<span>Bater ponto</span></button>' : '';
   }
   function htmlPill() {
-    if (!PT.dados) return '';
     var j = aberta();
     if (!j) return ic('clock') + '<span>Bater ponto</span>';
     var b = P.blocoAtual(j), pausa = b && b.tipo === 'pausa', pend = pendOf(j);
@@ -166,7 +164,7 @@
     var dock = $('ptDock'), pill = $('ptPill');
     if (!dock) return;
     var on = !!(CA.S.data && CA.S.user && PT.dados && !PT.semModulo);
-    var naTela = CA.S.route && CA.S.route.area === 'ponto';
+    var naTela = CA.S.route && CA.S.route.area === 'ponto' && (!CA.S.route.sub || CA.S.route.sub === 'hoje'); // só a tela de hoje já tem o botão grande
     // computador: o quadro só aparece com a pergunta do dia (painel), um comando pendente ou quando aberto pelo botão do topo
     var j = aberta(), painel = CA.S.route && CA.S.route.area === 'painel';
     var desk = !mq.matches, mostrar = on && !naTela && (mq.matches ? true : (PT.aberto || (!j && painel && !dispensadoHoje()) || (PT.pend && (PT.falhou || PT.enviando))));
@@ -177,7 +175,7 @@
     dock.classList.toggle('so-fab', /^<button[^>]*class="pnt-fab"/.test(h)); // só o botão redondo: a área fixa encolhe junto
     document.body.classList.toggle('pnt-on', !!h && mq.matches);
     if (pill) {
-      var ph = on ? htmlPill() : '';
+      var ph = CA.S.data && CA.S.user && !PT.semModulo ? htmlPill() : '';
       if (pill._h !== ph) { pill.innerHTML = ph; pill._h = ph; }
       pill.hidden = !ph;
       pill.setAttribute('aria-expanded', String(!!PT.aberto && !!h));
@@ -219,87 +217,130 @@
     return r;
   };
 
-  /* ---------- Seleção de serviço e atividade ---------- */
-  function opcoesServico() {
-    var M = CA.M(), it = [];
-    M.services.forEach(function (s) {
-      it.push({ k: 's:' + s.uid, v: { vinculo: 'servico', ref_uid: s.uid }, grupo: s.done ? 'entregue' : 'andamento', nome: s.servico, sub: [s.nome, s.sid, s.done ? (s.ent === 'Cancelado' ? 'cancelado' : 'entregue' + (s.entregue ? ' em ' + CA.dshort(s.entregue).replace(' ', '/') : '')) : (s.prazo ? 'prazo ' + CA.dshort(s.prazo).replace(' ', '/') : 'em produção')].filter(Boolean).join(' · ') });
+  /* ---------- Escolha do trabalho ----------
+     Mostra só o que está aguardando conclusão: serviços em andamento, prazos avulsos e agendamentos em aberto.
+     Serviços entregues aparecem apenas quando a atividade é "Ajuste após entrega". */
+  function quando(dias, d) {
+    if (dias == null) return { t: 'sem prazo', c: '' };
+    if (dias < 0) return { t: (-dias) + (dias === -1 ? ' dia de atraso' : ' dias de atraso'), c: 'bad' };
+    if (dias === 0) return { t: 'vence hoje', c: 'warn' };
+    if (dias === 1) return { t: 'vence amanhã', c: 'warn' };
+    return { t: 'prazo ' + CA.dshort(d).replace(' ', '/'), c: '' };
+  }
+  function horasPorChave() {
+    var h = {};
+    (PT.dados && PT.dados.jornadas || []).forEach(function (jn) {
+      if (pendOf(jn)) return;
+      (jn.blocos || []).forEach(function (b) {
+        if (b.tipo !== 'trabalho' || !b.vinculo) return;
+        var k = b.vinculo === 'servico' ? 's:' + b.ref_uid : b.vinculo === 'outro' ? 'o:' + b.outro_desc : null;
+        if (k) h[k] = (h[k] || 0) + ((b.fim ? new Date(b.fim) : agora()) - new Date(b.inicio));
+      });
     });
-    M.catalog.filter(function (c) { return c.status === 'Ativo' && c.nome; }).forEach(function (c) {
-      it.push({ k: 'c:' + c.uid, v: { vinculo: 'tipo', ref_uid: c.uid }, grupo: 'tipo', nome: c.nome, sub: 'tipo de serviço' + (c.cat ? ' · ' + c.cat : '') });
+    return h;
+  }
+  function opcoesServico() {
+    var M = CA.M(), it = [], H = horasPorChave();
+    M.prazos.forEach(function (p) {
+      if (p.kind === 'sv') { var s = p.s; it.push({ k: 's:' + s.uid, v: { vinculo: 'servico', ref_uid: s.uid }, grupo: 'andamento', nome: s.servico, quem: s.nome, cod: s.sid, q: quando(s.dias, s.prazo), d: s.prazo || '', ms: H['s:' + s.uid] || 0 }); }
+      else { var desc = ('Prazo: ' + p.titulo + (p.nome ? ' · ' + p.nome : '')).slice(0, 200); it.push({ k: 'g:' + p.x.uid, v: { vinculo: 'outro', desc: desc }, grupo: 'agenda', nome: p.titulo, quem: p.nome, cod: 'prazo', q: quando(p.dias, p.prazo), d: p.prazo || '', ms: H['o:' + desc] || 0 }); }
+    });
+    M.schedules.filter(function (x) { return x.open; }).forEach(function (x) {
+      var t = x.desc || x.tipo || 'Compromisso', desc = ('Agendamento: ' + t + (x.nome ? ' · ' + x.nome : '')).slice(0, 200);
+      it.push({ k: 'g:' + x.uid, v: { vinculo: 'outro', desc: desc }, grupo: 'agenda', nome: t, quem: x.nome, cod: x.tipo || 'agendamento', q: quando(x.dias, x.data), d: x.data || '', ms: H['o:' + desc] || 0 });
+    });
+    it.sort(function (a, b) { return (a.d || '9999').localeCompare(b.d || '9999'); });
+    M.services.filter(function (s) { return s.done && s.ent !== 'Cancelado'; }).sort(function (a, b) { return String(b.entregue || '').localeCompare(String(a.entregue || '')); }).forEach(function (s) {
+      it.push({ k: 's:' + s.uid, v: { vinculo: 'servico', ref_uid: s.uid }, grupo: 'entregue', nome: s.servico, quem: s.nome, cod: s.sid, q: { t: 'entregue' + (s.entregue ? ' em ' + CA.dshort(s.entregue).replace(' ', '/') : ''), c: '' }, ms: H['s:' + s.uid] || 0 });
     });
     return it;
   }
-  function chaveDe(b) { return !b || !b.vinculo ? '' : b.vinculo === 'servico' ? 's:' + b.ref_uid : b.vinculo === 'tipo' ? 'c:' + b.ref_uid : b.vinculo; }
+  function chaveDe(b, OPS) {
+    if (!b || !b.vinculo) return '';
+    if (b.vinculo === 'servico') return 's:' + b.ref_uid;
+    if (b.vinculo === 'tipo') return 'c:' + b.ref_uid;
+    if (b.vinculo === 'outro') { var o = (OPS || []).filter(function (x) { return x.v && x.v.vinculo === 'outro' && x.v.desc === b.outro_desc; })[0]; return o ? o.k : 'o:' + (b.outro_desc || ''); }
+    return b.vinculo;
+  }
+  var ATV_UI = [['portais', 'Conferência de portais'], ['whatsapp', 'Atendimento pelo WhatsApp'], ['revisao', 'Revisão'], ['ajustes', 'Ajuste após entrega']];
   /* Formulário de classificação.
-     o: { titulo, sub, atual (bloco), foco: 'servico'|'atividade', botoes: [{id,label,cls}], aoConfirmar(id, escolha, mudou) }
-     escolha: { servico: {...}|null, atividade: {...}|null }; mudou: {servico: bool, atividade: bool} */
+     o: { titulo, sub, atual (bloco), base (bloco gravado), botoes: [{id,label,cls}], rotulo(escolheu) -> texto do botão principal, aoConfirmar(id, escolha, mudou) }
+     Escolher um trabalho já significa "execução"; escolher só uma atividade registra o tempo sem serviço específico. */
   function formClassif(o) {
-    var atual = o.atual || {}, OPS = opcoesServico();
-    var selDe = function (b) { b = b || {}; return { k: chaveDe(b), outro: b.vinculo === 'outro' ? (b.outro_desc || '') : '', a: b.atividade || '', ad: b.atividade_desc || '' }; };
-    var sel = selDe(atual), q = '';
-    var ini = JSON.stringify(selDe('base' in o ? o.base : atual)); // "mudou" é sempre em relação ao que está gravado
-    // trabalho escolhido que não está mais na base (apagado no portal): continua aparecendo com o nome guardado
-    if (atual.vinculo === 'servico' || atual.vinculo === 'tipo') { if (!OPS.some(function (x) { return x.k === sel.k; })) OPS.unshift({ k: sel.k, v: null, grupo: 'antigo', nome: atual.ref_nome || 'Item anterior', sub: 'registrado assim no ponto (não está mais na base)' }); }
-    function listaServ() {
-      var nq = CA.normS(q).trim(), match = function (x) { return !nq || CA.normS(x.nome + ' ' + x.sub).indexOf(nq) >= 0; };
-      var item = function (x) { return '<button type="button" class="pnt-opt' + (sel.k === x.k ? ' on' : '') + '" data-k="' + esc(x.k) + '" role="radio" aria-checked="' + (sel.k === x.k) + '"><b>' + esc(x.nome) + '</b><small>' + esc(x.sub) + '</small></button>'; };
+    var atual = o.atual || {}, base = ('base' in o ? o.base : atual) || {}, OPS = opcoesServico(), q = '';
+    var sel = { k: atual.vinculo && atual.vinculo !== 'sem' ? chaveDe(atual, OPS) : '', a: atual.atividade && atual.atividade !== 'execucao' ? atual.atividade : '' };
+    // registro antigo (tipo do catálogo, "outro" ou item apagado): continua aparecendo como foi gravado
+    if (sel.k && !OPS.some(function (x) { return x.k === sel.k; })) OPS.unshift({ k: sel.k, v: null, grupo: 'antigo', nome: atual.vinculo === 'outro' ? atual.outro_desc : atual.ref_nome || 'Item anterior', quem: atual.cliente_nome || '', cod: 'como foi registrado', q: { t: '', c: '' }, ms: 0 });
+    var chipsLista = ATV_UI.concat(sel.a && !ATV_UI.some(function (a) { return a[0] === sel.a; }) ? [[sel.a, sel.a === 'outro' ? 'Outro: ' + (atual.atividade_desc || '') : P.ATV[sel.a] || sel.a]] : []);
+    function efetivo() {
+      var a = sel.a || (sel.k ? 'execucao' : '');
+      return { a: a, k: sel.k || (a ? 'sem' : '') };
+    }
+    function item(x) {
+      return '<button type="button" class="pnt-opt' + (sel.k === x.k ? ' on' : '') + '" data-k="' + esc(x.k) + '" role="radio" aria-checked="' + (sel.k === x.k) + '"><span class="pnt-opt-m"><b>' + esc(x.nome) + '</b><small>' + esc([x.quem, x.cod].filter(Boolean).join(' · ')) + '</small></span>'
+        + '<span class="pnt-opt-d"><em class="' + x.q.c + '">' + esc(x.q.t) + '</em>' + (x.ms ? '<small>' + P.dur(x.ms) + ' já registradas</small>' : '') + '</span></button>';
+    }
+    function lista() {
+      var nq = CA.normS(q).trim(), match = function (x) { return !nq || CA.normS(x.nome + ' ' + x.quem + ' ' + x.cod).indexOf(nq) >= 0; };
       var g = function (nome, xs) { return xs.length ? '<div class="pnt-og">' + nome + '</div>' + xs.map(item).join('') : ''; };
-      var cur = OPS.filter(function (x) { return x.k === sel.k; });
-      var and = OPS.filter(function (x) { return x.grupo === 'andamento' && match(x); }), tip = OPS.filter(function (x) { return x.grupo === 'tipo' && match(x); });
-      var ent = nq ? OPS.filter(function (x) { return (x.grupo === 'entregue' || x.grupo === 'antigo') && match(x); }).slice(0, 30) : cur.filter(function (x) { return x.grupo === 'entregue' || x.grupo === 'antigo'; });
-      var fixo = [{ k: 'sem', nome: 'Sem vínculo', sub: 'tempo que não é de um serviço' }, { k: 'outro', nome: 'Outro…', sub: 'descrever livremente, sem cadastrar no catálogo' }].filter(match);
-      var html = g('Trabalhos em andamento', and) + g('Tipos de serviço do catálogo', tip) + g(nq ? 'Trabalhos entregues' : 'Escolhido', ent) + g('Outras opções', fixo);
-      return (html || '<p class="pnt-vazio">Nada encontrado para “' + esc(q) + '”.</p>') + (!nq ? '<p class="pnt-dica">Para registrar ajustes em um trabalho já entregue, pesquise pelo nome do aluno ou do serviço.</p>' : '');
+      var antigo = OPS.filter(function (x) { return x.grupo === 'antigo'; });
+      var ent = OPS.filter(function (x) { return x.grupo === 'entregue'; });
+      if (sel.a === 'ajustes') {
+        var xs = ent.filter(match), vis = nq ? xs.slice(0, 30) : xs.slice(0, 8);
+        ent.forEach(function (x) { if (x.k === sel.k && vis.indexOf(x) < 0) vis.unshift(x); });
+        return g('Qual trabalho entregue vai ajustar?', antigo.concat(vis)) || '<p class="pnt-vazio">Nenhum trabalho entregue encontrado.</p>';
+      }
+      var html = g('Serviços em andamento', OPS.filter(function (x) { return x.grupo === 'andamento' && match(x); }))
+        + g('Agendamentos e prazos em aberto', OPS.filter(function (x) { return x.grupo === 'agenda' && match(x); }))
+        + g('Escolhido', antigo.concat(ent.filter(function (x) { return x.k === sel.k; })));
+      if (o.antigas && nq) html += g('Já entregues (para horas feitas antes da entrega)', ent.filter(function (x) { return match(x) && x.k !== sel.k; }).slice(0, 20));
+      return html || '<p class="pnt-vazio">' + (nq ? 'Nada encontrado para “' + esc(q) + '”.' : 'Nenhum trabalho em aberto agora. Escolha uma atividade abaixo.') + '</p>';
     }
     function chips() {
-      return P.ATIVIDADES.map(function (a) { return '<button type="button" class="pnt-chip' + (sel.a === a[0] ? ' on' : '') + '" data-a="' + a[0] + '" role="radio" aria-checked="' + (sel.a === a[0]) + '">' + esc(a[1]) + '</button>'; }).join('');
+      return chipsLista.map(function (a) { return '<button type="button" class="pnt-chip' + (sel.a === a[0] ? ' on' : '') + '" data-a="' + a[0] + '" aria-pressed="' + (sel.a === a[0]) + '">' + esc(a[1]) + '</button>'; }).join('');
     }
+    function resumo() {
+      var e = efetivo();
+      if (!e.k) return 'Nada escolhido ainda. Você pode começar assim e classificar depois.';
+      var x = OPS.filter(function (y) { return y.k === sel.k; })[0], nomeA = chipsLista.concat([['execucao', 'Execução']]).filter(function (a) { return a[0] === e.a; })[0];
+      return 'Vai registrar: <b>' + esc(x ? x.nome + (x.quem ? ' · ' + x.quem : '') : 'sem serviço específico') + '</b>' + (nomeA ? ' (' + esc(nomeA[1].toLowerCase()) + ')' : '');
+    }
+    var busca = function () { return o.antigas || sel.a === 'ajustes' || OPS.filter(function (x) { return x.grupo === 'andamento' || x.grupo === 'agenda'; }).length > 5; };
     var body = '<div class="pnt-f">'
-      + '<div class="pnt-fs' + (o.foco === 'atividade' ? ' dim' : '') + '"><label for="ptQ">Serviço <small>(a que o tempo se refere)</small></label>'
-      + '<input id="ptQ" type="search" placeholder="Pesquisar aluno, serviço ou código…" autocomplete="off">'
-      + '<div class="pnt-ol" id="ptOl" role="radiogroup" aria-label="Serviço">' + listaServ() + '</div>'
-      + '<div class="field" id="ptOutroW"' + (sel.k === 'outro' ? '' : ' hidden') + '><label for="ptOutro">Descreva o “Outro”</label><input id="ptOutro" type="text" maxlength="200" value="' + esc(sel.outro) + '"></div></div>'
-      + '<div class="pnt-fs"><label>Atividade <small>(o que você está fazendo)</small></label><div class="pnt-chips" id="ptCh" role="radiogroup" aria-label="Atividade">' + chips() + '</div>'
-      + '<div class="field" id="ptAtvW"' + (sel.a === 'outro' ? '' : ' hidden') + '><label for="ptAtv">Descreva a atividade</label><input id="ptAtv" type="text" maxlength="200" value="' + esc(sel.ad) + '"></div>'
-      + '<p class="pnt-dica">WhatsApp conta só o tempo ativo de atendimento, não o tempo esperando resposta.</p></div>'
-      + '<p class="form-err" role="alert" hidden></p></div>';
+      + '<div class="pnt-fs"><input id="ptQ" type="search" placeholder="Pesquisar aluno ou serviço…" aria-label="Pesquisar" autocomplete="off"' + (busca() ? '' : ' hidden') + '>'
+      + '<div class="pnt-ol" id="ptOl" role="radiogroup" aria-label="Trabalho">' + lista() + '</div></div>'
+      + '<div class="pnt-fs"><label>Outra atividade <small>(opcional)</small></label><div class="pnt-chips" id="ptCh" role="group" aria-label="Atividade">' + chips() + '</div></div>'
+      + '<p class="pnt-sel" id="ptSel" aria-live="polite">' + resumo() + '</p><p class="form-err" role="alert" hidden></p></div>';
     CA.modal({
       title: o.titulo, sub: o.sub, body: body, foot: o.botoes, onClose: o.onClose,
       mount: function (m) {
-        var ol = m.querySelector('#ptOl');
-        var qi = m.querySelector('#ptQ');
-        if (o.foco === 'atividade') { try { m.querySelector('#ptCh .pnt-chip.on, #ptCh .pnt-chip').focus({ preventScroll: true }); } catch (e) {} }
-        var t; qi.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { q = qi.value; ol.innerHTML = listaServ(); }, 120); });
+        var ol = m.querySelector('#ptOl'), qi = m.querySelector('#ptQ');
+        function pintar() {
+          ol.innerHTML = lista(); m.querySelector('#ptCh').innerHTML = chips(); m.querySelector('#ptSel').innerHTML = resumo(); qi.hidden = !busca();
+          if (o.rotulo) m.querySelector('#ptOk').textContent = o.rotulo(!!efetivo().k);
+        }
+        pintar();
+        var t; qi.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { q = qi.value; ol.innerHTML = lista(); }, 120); });
         ol.addEventListener('click', function (e) {
           var b = e.target.closest('.pnt-opt'); if (!b) return;
-          var k = b.getAttribute('data-k'); sel.k = sel.k === k ? '' : k;
-          ol.innerHTML = listaServ();
-          m.querySelector('#ptOutroW').hidden = sel.k !== 'outro';
-          if (sel.k === 'outro') m.querySelector('#ptOutro').focus();
+          var k = b.getAttribute('data-k'), topo = ol.scrollTop; sel.k = sel.k === k ? '' : k; pintar(); ol.scrollTop = topo;
         });
         m.querySelector('#ptCh').addEventListener('click', function (e) {
           var b = e.target.closest('.pnt-chip'); if (!b) return;
-          var a = b.getAttribute('data-a'); sel.a = sel.a === a ? '' : a;
-          m.querySelector('#ptCh').innerHTML = chips();
-          m.querySelector('#ptAtvW').hidden = sel.a !== 'outro';
-          if (sel.a === 'outro') m.querySelector('#ptAtv').focus();
+          var a = b.getAttribute('data-a'), antes = sel.a; sel.a = sel.a === a ? '' : a;
+          // trocar entre "em aberto" e "entregues" desfaz a escolha da outra lista
+          var x = OPS.filter(function (y) { return y.k === sel.k; })[0];
+          if (x && (antes === 'ajustes') !== (sel.a === 'ajustes') && x.grupo !== 'antigo') sel.k = '';
+          q = ''; qi.value = ''; pintar();
         });
         o.botoes.forEach(function (bt) {
           m.querySelector('#' + bt.id).onclick = function () {
             if (bt.cancelar) { CA.closeModal(); return; }
-            var er = m.querySelector('.form-err'); er.hidden = true;
-            sel.outro = m.querySelector('#ptOutro').value.trim(); sel.ad = m.querySelector('#ptAtv').value.trim();
-            if (!bt.ignorar) {
-              if (sel.k === 'outro' && !sel.outro) { er.textContent = 'Descreva o que é o “Outro”, ou escolha outra opção.'; er.hidden = false; return; }
-              if (sel.a === 'outro' && !sel.ad) { er.textContent = 'Descreva a atividade “Outro”, ou escolha outra.'; er.hidden = false; return; }
-            }
-            var x0 = JSON.parse(ini), servico = null;
-            if (sel.k === 'sem') servico = { vinculo: 'sem' };
-            else if (sel.k === 'outro') servico = { vinculo: 'outro', desc: sel.outro };
-            else if (sel.k) { var op = OPS.filter(function (x) { return x.k === sel.k; })[0]; servico = op && op.v; }
-            var escolha = { servico: servico, atividade: sel.a ? { codigo: sel.a, desc: sel.a === 'outro' ? sel.ad : '' } : null };
-            var mudou = { servico: sel.k !== x0.k || (sel.k === 'outro' && sel.outro !== x0.outro), atividade: sel.a !== x0.a || (sel.a === 'outro' && sel.ad !== x0.ad) };
+            var e = efetivo(), op = OPS.filter(function (x) { return x.k === sel.k; })[0];
+            var servico = sel.k ? (op && op.v) : e.k === 'sem' ? { vinculo: 'sem' } : null;
+            var desc = e.a === 'outro' ? (atual.atividade_desc || base.atividade_desc || '') : '';
+            var escolha = { servico: servico, atividade: e.a ? { codigo: e.a, desc: desc } : null };
+            var mudou = { servico: e.k !== chaveDe(base, OPS), atividade: e.a !== (base.atividade || '') };
             if (sel.k && !servico) mudou.servico = false; // item antigo mantido como estava
             o.aoConfirmar(bt.id, bt.ignorar ? { servico: null, atividade: null } : escolha, mudou, m);
           };
@@ -316,26 +357,28 @@
 
   /* ---------- Ações ---------- */
   function bater(pre) {
-    if (aberta()) { CA.toast('Já existe um ponto aberto.'); return; }
-    var instante = null;
+    if (aberta()) { PT.aberto = true; atualizar(); CA.toast('Já existe um ponto aberto.'); return; }
+    if (PT.enviando) { CA.toast('Aguarde a confirmação do comando anterior.', true); return; }
+    if (PT.pend && PT.falhou) { PT.aberto = true; atualizar(); CA.toast('Há um comando ainda não confirmado. Toque em "Tentar de novo" antes.', true); return; }
     formClassif({
-      titulo: 'Bater ponto', sub: 'O início é registrado quando você tocar em Começar. Classificar agora é opcional.', atual: pre || null,
-      botoes: [{ id: 'ptSem', label: 'Começar sem classificar', ignorar: true }, { id: 'ptOk', label: 'Começar', cls: 'primary' }],
-      aoConfirmar: function (id, esc_, mudou) {
-        instante = agoraISO();
+      titulo: 'Bater ponto', sub: 'Escolha no que vai trabalhar e toque em começar.', atual: pre || null, base: null,
+      botoes: [{ id: 'ptOk', label: 'Começar sem classificar', cls: 'primary' }],
+      rotulo: function (escolheu) { return escolheu ? 'Começar' : 'Começar sem classificar'; },
+      aoConfirmar: function (id, e) {
+        var d = { em: agoraISO() };
         CA.closeModal();
-        var d = { em: instante };
-        if (id === 'ptOk') { if (esc_.servico) d.servico = esc_.servico; if (esc_.atividade) d.atividade = esc_.atividade; }
+        if (e.servico) d.servico = e.servico;
+        if (e.atividade) d.atividade = e.atividade;
         cmd('iniciar', d);
       }
     });
   }
-  function trocar(foco, pre) {
+  function trocar(pre) {
     var j = aberta(); if (!j) return;
     var b = P.blocoAtual(j); if (!b || b.tipo !== 'trabalho') { CA.toast('Retome o ponto antes de trocar.', true); return; }
     formClassif({
-      titulo: foco === 'atividade' ? 'Trocar atividade' : 'Trocar serviço', sub: 'O trecho atual termina e o próximo começa no mesmo instante, sem encerrar o ponto.',
-      atual: Object.assign({}, b, pre || {}), base: b, foco: foco,
+      titulo: 'Trocar', sub: 'O trecho atual termina e o próximo começa no mesmo instante, sem encerrar o ponto.',
+      atual: Object.assign({}, b, pre || {}), base: b,
       botoes: [{ id: 'ptNo', label: 'Cancelar', cancelar: true }, { id: 'ptOk', label: 'Trocar agora', cls: 'primary' }],
       aoConfirmar: function (id, e, mudou) {
         var em = agoraISO();
@@ -349,7 +392,7 @@
     var b = null; (PT.dados.jornadas || []).forEach(function (j) { (j.blocos || []).forEach(function (x) { if (x.id === blocoId) b = x; }); });
     if (!b) return;
     formClassif({
-      titulo: 'Classificar trecho', sub: P.horaBR(b.inicio) + (b.fim ? '–' + P.horaBR(b.fim) : ' (em andamento)') + ' de ' + dataCurta(b.inicio), atual: b,
+      antigas: true, titulo: 'Classificar trecho', sub: P.horaBR(b.inicio) + (b.fim ? '–' + P.horaBR(b.fim) : ' (em andamento)') + ' de ' + dataCurta(b.inicio), atual: b,
       botoes: [{ id: 'ptNo', label: 'Cancelar', cancelar: true }, { id: 'ptOk', label: 'Salvar', cls: 'primary' }],
       aoConfirmar: function (id, e, mudou) {
         var d = soMudou(e, mudou);
@@ -363,7 +406,7 @@
     var j = aberta(); if (!j) return;
     if (pendOf(j)) { encerrarReal(); return; }
     var em = agoraISO(), tot = P.totalJornada(j, agora());
-    CA.confirm('Encerrar o ponto?', 'Hoje até agora: <b>' + P.dur(tot.trabalho) + '</b> trabalhadas' + (tot.pausa ? ' e ' + P.dur(tot.pausa) + ' de pausa' : '') + '.<br>O ponto será encerrado às <b>' + P.horaBR(em) + '</b>.', 'Encerrar').then(function (ok) {
+    CA.confirm('Encerrar o ponto?', 'Neste ponto até agora: <b>' + P.dur(tot.trabalho) + '</b> trabalhadas' + (tot.pausa ? ' e ' + P.dur(tot.pausa) + ' de pausa' : '') + '.<br>O ponto será encerrado às <b>' + P.horaBR(em) + '</b>.', 'Encerrar').then(function (ok) {
       if (!ok) return;
       cmd('encerrar', { em: em }, { jid: j.id });
     });
@@ -372,10 +415,13 @@
   function encerrarReal() {
     var j = aberta(); if (!j) return;
     var b = P.blocoAtual(j);
+    var sug = new Date(P.deLocal(P.paraLocal(b.inicio).slice(0, 11) + '18:00')), ini = new Date(b.inicio);
+    if (sug <= ini) sug = new Date(ini.getTime() + 3600000);
+    if (sug > agora()) sug = agora();
     CA.modal({
       title: 'Quando você parou de trabalhar?', sub: 'Ponto aberto desde ' + dataCurta(j.inicio) + ' às ' + P.horaBR(j.inicio) + '.',
       body: '<div class="review">O período só entra no fechamento depois que você confirmar o horário real. A madrugada não é contada sozinha.</div>'
-        + '<div class="form-grid" style="margin-top:14px"><div class="field full"><label for="ptFimR">Parei de trabalhar em</label><input id="ptFimR" type="datetime-local" value="' + esc(P.paraLocal(b.inicio).slice(0, 11)) + '18:00" min="' + esc(P.paraLocal(b.inicio)) + '" max="' + esc(P.paraLocal(agora())) + '"><small>O último trecho começou em ' + dataCurta(b.inicio) + ' às ' + P.horaBR(b.inicio) + '. Para ajustar trechos anteriores, use a correção do ponto.</small></div></div><p class="form-err" role="alert" hidden></p>',
+        + '<div class="form-grid" style="margin-top:14px"><div class="field full"><label for="ptFimR">Parei de trabalhar em</label><input id="ptFimR" type="datetime-local" value="' + esc(P.paraLocal(sug)) + '" min="' + esc(P.paraLocal(b.inicio)) + '" max="' + esc(P.paraLocal(agora())) + '"><small>O último trecho começou em ' + dataCurta(b.inicio) + ' às ' + P.horaBR(b.inicio) + '. Para ajustar trechos anteriores, use a correção do ponto.</small></div></div><p class="form-err" role="alert" hidden></p>',
       foot: [{ label: 'Corrigir trechos', id: 'ptEd' }, { label: 'Trabalhei até agora', id: 'ptAg' }, { label: 'Encerrar nesse horário', cls: 'primary', id: 'ptOk' }],
       mount: function (m) {
         m.querySelector('#ptEd').onclick = function () { CA.closeModal(); editor(j.id); };
@@ -480,7 +526,7 @@
             var voltar = function () { if (voltou) return; voltou = true; editor(jid, guardado); };
             // a classificação abre por cima do editor; ao voltar (Usar, Voltar, X ou Esc) o editor reabre com tudo o que foi digitado
             formClassif({
-              titulo: 'Classificar trecho ' + (i + 1), atual: estado,
+              antigas: true, titulo: 'Classificar trecho ' + (i + 1), atual: estado,
               botoes: [{ id: 'ptNo2', label: 'Voltar', ignorar: true }, { id: 'ptOk2', label: 'Usar', cls: 'primary' }],
               onClose: function () { setTimeout(voltar, 0); },
               aoConfirmar: function (id, esc_, mudou) {
@@ -549,19 +595,33 @@
     return { vinculo: 'tipo', ref_uid: s.ref_uid, ref_nome: c ? c.nome : 'Tipo' };
   }
 
+  /* começa (ou troca para) um trabalho em aberto com um toque, direto da lista "Trabalhos em aberto" */
+  function comecar(k) {
+    var x = opcoesServico().filter(function (o) { return o.k === k; })[0]; if (!x) { CA.toast('Este trabalho não está mais em aberto.', true); CA.render(); return; }
+    var d = { em: agoraISO(), servico: x.v, atividade: { codigo: 'execucao', desc: '' } };
+    var j = aberta();
+    if (!j) { cmd('iniciar', d); return; }
+    var b = P.blocoAtual(j); if (!b || b.tipo !== 'trabalho') { CA.toast('Retome o ponto antes de trocar.', true); return; }
+    if (chaveDe(b, opcoesServico()) === k && b.atividade === 'execucao') { CA.toast('O ponto já está neste trabalho.'); return; }
+    cmd('trocar', d);
+  }
+
   /* ---------- Clique em qualquer botão do ponto ---------- */
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-pt]'); if (!el || el.disabled) return;
     var k = el.getAttribute('data-pt');
-    if (!PT.dados && k !== 'tentarCarregar') return;
     e.preventDefault();
+    if (!PT.dados && k !== 'tentarCarregar') { // tocou antes de o ponto carregar: carrega e segue
+      carregar(true).then(function () { if (!PT.dados) CA.toast('Não foi possível carregar o ponto. Confira a internet e tente de novo.', true); else if (k === 'bater') bater(); });
+      return;
+    }
     switch (k) {
       case 'bater': PT.aberto = false; bater(); break;
       case 'dispensar': lsSet(K_DISP, hojeBR()); PT.aberto = false; atualizar(); break;
       case 'pausar': cmd('pausar'); break;
       case 'retomar': cmd('retomar'); break;
-      case 'trocarServ': trocar('servico'); break;
-      case 'trocarAtv': trocar('atividade'); break;
+      case 'trocarServ': trocar(); break;
+      case 'comecar': comecar(el.getAttribute('data-k')); break;
       case 'encerrar': encerrar(); break;
       case 'encerrarReal': encerrarReal(); break;
       case 'classificar': classificar(el.getAttribute('data-bloco')); break;
@@ -571,14 +631,13 @@
       case 'editar': editor(el.getAttribute('data-j')); break;
       case 'conferir': conferir(el.getAttribute('data-j')); break;
       case 'mes': CA.S.ui.ptMes = CA.ymAdd(CA.S.ui.ptMes || hojeBR().slice(0, 7), +el.getAttribute('data-d')); CA.render(); break;
-      case 'det': CA.S.ui.ptDet = el.getAttribute('data-v'); CA.render(); break;
       case 'sv': if (CA.action) CA.action('sv', el); break;
       case 'tentarCarregar': PT.erro = ''; carregar(true); break;
       case 'noTrabalho': {
         var M = CA.M(), s = M.svByUid[el.getAttribute('data-uid')]; if (!s) return;
         var pre = { vinculo: 'servico', ref_uid: s.uid, ref_nome: s.servico, cliente_nome: s.nome, servico_codigo: s.sid, atividade: s.done ? 'ajustes' : 'execucao' };
         CA.closeLayers();
-        if (aberta()) trocar('servico', pre); else bater(pre);
+        if (aberta()) trocar(pre); else bater(pre);
         break;
       }
     }
@@ -590,7 +649,16 @@
     // ordem fixa do topo: status da base · Bater ponto · Notificações · Lançar · conta
     var notif = document.getElementById('btnNotif');
     if (notif && notif.parentNode === top) top.insertBefore(b, notif); else top.insertBefore(b, top.firstChild);
-    b.addEventListener('click', function (e) { e.stopPropagation(); PT.aberto = !PT.aberto; atualizar(); });
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      // sem ponto aberto, o botão já abre a escolha para bater o ponto (um toque só)
+      if (!aberta() && !(PT.pend && (PT.falhou || PT.enviando))) {
+        PT.aberto = false; atualizar();
+        if (PT.dados) bater(); else carregar(true).then(function () { if (PT.dados) bater(); else CA.toast('Não foi possível carregar o ponto. Confira a internet e tente de novo.', true); });
+        return;
+      }
+      PT.aberto = !PT.aberto; atualizar();
+    });
     var d = document.createElement('div'); d.id = 'ptDock'; d.className = 'pnt-dock'; d.hidden = true; d.setAttribute('aria-live', 'polite');
     document.body.appendChild(d);
     document.addEventListener('click', function (e) {
@@ -623,12 +691,17 @@
       + (!pausa && P.semClass(b) ? '<span><button type="button" class="pnt-link" data-pt="classificar" data-bloco="' + esc(b.id) + '">Classificar</button></span>' : (!pausa ? '<span><button type="button" class="pnt-link mute" data-pt="classificar" data-bloco="' + esc(b.id) + '">alterar classificação</button></span>' : ''))
       + '</div><div class="val num' + (pausa ? ' mute' : '') + '"' + (b.fim ? '' : ' data-pt-desde="' + esc(b.inicio) + '"') + '>' + P.dur(m) + '</div></div>';
   }
-  CA.VIEWS['ponto/hoje'] = function () { return '<div class="pnt-tela">' + telaHoje() + '</div>'; };
-  function telaHoje() {
+  function kpi(rot, val, sub, cls) { return '<div class="panel pnt-k' + (cls ? ' ' + cls : '') + '"><span class="pnt-k-l">' + rot + '</span><b class="num pnt-k-v">' + val + '</b><small>' + sub + '</small></div>'; }
+  function valorHora(F) { return F.porHora == null ? '—' : '<span class="pv">' + CA.brl(F.porHora) + '</span><small>/h</small>'; }
+  CA.VIEWS['ponto/hoje'] = function (M) { return '<div class="pnt-tela">' + telaHoje(M) + '</div>'; };
+  function telaHoje(M) {
     var st = estadoTela(); if (st) return head('Ponto de hoje') + st;
     var j = aberta(), hoje = hojeBR(), ag = agora();
     var deHoje = (PT.dados.jornadas || []).filter(function (x) { return P.diaBR(x.inicio) === hoje || (x.fim == null) || (x.fim && P.diaBR(x.fim) === hoje); });
-    var totHoje = 0; deHoje.forEach(function (x) { if (!pendOf(x)) totHoje += P.totalJornada(x, ag).trabalho; });
+    var ini = P.inicioDiaBR(hoje), dsem = new Date(Date.UTC(+hoje.slice(0, 4), +hoje.slice(5, 7) - 1, +hoje.slice(8, 10))).getUTCDay();
+    var seg = ini - ((dsem + 6) % 7) * 86400000;
+    var totHoje = P.entre(PT.dados, ini, ini + 86400000, ag), totSem = P.entre(PT.dados, seg, ini + 86400000, ag);
+    var ym = hoje.slice(0, 7), F = P.fechamento(PT.dados, ym, M.monthOf(ym).rec, ag);
     var out = head('Ponto de hoje', CA.dbr(hoje) + ' · ' + diaSemana(hoje), '<button type="button" class="btn" data-pt="novo">' + ic('plus') + 'Lançar horário esquecido</button>');
     out += avisoPendente() ? '<div class="pnt-card inline">' + avisoPendente() + '</div>' : '';
     out += pendenciasHTML();
@@ -636,18 +709,28 @@
       out += '<section class="panel pnt-big"><div class="panel-b">' + statusSessao(j, true) + controles(j, true)
         + '<div class="pnt-big-f"><button type="button" class="pnt-link" data-pt="editar" data-j="' + esc(j.id) + '">Corrigir início ou trechos deste ponto</button></div></div></section>';
     } else {
-      out += '<section class="panel pnt-big"><div class="panel-b pnt-none"><span class="pnt-ask-i">' + ic('clock') + '</span><div><b>Nenhum ponto aberto</b><small>O ponto começa só quando você tocar em Bater ponto.</small></div><button type="button" class="btn primary" data-pt="bater"' + (PT.enviando ? ' disabled' : '') + '>' + ic('play') + 'Bater ponto</button></div></section>';
+      out += '<section class="panel pnt-big"><div class="panel-b pnt-none"><span class="pnt-ask-i">' + ic('clock') + '</span><div><b>Nenhum ponto aberto</b><small>A contagem começa quando você escolher o trabalho e tocar em começar.</small></div><button type="button" class="btn primary" data-pt="bater"' + (PT.enviando ? ' disabled' : '') + '>' + ic('play') + 'Bater ponto</button></div></section>';
     }
+    out += '<div class="pnt-kpis q">' + kpi('Hoje', P.dur(totHoje), 'horas líquidas, sem pausas') + kpi('Esta semana', P.dur(totSem), 'de segunda até hoje')
+      + kpi('Este mês', P.dur(F.ms), CA.ymLabel(ym).toLowerCase()) + kpi('Recebido por hora no mês', valorHora(F), F.porHora == null ? 'aparece a partir de 1h registrada no mês' : '<span class="pv">' + CA.brl(F.recebido) + '</span> ÷ ' + P.dur(F.ms)) + '</div>';
+    var ops = opcoesServico().filter(function (x) { return x.grupo === 'andamento' || x.grupo === 'agenda'; });
+    var atualK = j ? chaveDe(P.ultimoTrabalho(j), ops) : '';
+    var trab = ops.length ? '<div class="rows pnt-ab">' + ops.map(function (x) {
+      return '<div class="row' + (x.k === atualK ? ' agora' : '') + '"><div class="main"><b>' + esc(x.nome) + '</b><span>' + esc(x.quem) + (x.quem ? ' · ' : '') + '<em class="' + x.q.c + '">' + esc(x.q.t) + '</em></span></div>'
+        + '<div class="val num">' + (x.ms ? P.dur(x.ms) : '0min') + '<small>registradas</small></div>'
+        + (x.k === atualK ? '<span class="chip info">no ponto</span>' : '<button type="button" class="btn sm" data-pt="comecar" data-k="' + esc(x.k) + '" aria-label="' + (j ? 'Trocar para ' : 'Começar ') + esc(x.nome) + '"' + (PT.enviando ? ' disabled' : '') + '>' + ic('play') + (j ? 'Trocar' : 'Começar') + '</button>') + '</div>';
+    }).join('') + '</div>' : '<div class="empty">Nenhum serviço, prazo ou agendamento em aberto.</div>';
     var linhas = [];
     deHoje.slice().reverse().forEach(function (x) {
       linhas.push('<div class="pnt-jh"><span>' + (x.fim == null ? 'Em andamento' : 'Ponto ' + P.horaBR(x.inicio) + '–' + P.horaBR(x.fim)) + (x.origem === 'manual' ? ' · lançado manualmente' : '') + (pendOf(x) ? ' · <em>pendente</em>' : '') + '</span>'
         + '<span><b class="num"' + (x.fim == null ? ' data-pt-jtot="' + esc(x.id) + '"' : '') + '>' + P.dur(P.totalJornada(x, ag).trabalho) + '</b>' + (x.fim != null ? ' <button type="button" class="pnt-link" data-pt="editar" data-j="' + esc(x.id) + '">corrigir</button>' : '') + '</span></div>');
       x.blocos.slice().reverse().forEach(function (b) { linhas.push(trechoRow(b, x)); });
     });
-    out += '<section class="panel"><div class="panel-h"><h2>Trechos de hoje</h2><span class="muted"><b class="num">' + P.dur(totHoje) + '</b> líquidas</span></div><div class="panel-b"><div class="rows pnt-rows-l">'
-      + (linhas.length ? linhas.join('') : '<div class="empty">Nenhum trecho registrado hoje.</div>') + '</div></div></section>';
+    out += '<div class="pnt-2col"><section class="panel"><div class="panel-h"><h2>Trabalhos em aberto</h2><span class="muted">' + ops.length + '</span></div><div class="panel-b">' + trab + '</div></section>'
+      + '<section class="panel"><div class="panel-h"><h2>Trechos de hoje</h2><span class="muted"><b class="num">' + P.dur(totHoje) + '</b> líquidas</span></div><div class="panel-b"><div class="rows pnt-rows-l">'
+      + (linhas.length ? linhas.join('') : '<div class="empty">Nenhum trecho registrado hoje.</div>') + '</div></div></section></div>';
     return out;
-  };
+  }
   function mesUI() { return CA.S.ui.ptMes || hojeBR().slice(0, 7); }
   function navMes(ym) {
     var hoje = hojeBR().slice(0, 7);
@@ -685,35 +768,51 @@
   };
   CA.VIEWS['ponto/fechamento'] = function (M) { return '<div class="pnt-tela">' + telaFechamento(M) + '</div>'; };
   function telaFechamento(M) {
-    var st = estadoTela(); if (st) return head('Fechamento do mês') + st;
-    var ym = mesUI(), rec = M.monthOf(ym).rec, F = P.fechamento(PT.dados, ym, rec, agora());
+    var st = estadoTela(); if (st) return head('Horas e valores') + st;
+    var ym = mesUI(), ag = agora(), rec = M.monthOf(ym).rec, F = P.fechamento(PT.dados, ym, rec, ag);
     var diasCom = {}; (PT.dados.jornadas || []).forEach(function (j) { if (!pendOf(j)) j.blocos.forEach(function (b) { if (b.tipo === 'trabalho' && P.diaBR(b.inicio).slice(0, 7) === ym) diasCom[P.diaBR(b.inicio)] = 1; }); });
     var nd = Object.keys(diasCom).length;
-    var out = head('Fechamento do mês', 'Horas líquidas (sem pausas), no fuso de Brasília. Cada trecho conta no mês em que foi trabalhado.', navMes(ym));
-    var top = F.porAtividade.slice(0, 4);
-    out += '<div class="pnt-kpis">'
-      + '<div class="panel pnt-k"><span class="pnt-k-l">Horas líquidas trabalhadas</span><b class="num pnt-k-v">' + (F.ms ? P.dur(F.ms) : 'sem dados') + '</b><small>' + (F.ms ? 'em ' + nd + (nd === 1 ? ' dia' : ' dias') + ' com ponto' : 'nenhuma hora registrada no mês') + '</small></div>'
-      + '<div class="panel pnt-k"><span class="pnt-k-l">Onde o tempo foi gasto</span>' + (top.length ? '<div class="pnt-bars">' + top.map(function (a) {
-        return '<div class="pnt-bar-r"><span class="pnt-bar-n">' + esc(a.nome) + '</span><span class="pnt-bar-t"><i style="width:' + Math.max(3, Math.round(a.pct * 100)) + '%"></i></span><span class="num">' + P.dur(a.ms) + '</span></div>';
-      }).join('') + '</div>' : '<b class="pnt-k-v">sem dados</b>') + '</div>'
-      + '<div class="panel pnt-k"><span class="pnt-k-l">Recebimentos por hora trabalhada</span><b class="num pnt-k-v pv">' + (F.porHora == null ? 'sem dados' : CA.brl(F.porHora) + '<small>/h</small>') + '</b><small>' + (F.porHora == null ? 'sem horas registradas no mês' : '<span class="pv">' + CA.brl(rec) + '</span> recebidos no financeiro ÷ ' + P.dur(F.ms)) + ' · indicador de recebimento, não de lucro</small></div>'
-      + '</div>';
+    var out = head('Horas e valores', 'Fechamento do mês: quanto você trabalhou, em quê e quanto rendeu cada hora.', navMes(ym));
+    out += '<div class="pnt-kpis q">' + kpi('Horas líquidas', F.ms ? P.dur(F.ms) : 'sem dados', F.ms ? 'em ' + nd + (nd === 1 ? ' dia' : ' dias') + ' com ponto · média de ' + P.dur(F.ms / nd) + ' por dia' : 'nenhuma hora registrada no mês')
+      + kpi('Pausas', P.dur(F.pausasMs), 'não entram nas horas')
+      + kpi('Recebido no mês', '<span class="pv">' + CA.brl(rec) + '</span>', 'total do financeiro')
+      + kpi('Recebido por hora', valorHora(F), F.porHora == null ? 'aparece a partir de 1h registrada no mês' : 'não é lucro: despesas não são descontadas' + (F.horas < 20 ? '. Com menos de 20h registradas, o valor ainda não é representativo' : ''), 'destaque') + '</div>';
     var alertas = [];
     if (F.nPendentes) alertas.push(F.nPendentes + (F.nPendentes === 1 ? ' ponto pendente fora do total' : ' pontos pendentes fora do total') + ' (' + P.dur(F.pendentes.reduce(function (t, p) { return t + p.ms; }, 0)) + ') · <a href="#/ponto/registros">confirmar ou corrigir</a>');
     if (F.semClassificacaoMs) alertas.push(P.dur(F.semClassificacaoMs) + ' sem classificação completa · <a href="#/ponto/registros">classificar</a>');
     if (alertas.length) out += '<div class="note pnt-al">' + alertas.join('<br>') + '</div>';
-    var det = CA.S.ui.ptDet || 'atividade', lista = det === 'tipo' ? F.porTipo : det === 'trabalho' ? F.porTrabalho : F.porAtividade;
-    out += '<details class="grp pnt-det" data-k="pnt-det"' + (CA.S.ui.ptDetAberto ? ' open' : '') + '><summary><span class="tone info"></span>' + ic('chev').replace('<svg', '<svg class="chev"') + '<span class="t">Detalhamento<small>as mesmas horas por atividade, tipo de serviço ou trabalho</small></span></summary><div class="panel-b">'
-      + '<div class="seg" role="group" aria-label="Ver por">' + [['atividade', 'Atividade'], ['tipo', 'Tipo de serviço'], ['trabalho', 'Trabalho específico']].map(function (x) { return '<button type="button" data-pt="det" data-v="' + x[0] + '" aria-pressed="' + (det === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
-      + '<p class="pnt-dica">Cada visão reparte o mesmo total de ' + P.dur(F.ms) + '. Não some uma visão com a outra.</p>'
-      + (lista.length ? '<div class="rows">' + lista.map(function (x) {
-        var link = x.ref_uid && CA.M().svByUid[x.ref_uid];
-        return '<' + (link ? 'button type="button" data-pt="sv" data-uid="' + esc(x.ref_uid) + '"' : 'div') + ' class="row pnt-dr"><div class="main"><b>' + esc(x.nome) + '</b><span class="pnt-bar-t"><i style="width:' + Math.max(2, Math.round(x.pct * 100)) + '%"></i></span></div><div class="val num">' + P.dur(x.ms) + '<small>' + Math.round(x.pct * 100) + '%</small></div></' + (link ? 'button' : 'div') + '>';
-      }).join('') + '</div>' : '<div class="empty">Nenhuma hora no mês.</div>')
-      + '</div></details>';
+
+    /* uma linha por trabalho: horas do mês, horas desde o início e quanto cada hora rendeu */
+    var Mx = CA.M(), cel = function (rot, v) { return '<td data-l="' + rot + '">' + v + '</td>'; };
+    var linhas = F.porTrabalho.map(function (x) {
+      var sv = x.ref_uid && Mx.svByUid[x.ref_uid], nome = x.chave === '_sem' ? 'Atividades sem serviço específico' : x.nome;
+      var recSv = sv ? Mx.paysOf(sv).reduce(function (t, p) { return t + p.valor; }, 0) : 0, T = sv ? P.trabalho(PT.dados, sv.uid, recSv, ag, null) : null;
+      return '<tr><th scope="row">' + (sv ? '<button type="button" class="pnt-link" data-pt="sv" data-uid="' + esc(sv.uid) + '">' + esc(sv.servico) + '</button><small>' + esc(sv.nome + ' · ' + sv.sid + (sv.done ? ' · entregue' : ' · em andamento')) + '</small>' : '<span class="pnt-sem">' + esc(nome) + '</span>') + '</th>'
+        + cel('No mês', '<b>' + P.dur(x.ms) + '</b>') + cel('Desde o início', T ? P.dur(T.ms) : '—')
+        + cel('Contratado', sv ? '<span class="pv">' + CA.brl(sv.total) + '</span>' : '—') + cel('Recebido', sv ? '<span class="pv">' + CA.brl(recSv) + '</span>' : '—')
+        + cel('Recebido por hora', T && T.porHora != null ? '<b class="pv">' + CA.brl(T.porHora) + '</b>' : sv ? (recSv > 0 ? 'após 1h' : 'sem recebimento') : '—') + '</tr>';
+    }).join('');
+    out += '<section class="panel"><div class="panel-h"><h2>Horas e valor por serviço</h2><span class="muted"><b class="num">' + P.dur(F.ms) + '</b> no mês</span></div><div class="panel-b">'
+      + (linhas ? '<table class="pnt-tab"><thead><tr><th>Trabalho</th><th>No mês</th><th>Desde o início</th><th>Contratado</th><th>Recebido</th><th>Recebido por hora</th></tr></thead><tbody>' + linhas + '</tbody></table>' : '<div class="empty">Nenhuma hora no mês.</div>') + '</div></section>';
+
+    var barras = function (titulo, L) {
+      return '<section class="panel"><div class="panel-h"><h2>' + titulo + '</h2></div><div class="panel-b">' + (L.length ? '<div class="mix-g">' + L.map(function (x) {
+        return '<div><span>' + esc(x.nome) + '</span><span class="v num">' + P.dur(x.ms) + ' · ' + Math.round(x.pct * 100) + '%</span><span class="mix"><i style="width:' + Math.max(2, Math.round(x.pct * 100)) + '%;background:var(--pnt)"></i></span></div>';
+      }).join('') + '</div>' : '<div class="empty">Nenhuma hora no mês.</div>') + '</div></section>';
+    };
+    out += '<div class="pnt-2col">' + barras('Por atividade', F.porAtividade) + barras('Por tipo de serviço', F.porTipo) + '</div>';
+
+    out += '<section class="panel"><div class="panel-h"><h2>Como as horas são contadas</h2></div><div class="panel-b"><dl class="pnt-regras">'
+      + [['Horas líquidas', 'Só os trechos de trabalho. As pausas ficam registradas, mas não somam.'],
+        ['Mês e fuso', 'Cada trecho conta no mês em que foi trabalhado, no horário de Brasília.'],
+        ['Passou da meia-noite', 'O ponto fica fora dos totais até você confirmar ou corrigir o horário real.'],
+        ['Recebido por hora no mês', 'Tudo o que entrou no financeiro no mês, dividido por todas as horas do mês.'],
+        ['Recebido por hora no serviço', 'Tudo o que o serviço já recebeu, dividido por todas as horas dele, de qualquer mês.'],
+        ['Valor por hora', 'Só aparece a partir de 1h registrada, para não mostrar números distorcidos.'],
+        ['Visões', 'Por serviço, atividade e tipo repartem as mesmas horas. Não some uma com a outra.']]
+        .map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></div></section>';
     return out;
-  };
-  document.addEventListener('toggle', function (e) { if (e.target && e.target.matches && e.target.matches('details.pnt-det')) CA.S.ui.ptDetAberto = e.target.open; }, true);
+  }
 
   /* ---------- Ficha do trabalho (horas acumuladas desde o início) ---------- */
   CA.pontoFicha = function (s) {
@@ -724,7 +823,7 @@
     var T = P.trabalho(PT.dados, s.uid, recebido, agora(), s.done && s.entregue ? s.entregue : null);
     var out = '<section class="panel pnt-ficha">' + titulo + '<button type="button" class="btn sm" data-pt="noTrabalho" data-uid="' + esc(s.uid) + '">' + ic('clock') + (aberta() ? 'Trocar o ponto para este trabalho' : 'Bater ponto neste trabalho') + '</button></div><div class="panel-b">';
     out += '<dl class="facts"><div><dt>Total acumulado</dt><dd class="num">' + (T.ms ? P.dur(T.ms) : '—') + '</dd></div>'
-      + '<div><dt>Recebido por hora neste trabalho</dt><dd class="num pv">' + (T.porHora == null ? (T.ms ? 'sem recebimento' : '—') : CA.brl(T.porHora) + '/h') + '</dd></div>'
+      + '<div><dt>Recebido por hora neste trabalho</dt><dd class="num pv">' + (T.porHora == null ? (!T.ms ? '—' : recebido > 0 ? 'aparece após 1h' : 'sem recebimento') : CA.brl(T.porHora) + '/h') + '</dd></div>'
       + (T.antesEntregaMs != null && T.depoisEntregaMs ? '<div><dt>Até a entrega</dt><dd class="num">' + P.dur(T.antesEntregaMs) + '</dd></div><div><dt>Ajustes depois da entrega</dt><dd class="num">' + P.dur(T.depoisEntregaMs) + '</dd></div>' : '')
       + '</dl>';
     if (T.pendenteMs) out += '<p class="pnt-dica">+ ' + P.dur(T.pendenteMs) + ' em ponto pendente de confirmação (fora do total).</p>';

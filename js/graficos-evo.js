@@ -1,6 +1,6 @@
 /* Gráficos da tela "Evolução desde o início" (v4.5.0), no padrão visual dos modelos enviados:
    colunas planas, receitas para cima e despesas para baixo, linha de lucro com marcadores,
-   área com degradê, anel de margem, rosca com percentuais, mostrador com ponteiro e barras horizontais.
+   área com degradê, anéis de vidro (margem, origem e crescimento) e barras horizontais.
    Todos usam o mesmo balão de detalhes do sistema (passar o mouse ou tocar). */
 'use strict';
 (function (CA) {
@@ -13,10 +13,6 @@
   var dark = function (c, p) { return 'color-mix(in srgb, ' + c + ' ' + (p || 68) + '%, #0B1020)'; };
   function box3d(x, y, w, h, front, base, d, cls) { return '<g class="' + (cls || 'b') + '">' + CA.vidro(x, y, w + d, h, front) + '</g>'; }
   function box3dDown(x, y, w, h, front, base, d) { return '<g class="b">' + CA.vidro(x, y, w + d, h, front, 'down') + '</g>'; }
-  // verniz por cima de um anel (não captura o mouse)
-  function verniz(d) { return '<path class="x3" d="' + d + '" fill="url(#vzS)"/>'; }
-  // base em profundidade de um anel (fatias deslocadas para baixo e escurecidas)
-  function ringBase(cx, cy, ro, ri, a0, a1, color, dz) { return '<path d="' + arcBand(cx, cy + dz, ro, ri, a0, a1) + '" style="fill:' + dark(color, 62) + '"/>'; }
   function uid(box) { return 'g' + String(box.getAttribute('data-chart') || Math.random()).replace(/[^a-z0-9]/gi, ''); }
 
   /* rótulos do eixo X: meses quando cabem, senão um a cada k meses (sempre inclui o último) */
@@ -94,79 +90,56 @@
     box.innerHTML = s; G.hoverCols(box, n, L, st, cx, 8, cfg.tip);
   };
 
-  /* ===== Anel da margem líquida (modelo "Margem líquida") ===== */
-  function arcBand(cx, cy, ro, ri, a0, a1) {
-    var p = function (r, a) { return r2(cx + r * Math.cos(a)) + ',' + r2(cy + r * Math.sin(a)); }, big = a1 - a0 > Math.PI ? 1 : 0;
-    return 'M' + p(ro, a0) + 'A' + ro + ',' + ro + ' 0 ' + big + ' 1 ' + p(ro, a1) + 'L' + p(ri, a1) + 'A' + ri + ',' + ri + ' 0 ' + big + ' 0 ' + p(ri, a0) + 'Z';
+  /* ===== Anéis de vidro (o mesmo do painel): trilho, arco de pontas arredondadas e reflexo ===== */
+  function arco(cx, cy, r, a0, a1) {
+    var p = function (a) { return r2(cx + r * Math.cos(a)) + ',' + r2(cy + r * Math.sin(a)); };
+    if (a1 - a0 >= 2 * Math.PI - .001) return 'M' + p(a0) + 'A' + r + ',' + r + ' 0 1 1 ' + p(a0 + Math.PI) + 'A' + r + ',' + r + ' 0 1 1 ' + p(a0 + 2 * Math.PI - .0005);
+    return 'M' + p(a0) + 'A' + r + ',' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + p(a1);
   }
+  function trilho(cx, cy, r, lw, a0, a1) { return '<path class="an-tr" d="' + arco(cx, cy, r, a0, a1) + '" stroke-width="' + lw + '" stroke-linecap="round"/>'; }
+  function fatia(d, lw, cor) { return '<path class="an-sl" d="' + d + '" stroke-width="' + lw + '" style="stroke:' + cor + '"/><path class="an-br" d="' + d + '" stroke-width="' + r2(lw * .22) + '"/>'; }
+  function medidas(W, H) { var sz = Math.min(W - 12, H) - 8, lw = Math.max(9, Math.round(sz * .11)); return { lw: lw, r: Math.floor((sz - lw) / 2) }; }
+
   K.evring = function (box, cfg) {
-    var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220), id = uid(box);
-    var sz = Math.min(W, H) - 6, cx = Math.round(W / 2), ro = Math.floor(sz / 2) - 2, ri = Math.round(ro * .72), dz = Math.max(3, Math.round(ro * .08)), cy = Math.round(H / 2 - dz / 2);
-    var pct = cfg.pct, f = Math.max(0, Math.min(100, pct)) / 100, a0 = -Math.PI / 2;
-    var s = svgOpen(W, H, cfg.aria, 'evring') + '<defs>' + grad(id + 'g', 'var(--ev-cy-1)', 'var(--ev-cy-2)', true) + '</defs>';
-    var full = function (r0, r1, yy) { return arcBand(cx, yy, r0, r1, a0, a0 + Math.PI) + arcBand(cx, yy, r0, r1, a0 + Math.PI, a0 + 2 * Math.PI - 1e-4); }, ae = a0 + 2 * Math.PI * Math.min(f, .9999);
-    s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>';
-    // base em profundidade: parte vazia em cinza escuro, parte preenchida em azul escuro
-    s += '<path d="' + full(ro, ri, cy + dz) + '" style="fill:var(--ev-ring-d)"/>';
-    if (f > 0) s += '<path d="' + (f >= .9999 ? full(ro, ri, cy + dz) : arcBand(cx, cy + dz, ro, ri, a0, ae)) + '" style="fill:var(--ev-cy-d)"/>';
-    s += '<path class="trkf" d="' + full(ro, ri, cy) + '"/>';
-    if (f > 0) s += '<path class="arc" d="' + (f >= .9999 ? full(ro, ri, cy) : arcBand(cx, cy, ro, ri, a0, ae)) + '" fill="url(#' + id + 'g)"/>';
-    s += verniz(full(ro, ri, cy));
-    var txt = (pct < 0 ? '−' : '') + Math.abs(Math.round(pct)) + '%', fs = Math.round(Math.min(ri * .62, 44));
+    var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220), m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2);
+    var pct = cfg.pct, f = Math.max(0, Math.min(100, pct)) / 100, a0 = -Math.PI / 2, id = uid(box);
+    var s = svgOpen(W, H, cfg.aria, 'evring') + '<defs><linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="' + (cy - m.r) + '" x2="0" y2="' + (cy + m.r) + '"><stop offset="0" style="stop-color:var(--ev-cy-1)"/><stop offset="1" style="stop-color:var(--ev-cy-2)"/></linearGradient></defs>';
+    s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + trilho(cx, cy, m.r, m.lw, 0, 2 * Math.PI);
+    if (f > 0) s += fatia(arco(cx, cy, m.r, a0, a0 + 2 * Math.PI * f), m.lw, 'url(#' + id + 'g)');
+    var txt = (pct < 0 ? '−' : '') + Math.abs(Math.round(pct)) + '%', fs = Math.round(Math.min(m.r * .52, 42));
     s += '<text class="rv' + (pct < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);
   };
 
-  /* ===== Rosca com percentuais nas fatias e total no centro (modelo "Lucratividade") ===== */
+  /* Rosca de vidro com o total no centro (os percentuais ficam na legenda) */
   K.evdonut = function (box, cfg) {
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220);
     var sl = cfg.slices.filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores no período.') + '</div>'; return; }
-    var sz = Math.min(W - 12, H) - 8, cx = Math.round(W / 2), ro = Math.floor(sz / 2) - 2, ri = Math.round(ro * .6), dz = Math.max(3, Math.round(ro * .09)), cy = Math.round(H / 2 - dz / 2), a = -Math.PI / 2, gap = sl.length > 1 ? .012 : 0;
-    var s = svgOpen(W, H, cfg.aria, 'evdonut'), tips = [];
-    (function () { var b0 = -Math.PI / 2; sl.forEach(function (x) { var b1 = b0 + 2 * Math.PI * x.value / tot; s += x.value / tot >= .9999 ? ringBase(cx, cy, ro, ri, b0, b0 + Math.PI, x.color, dz) + ringBase(cx, cy, ro, ri, b0 + Math.PI, b0 + 2 * Math.PI - 1e-4, x.color, dz) : ringBase(cx, cy, ro, ri, b0, b1, x.color, dz); b0 = b1; }); })();
+    var m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2), a = -Math.PI / 2, gap = sl.length > 1 ? (m.lw / 2 + 2) / m.r : 0;
+    var s = svgOpen(W, H, cfg.aria, 'evdonut') + trilho(cx, cy, m.r, m.lw, 0, 2 * Math.PI), tips = [];
     sl.forEach(function (x, i) {
-      var f = x.value / tot, a1 = a + 2 * Math.PI * f, d = f >= .9999 ? arcBand(cx, cy, ro, ri, a, a + Math.PI) + arcBand(cx, cy, ro, ri, a + Math.PI, a + 2 * Math.PI - 1e-4) : arcBand(cx, cy, ro, ri, a + gap / 2, a1 - gap / 2);
-      s += '<g class="sg" data-t="' + i + '"><path d="' + d + '" style="fill:' + x.color + '"/>' + verniz(d);
-      var p = Math.round(f * 100) + '%', am = (a + a1) / 2, rm = (ro + ri) / 2, th = ro - ri, fsz = th >= 26 ? 13 : 11.5;
-      // cabe? largura do texto contra o espaço da fatia na horizontal e na vertical, no ângulo em que o rótulo fica
-      var tw = p.length * fsz * .56 + 4, tht = fsz + 2, arc = 2 * Math.PI * rm * f - 4, ca = Math.max(.18, Math.abs(Math.cos(am))), sa = Math.max(.18, Math.abs(Math.sin(am)));
-      var roomX = Math.min(th / ca, arc / sa), roomY = Math.min(th / sa, arc / ca);
-      if (f < .9999 && tw <= roomX && tht <= roomY) s += '<text class="sp" x="' + r2(cx + rm * Math.cos(am)) + '" y="' + r2(cy + rm * Math.sin(am) + fsz * .36) + '" text-anchor="middle" style="font-size:' + fsz + 'px">' + p + '</text>';
-      s += '</g>';
+      var f = x.value / tot, a1 = a + 2 * Math.PI * f, b0 = a + gap, b1 = Math.max(a1 - gap, b0 + .001);
+      s += '<g class="sg" data-t="' + i + '">' + fatia(sl.length === 1 ? arco(cx, cy, m.r, a, a1) : arco(cx, cy, m.r, b0, b1), m.lw, x.color) + '</g>';
       tips.push(x.tip || CA.tipMonth(x.label, [[x.label, CA.brl(x.value), x.color], ['Participação', (Math.round(f * 1000) / 10).toString().replace('.', ',') + '%', x.color]], ''));
       a = a1;
     });
     // texto do centro sempre dentro do furo da rosca: o valor encolhe e a legenda some se não couber
-    var v = String(cfg.center.v), fs = Math.min(22, Math.floor(ri * 1.6 / (v.length * .5))), lab = ri >= fs * .5 + 20, showC = fs >= 11;
-    if (showC) s += '<text class="cv" x="' + cx + '" y="' + r2(cy + (lab ? 1 : fs * .35)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(v) + '</text>' + (lab ? '<text class="cl" x="' + cx + '" y="' + r2(cy + 14) + '" text-anchor="middle" style="font-size:11px">' + esc(cfg.center.l.toUpperCase()) + '</text>' : '');
+    var ri = m.r - m.lw / 2, v = String(cfg.center.v), fs = Math.min(22, Math.floor(ri * 1.6 / (v.length * .5))), lab = ri >= fs * .5 + 20;
+    if (fs >= 11) s += '<text class="cv" x="' + cx + '" y="' + r2(cy + (lab ? 1 : fs * .35)) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(v) + '</text>' + (lab ? '<text class="cl" x="' + cx + '" y="' + r2(cy + 15) + '" text-anchor="middle" style="font-size:11px">' + esc(cfg.center.l) + '</text>' : '');
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, tips);
   };
 
-  /* ===== Mostrador com ponteiro: este ano contra o mesmo período do ano anterior ===== */
+  /* Crescimento: o mesmo anel, aberto embaixo. O meio do arco é 0%; as pontas, −100% e +100% */
   K.evneedle = function (box, cfg) {
-    var W = Math.max(120, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170);
-    var ro = Math.floor(Math.min(W * .33, (H - 46) / 1.62)), cx = Math.round(W / 2), cy = Math.round(ro + 18), ri = Math.round(ro * .52);
-    var A0 = Math.PI * .75, SW = Math.PI * 1.5, ang = function (t) { return A0 + SW * t; };
-    var zones = [[0, .5, 'var(--ev-gz-1)'], [.5, .6, 'var(--ev-gz-2)'], [.6, 1, 'var(--ev-gz-3)']];
-    var s = svgOpen(W, H, cfg.aria, 'evneedle') + '<g data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>';
-    var dz = Math.max(3, Math.round(ro * .09));
-    zones.forEach(function (z) { s += ringBase(cx, cy, ro, ri, ang(z[0]), ang(z[1]), z[2], dz); });
-    zones.forEach(function (z) { s += '<path d="' + arcBand(cx, cy, ro, ri, ang(z[0]), ang(z[1])) + '" style="fill:' + z[2] + '"/>'; });
-    [[0, '−100%'], [.5, '0%'], [1, '+100%']].forEach(function (tk) {
-      var a = ang(tk[0]), x = cx + (ro + 4) * Math.cos(a), yy = cy + (ro + 4) * Math.sin(a);
-      s += '<text class="tk" x="' + r2(x) + '" y="' + r2(yy + (tk[0] === .5 ? -3 : 9)) + '" text-anchor="' + (tk[0] === 0 ? 'end' : tk[0] === 1 ? 'start' : 'middle') + '">' + tk[1] + '</text>';
-    });
-    s += verniz(arcBand(cx, cy, ro, ri, ang(0), ang(1)));
-    var ok = cfg.ratio != null && isFinite(cfg.ratio);
-    if (ok) {
-      var t = Math.max(0, Math.min(1, cfg.ratio / 2)), a = ang(t), ln = ro * .9, bw = Math.max(3, ro * .07);
-      var tipP = r2(cx + ln * Math.cos(a)) + ',' + r2(cy + ln * Math.sin(a)), l = r2(cx + bw * Math.cos(a + Math.PI / 2)) + ',' + r2(cy + bw * Math.sin(a + Math.PI / 2)), rr = r2(cx + bw * Math.cos(a - Math.PI / 2)) + ',' + r2(cy + bw * Math.sin(a - Math.PI / 2));
-      s += '<polygon class="nd" points="' + tipP + ' ' + l + ' ' + rr + '"/>';
-    }
-    s += '<circle class="hub' + (ok && cfg.ratio >= 1.2 ? ' hot' : '') + '" cx="' + cx + '" cy="' + cy + '" r="' + Math.round(ro * .2) + '"/>';
-    var g = ok ? Math.round((cfg.ratio - 1) * 100) : null, txt = ok ? (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + '%' : 'sem base';
-    s += '<text class="nv' + (ok && g < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(Math.min(H - 4, cy + ro + 22)) + '" text-anchor="middle">' + txt + '</text></g>';
+    var W = Math.max(120, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170), m = medidas(Math.min(W, H + 10), H + 10), cx = Math.round(W / 2), cy = Math.round(H / 2 + 4);
+    var A0 = Math.PI * .75, SW = Math.PI * 1.5, ok = cfg.ratio != null && isFinite(cfg.ratio), g = ok ? Math.round((cfg.ratio - 1) * 100) : null;
+    var cor = !ok ? 'var(--muted)' : g < 0 ? 'var(--out)' : g <= 20 ? 'var(--warn)' : 'var(--in)';
+    var s = svgOpen(W, H, cfg.aria, 'evneedle') + '<g data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + trilho(cx, cy, m.r, m.lw, A0, A0 + SW);
+    if (ok) s += fatia(arco(cx, cy, m.r, A0, A0 + SW * Math.max(.005, Math.min(1, cfg.ratio / 2))), m.lw, cor);
+    s += '<line class="zero" x1="' + cx + '" x2="' + cx + '" y1="' + r2(cy - m.r - m.lw / 2 - 2) + '" y2="' + r2(cy - m.r + m.lw / 2 + 2) + '"/><text class="tk" x="' + cx + '" y="' + r2(cy - m.r - m.lw / 2 - 6) + '" text-anchor="middle">0%</text>';
+    var txt = ok ? (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + '%' : 'sem base', fs = Math.round(Math.min(26, m.r * .46));
+    s += '<text class="nv' + (ok && g < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);
   };
 
@@ -216,7 +189,7 @@
     if (!n) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem dados no período.') + '</div>'; return; }
     var nw = Math.min(118, Math.max(78, W * .3)), vw = 92, x0 = nw + 10, bmax = Math.max(20, W - x0 - vw), rh = (H - 4) / n, bh = Math.max(10, Math.min(30, rh * .62));
     var mx = Math.max.apply(null, Rw.map(function (r) { return r.v; }).concat([1]));
-    var s = svgOpen(W, H, cfg.aria, 'evhbars') + '<line class="ax" x1="' + x0 + '" x2="' + x0 + '" y1="2" y2="' + (H - 2) + '"/>';
+    var s = svgOpen(W, H, cfg.aria, 'evhbars');
     Rw.forEach(function (r, i) {
       var yc = 2 + rh * i + rh / 2, w = Math.max(2, bmax * r.v / mx);
       s += '<g class="hr" data-t="' + i + '"><rect class="hl" x="0" y="' + r2(yc - rh / 2) + '" width="' + W + '" height="' + r2(rh) + '" rx="5"/><text class="hn" x="' + nw + '" y="' + r2(yc + 4) + '" text-anchor="end">' + esc(G.cut(r.name, nw, 6.2)) + '</text>'
