@@ -70,7 +70,8 @@
     var tinha = !!(S.data || S.user);
     S.data = null; S.revision = null; S.updatedAt = null; S.user = null; S.busy = false;
     try { CA.invalidate(); } catch (e) {}
-    if (CA.PRD) { CA.PRD.pacote = null; CA.PRD.M = null; CA.PRD.rev = null; CA.PRD.em = 0; }
+    // a trava de 30 s e um pedido em andamento são da sessão que terminou: ao entrar de novo, a Produtividade carrega na hora
+    if (CA.PRD) { CA.PRD.pacote = null; CA.PRD.M = null; CA.PRD.rev = null; CA.PRD.em = 0; CA.PRD.tent = 0; CA.PRD.erro = ''; CA.PRD.carregando = false; CA.PRD.ger = (CA.PRD.ger || 0) + 1; }
     if (CA.PontoEstado && CA.PontoEstado.limpar) CA.PontoEstado.limpar(); // a tela do ponto fecha; o ponto em si continua aberto no servidor
     try { if (CA.resetNotificacoes) CA.resetNotificacoes(); } catch (e) {}
     try { CA.closeLayers(); } catch (e) {}

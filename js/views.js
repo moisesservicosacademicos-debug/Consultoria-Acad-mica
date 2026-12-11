@@ -31,7 +31,7 @@
 
   /* Só troca o conteúdo de uma parte da tela quando ele mudou: redesenhar o que já está igual era o que fazia
      menus, números e gráficos "piscarem" a cada sincronização. */
-  function setHTML(el, html) { if (el && el._h !== html) { el.innerHTML = html; el._h = html; return true; } return false; }
+  function setHTML(el, html) { if (el && (el._h !== html || (html && !el.firstChild))) { el.innerHTML = html; el._h = html; return true; } return false; }
   CA.setHTML = setHTML;
   CA.render = function (scrollTop) {
     clearTimeout(quietT); quietT = null;
