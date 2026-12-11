@@ -17,11 +17,13 @@
     var fresco = ST.pacote && ST.rev === CA.S.revision && Date.now() - ST.em < 10 * 60 * 1000;
     if (!forcar && (fresco || Date.now() - (ST.tent || 0) < 30 * 1000)) return; // sem recargas em sequência, mesmo após erro
     ST.carregando = true; ST.tent = Date.now();
-    var revPedida = CA.S.revision;
+    var revPedida = CA.S.revision, ger = ST.ger || 0;
     (CA.api.ensure ? CA.api.ensure() : Promise.resolve()).then(function () { return CA.api.sb.rpc('produtividade_dados'); }).then(function (r) {
       if (r.error) throw r.error;
+      if ((ST.ger || 0) !== ger) return; // a sessão foi encerrada enquanto esperava: resposta descartada
       ST.pacote = r.data; ST.M = IPO.preparar(r.data); ST.rev = revPedida; ST.em = Date.now(); ST.erro = '';
-    }).catch(function (e) { ST.erro = CA.errMsg(e); }).then(function () {
+    }).catch(function (e) { if ((ST.ger || 0) === ger) ST.erro = CA.errMsg(e); }).then(function () {
+      if ((ST.ger || 0) !== ger) return;
       ST.carregando = false;
       if (CA.S.data && CA.S.route.area === 'produtividade') (CA.renderQuiet || CA.render)();
     });

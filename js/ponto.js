@@ -30,7 +30,7 @@
   PT.limpar = function () { // sessão encerrada (Sair ou inatividade): nada do ponto fica na tela; o ponto segue no servidor
     PT.dados = null; PT.erro = ''; PT.em = 0; PT.pend = null; PT.enviando = false; PT.falhou = false; PT.aberto = false; PT.carregando = false;
     var d = $('ptDock'); if (d) { d.hidden = true; d.innerHTML = ''; d._h = null; }
-    var p = $('ptPill'); if (p) { p.hidden = true; p.innerHTML = ''; }
+    var p = $('ptPill'); if (p) { p.hidden = true; p.innerHTML = ''; p._h = null; } // esquece o último texto: ao entrar de novo o botão é reescrito
     document.body.classList.remove('pnt-on');
   };
 
@@ -169,14 +169,14 @@
     var j = aberta(), painel = CA.S.route && CA.S.route.area === 'painel';
     var desk = !mq.matches, mostrar = on && !naTela && (mq.matches ? true : (PT.aberto || (!j && painel && !dispensadoHoje()) || (PT.pend && (PT.falhou || PT.enviando))));
     var h = mostrar ? htmlDock() : '';
-    if (dock._h !== h) { dock.innerHTML = h; dock._h = h; }
+    if (dock._h !== h || (h && !dock.firstChild)) { dock.innerHTML = h; dock._h = h; }
     dock.hidden = !h;
     dock.classList.toggle('desk', desk);
     dock.classList.toggle('so-fab', /^<button[^>]*class="pnt-fab"/.test(h)); // só o botão redondo: a área fixa encolhe junto
     document.body.classList.toggle('pnt-on', !!h && mq.matches);
     if (pill) {
       var ph = CA.S.data && CA.S.user && !PT.semModulo ? htmlPill() : '';
-      if (pill._h !== ph) { pill.innerHTML = ph; pill._h = ph; }
+      if (pill._h !== ph || (ph && !pill.firstChild)) { pill.innerHTML = ph; pill._h = ph; }
       pill.hidden = !ph;
       pill.setAttribute('aria-expanded', String(!!PT.aberto && !!h));
       var rot = !j ? 'Bater ponto' : 'Ponto ' + (pendOf(j) ? 'pendente' : (P.blocoAtual(j) || {}).tipo === 'pausa' ? 'em pausa' : 'em andamento') + ' · ' + P.dur(P.totalJornada(j, agora()).trabalho) + ' trabalhadas';
