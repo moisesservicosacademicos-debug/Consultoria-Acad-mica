@@ -3027,7 +3027,12 @@ body:has(#overlay:not([hidden])) .nt-alert { visibility: hidden; }
 @media (min-width: 901px) and (max-width: 1300px) { .pnt-pill > span:not(.pnt-dot) { display: none; } }
 @media (min-width: 1001px) and (max-width: 1100px) { .pnt-pill { width: 36px; padding: 0; justify-content: center; } .pnt-pill > b { display: none; } }
 /* até 1000 px o topo não tem espaço: o ponto fica numa barra no canto inferior (como no celular) */
-@media (max-width: 1000px) { .pnt-pill { display: none !important; } }
+/* celular (v4.18.1): o botão do topo só aparece com ponto aberto, compacto (status + horas), e leva ao ponto de hoje */
+@media (max-width: 1000px) {
+  .pnt-pill:not(.on) { display: none !important; }
+  .top-actions .pnt-pill.on { min-width: 0; padding: 0 10px; gap: 6px; }
+  .top-actions .pnt-pill.on > span:not(.pnt-dot) { display: none; }
+}
 @media (min-width: 901px) and (max-width: 1000px) {
   .pnt-dock { top: auto; bottom: 16px; }
   body.pnt-on .view { padding-bottom: 210px; }
