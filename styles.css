@@ -3790,7 +3790,7 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 
 /* Aplicativo instalado (v4.16.5): a abertura começa idêntica à do Android (mesmo tamanho e posição do
    monograma), sem repetir a entrada; a troca entre as duas fica invisível. */
-html.app .splash { --y0: -8.8px; } /* centro abaixo da barra de status (-12) + o monograma fica 1,27% abaixo do centro do ícone (+3,2) */
+html.app .splash { --y0: -9px; } /* centro abaixo da barra de status (-12) + o monograma fica 1,27% abaixo do centro do ícone (+3,2) */
 html.app .splash .sp-m, html.app .splash .sp-m .sp-logo { width: 150px; height: 132px; }
 html.app .splash .sp-l { top: calc(50% + 70px); animation-delay: .5s; }
 html.app .splash span { top: calc(50% + 88px); }
@@ -3800,7 +3800,7 @@ html.app .splash span { top: calc(50% + 88px); }
 }
 
 /* Tela cheia (v4.16.6): sem barra de status, a abertura do Android fica no centro exato da tela, e a nossa também */
-html.app.cheia .splash { --y0: 3.2px; } /* tela cheia: centro da tela + 1,27% do ícone */
+html.app.cheia .splash { --y0: 3px; } /* tela cheia: centro da tela + 1,27% do ícone */
 
 /* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
 html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }
@@ -3829,3 +3829,31 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
    Antes ela só virava camada quando começava a esmaecer, e essa troca podia redesenhar o monograma
    meio pixel ao lado (o "tremido" na saída). */
 .splash { will-change: opacity; }
+
+/* ===== Abertura com ondas (v4.18.0), no modelo pedido: a janela abre lisa, o monograma acende no lugar
+   (sem crescer nem se mover), duas ondas saem dele e se apagam, um brilho suave chega aos cantos e a
+   assinatura aparece embaixo; depois tudo fica parado até o sistema estar pronto.
+   Só opacidade e transformação: a placa de vídeo anima sozinha, sem disputar o processador que carrega a base. ===== */
+.splash { overflow: hidden; }
+.splash .sp-l { display: none; }
+.splash span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; animation: none; opacity: 1; } /* aviso só para leitor de tela */
+/* o monograma fica numa camada própria do primeiro ao último quadro e num deslocamento inteiro de pixels:
+   antes, ao terminar o esmaecer de entrada, ele saía da camada e era redesenhado 1 px abaixo (o tremido) */
+.splash .sp-m { will-change: transform, opacity; animation: spAcende .26s cubic-bezier(.3, 0, .2, 1) backwards; }
+.splash .sp-gl { position: absolute; inset: 0; pointer-events: none; will-change: opacity;
+  background: radial-gradient(75% 42% at -8% 34%, rgba(120, 170, 255, .34), rgba(120, 170, 255, 0) 70%),
+              radial-gradient(80% 46% at 108% 96%, rgba(217, 184, 118, .26), rgba(217, 184, 118, 0) 70%),
+              radial-gradient(60% 40% at 50% 60%, rgba(8, 24, 70, .22), rgba(8, 24, 70, 0) 75%);
+  animation: spAcende .8s ease-out .24s backwards; }
+.splash .sp-o { position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: 240px; height: 240px; margin: -120px 0 0 -120px;
+  border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+.splash .sp-o1 { border: 3px solid rgba(217, 184, 118, .9); animation: spOnda1 .62s cubic-bezier(.25, .6, .35, 1) .26s both; }
+.splash .sp-o2 { border: 1.5px solid rgba(255, 255, 255, .6); animation: spOnda2 .9s cubic-bezier(.25, .6, .35, 1) .38s both; }
+.splash .sp-ass { position: absolute; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: 150px; height: auto; margin-left: -75px;
+  pointer-events: none; animation: spAcende .5s ease-out .5s backwards; }
+@keyframes spAcende { from { opacity: 0; } }
+@keyframes spOnda1 { 0% { opacity: 0; transform: scale(.9); } 10% { opacity: 1; } 100% { opacity: 0; transform: scale(4.4); } }
+@keyframes spOnda2 { 0% { opacity: 0; transform: scale(.66); } 12% { opacity: .9; } 100% { opacity: 0; transform: scale(3.2); } }
+/* saindo: brilho e assinatura esmaecem junto com a abertura (indo para o login, enquanto o monograma pousa no logo) */
+.splash.sai .sp-gl, .splash.sai .sp-ass { opacity: 0; transition: opacity .22s ease; }
+@media (prefers-reduced-motion: reduce) { .splash .sp-o { display: none; } .splash .sp-m, .splash .sp-gl, .splash .sp-ass { animation: none; } }
