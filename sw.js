@@ -4,7 +4,7 @@
       Nunca guarda respostas do banco (Supabase), dados de clientes, financeiro, documentos ou credenciais:
       essas requisições vão para outro endereço e passam direto, sem tocar no cache.
    3) Sem internet, a abertura do app mostra uma tela própria de "Sem conexão" em vez do erro do navegador. */
-var VERSAO = '4.16.7';
+var VERSAO = '4.16.8';
 var CACHE = 'ca-estatico-' + VERSAO;
 var ESSENCIAIS = ['/offline.html', '/assets/marca/monograma-ms.svg', '/assets/favicon-32.png'];
 // só estes caminhos podem ir para o cache (todos públicos e iguais para qualquer usuário)
@@ -75,7 +75,7 @@ self.addEventListener('push', function (e) {
   // à direita uma bolinha com a inicial do site (o "C"); com a logo, ela aparece
   // duplicada. Por isso o Android recebe uma imagem transparente, que deixa o lado
   // direito vazio. O computador (Windows/Mac) continua recebendo a logo.
-  opts.icon = /Android/i.test(self.navigator.userAgent || '') ? '/assets/notif-vazio.png' : '/assets/app-192.png';
+  opts.icon = /Android/i.test(self.navigator.userAgent || '') ? '/assets/notif-vazio.png' : '/assets/app-notif-192.png';
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, opts),
     // Avisa também as janelas abertas do sistema: confirma o teste e mostra o alerta
