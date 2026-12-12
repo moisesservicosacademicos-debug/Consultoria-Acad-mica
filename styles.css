@@ -3761,7 +3761,18 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .splash.intro .sp-m::after { animation: spBrilho 1s cubic-bezier(.4, 0, .2, 1) .45s both; }
 .splash .sp-l { animation: spSurge .4s ease .75s forwards; }
 .splash:not(.intro) .sp-l { animation-delay: .2s; }
-.splash.sai .sp-m { transition: transform .38s cubic-bezier(.33, 0, .2, 1), opacity .2s ease; transform: scale(1.08); opacity: 0; }
+.splash .sp-m { transform: translateY(var(--y0, 0px)); }
+.splash.sai .sp-m { transition: transform .38s cubic-bezier(.33, 0, .2, 1), opacity .2s ease; transform: translateY(var(--y0, 0px)) scale(1.08); opacity: 0; }
+.splash.sai.p-login .sp-m { transform: translateY(var(--dy, 0px)) scale(var(--s, 1)); opacity: 0;
+  transition: transform .64s cubic-bezier(.22, .85, .2, 1), opacity .14s linear .78s; }
+/* indo para o login, só o azul esmaece; o monograma segue inteiro até pousar e trocar de lugar com o logo */
+.splash.p-login { transition: background-color .5s cubic-bezier(.33, 0, .2, 1) .08s; }
+.splash.sai.p-login { opacity: 1; background-color: rgba(31, 78, 158, 0); }
+/* vindo da abertura, o logo do login não sobe: aparece no lugar exato onde o monograma pousa */
+.login.de-abertura:not([hidden]) .login-brand img { animation: lgFade .24s linear .52s both; }
+.login.de-abertura:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .3s both; }
+@keyframes lgFade { from { opacity: 0; } to { opacity: 1; } }
+html.abrindo, html.abrindo body { background: #1F4E9E; }
 .splash.sai { transition-delay: .1s; }
 .splash.sai .sp-l, .splash.sai span { opacity: 0 !important; transition: opacity .2s; }
 .splash { transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
@@ -3784,3 +3795,16 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .nt-alert .na-h, .nt-alert .na-f { flex: none; }
 .nt-alert .na-l { flex: 1 1 auto; min-height: 0; }
 @media (min-width: 1001px) { .nt-alert:not([hidden]) { max-height: calc(100dvh - 36px); } }
+
+/* Aplicativo instalado (v4.16.5): a abertura começa idêntica à do Android (mesmo tamanho e posição do
+   monograma), sem repetir a entrada; a troca entre as duas fica invisível. */
+html.app .splash { --y0: -12px; }
+html.app .splash .sp-m, html.app .splash .sp-m img { width: 150px; height: 132px; }
+html.app .splash.intro .sp-m img { animation: none; }
+html.app .splash.intro .sp-m::after { animation-duration: .9s; animation-delay: .12s; }
+html.app .splash .sp-l { top: calc(50% + 70px); animation-delay: .5s; }
+html.app .splash span { top: calc(50% + 88px); }
+/* fundo do login no celular: luz suave atrás da marca, sem manchas */
+@media (max-width: 900px) {
+  .login { background: radial-gradient(90% 42% at 50% 10%, rgba(255, 255, 255, .11), rgba(255, 255, 255, 0) 70%), radial-gradient(120% 60% at 50% 110%, rgba(8, 20, 60, .22), rgba(8, 20, 60, 0) 70%), #1F4E9E; }
+}

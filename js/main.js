@@ -6,23 +6,40 @@
 
   /* Tela de abertura: mesma cor e logo da abertura do Android. Na primeira vez, o monograma entra com uma
      animação curta (~1 s); a abertura espera essa entrada terminar antes de esmaecer, para não cortá-la no meio. */
-  var splashT = null, INTRO = 1050;
+  var splashT = null, INTRO = document.documentElement.classList.contains('app') ? 1150 : 1050;
   function splash(on) {
     var el = $('splash'); clearTimeout(splashT);
     if (on) { el.classList.remove('sai'); el.hidden = false; return; }
     if (el.hidden) return;
     var falta = el.classList.contains('intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? INTRO - performance.now() : 0;
     if (falta > 0) { splashT = setTimeout(function () { splash(false); }, falta); return; }
+    // indo para o login: o monograma viaja até o logo do login (continuidade, como nos apps das grandes marcas)
+    var lg = $('login'), im = lg && !lg.hidden && lg.querySelector('.login-brand img'), m = el.querySelector('.sp-m');
+    el.classList.remove('p-login');
+    if (im && m) {
+      var a = im.getBoundingClientRect(), b = m.getBoundingClientRect();
+      if (a.width && b.width) {
+        var y0 = parseFloat(getComputedStyle(el).getPropertyValue('--y0')) || 0;
+        // o logo do login ainda está 14 px abaixo (a entrada dele vem subindo); o monograma ocupa ~62% da largura e 1/3 da altura do logo
+        var alvoY = a.top + a.height * .3326, alvoW = a.width * .6286; // posição medida do monograma dentro do logo do login
+        lg.classList.add('de-abertura'); // fica até o login ser mostrado de novo (tirar antes reiniciaria a animação do logo)
+        el.style.setProperty('--dy', (alvoY - (b.top + b.height / 2) + y0) + 'px');
+        el.style.setProperty('--s', (alvoW / b.width).toFixed(3));
+        el.classList.add('p-login');
+      }
+    }
     el.classList.add('sai');
-    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro'); }, 520);
+    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro', 'p-login'); document.documentElement.classList.remove('abrindo'); }, el.classList.contains('p-login') ? 1000 : 760);
   }
   CA.splash = splash;
 
   function showLogin(msg) {
+    $('login').classList.remove('de-abertura');
     splash(false); $('app').hidden = true; $('login').hidden = false;
     var lb = $('lgBtn'); if (lb) { lb.disabled = false; lb.textContent = 'Entrar'; }
     var e = $('lgErr'); if (msg) { e.textContent = msg; e.hidden = false; } else e.hidden = true;
-    setTimeout(function () { try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus(); } catch (x) {} }, 50);
+    // no celular o teclado não sobe sozinho: a pessoa toca no campo quando quiser
+    if (matchMedia('(pointer: fine)').matches) setTimeout(function () { try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus(); } catch (x) {} }, 50);
   }
   var entrando = false;
   async function enter(session) {
