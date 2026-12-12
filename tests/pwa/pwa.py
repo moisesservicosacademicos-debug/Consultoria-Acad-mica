@@ -22,6 +22,12 @@ def ok(c, nome): res.append((bool(c), nome)); print(('ok  ' if c else 'FALHA ') 
 man = json.load(open(os.path.join(RAIZ, 'manifest.webmanifest'), encoding='utf-8'))
 ok(man.get('id') == '/' and man.get('scope') == '/' and man.get('start_url', '').startswith('/'), 'manifesto: id, escopo e início estáveis')
 ok(man.get('display') == 'fullscreen', 'manifesto: abre em tela cheia, sem barra de status (fullscreen)')
+# Orientação: sem "orientation" no manifesto o Android segue o bloqueio de rotação do aparelho.
+# "any" vira girar pelo sensor ignorando o bloqueio (erro corrigido na 4.16.4); nada pode voltar a pedir isso.
+ok('orientation' not in man, 'manifesto: sem orientação fixa (o app segue o bloqueio de rotação do aparelho)')
+import glob as _g
+_trava = [p for p in _g.glob('js/*.js') + ['boot.js', 'sw.js'] if 'orientation.lock' in open(p, encoding='utf-8').read()]
+ok(not _trava, 'nenhum código trava ou força a orientação da tela' + (': ' + ', '.join(_trava) if _trava else ''))
 ok(man.get('background_color', '').upper() == '#1F4E9E', 'manifesto: fundo da abertura no azul do sistema')
 for ic in man['icons']:
     arq = os.path.join(RAIZ, ic['src'].lstrip('/')); w, h = map(int, ic['sizes'].split('x'))
