@@ -64,7 +64,7 @@
     var dr = st >= 22 ? 3.6 : st >= 12 ? 3 : 2.2;
     pts.forEach(function (p, i) { s += '<circle class="dot' + (i === cfg.sel ? ' sel' : '') + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + dr + '"/>'; });
     s += '<rect class="hit" x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
-    box.innerHTML = s; G.hoverCols(box, n, L, st, cx, bw, cfg.tip); pick(box, n, L, st, cfg.onPick);
+    box.innerHTML = s; G.hoverCols(box, n, L, st, cx, bw, cfg.tip, cfg.onPick || null); pick(box, n, L, st, cfg.onPick);
   };
 
   /* ===== Evolução da receita: área com degradê, marcadores e média de 3 meses ===== */

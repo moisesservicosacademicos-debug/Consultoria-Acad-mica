@@ -163,21 +163,13 @@
     s += '<rect class="hit" x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s;
     if (!cfg.tip) return;
-    var svg = box.querySelector('svg'), tip = box.querySelector('.tip'), guide = box.querySelector('.guide'), last = -1;
-    function show(clientX) {
-      var r = svg.getBoundingClientRect(), x = clientX - r.left, i = Math.max(0, Math.min(n - 1, Math.floor((x - L) / step)));
-      if (i === last) return; last = i;
-      guide.setAttribute('x1', cx(i)); guide.setAttribute('x2', cx(i)); guide.style.opacity = 1;
-      tip.innerHTML = cfg.tip(i); tip.hidden = false;
-      var tw = tip.offsetWidth, left = cx(i) + 14; if (left + tw > W - 4) left = cx(i) - tw - 14; if (left < 4) left = 4;
-      tip.style.left = left + 'px';
-    }
-    function hide() { tip.hidden = true; guide.style.opacity = 0; last = -1; }
-    svg.addEventListener('pointermove', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerdown', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
-    if (cfg.onPick) { svg.style.cursor = 'pointer'; svg.addEventListener('click', function (e) { last = -1; show(e.clientX); cfg.onPick(last); }); }
-    if (cfg.initialTip != null) { var r0 = svg.getBoundingClientRect(); show(r0.left + cx(cfg.initialTip)); }
+    var svg = box.querySelector('svg'), guide = box.querySelector('.guide');
+    function idx(clientX) { var r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((clientX - r.left - L) / step))); }
+    var card = CA.cardGrafico.liga(box, { alvo: svg, n: n, chave: function (e) { return idx(e.clientX); }, html: function (i) { return cfg.tip(i); },
+      marca: function (i) { if (i == null) { guide.style.opacity = 0; return; } guide.setAttribute('x1', cx(i)); guide.setAttribute('x2', cx(i)); guide.style.opacity = 1; },
+      pick: cfg.onPick ? function (i) { cfg.onPick(i); } : null });
+    if (cfg.onPick) { svg.style.cursor = 'pointer'; svg.addEventListener('click', function (e) { var i = idx(e.clientX); card.aplicar(i); cfg.onPick(i); }); }
+    if (cfg.initialTip != null) card.aplicar(cfg.initialTip);
   }
 
 
@@ -240,19 +232,7 @@
     for (i = 0; i < n; i++) s += '<text class="xt' + (cfg.partialLast && i === n - 1 ? ' now' : '') + '" x="' + cx(i) + '" y="' + (H - 14) + '" text-anchor="middle">' + esc(cfg.tick(i)) + '</text>' + (cfg.partialLast && i === n - 1 ? '<text class="xs" x="' + cx(i) + '" y="' + (H - 2) + '" text-anchor="middle">em andamento</text>' : '');
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + (H - B) + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s;
-    var svg = box.querySelector('svg'), tip = box.querySelector('.tip'), cols = svg.querySelectorAll('.col'), last = -1;
-    function show(clientX) {
-      var r = svg.getBoundingClientRect(), k = Math.max(0, Math.min(n - 1, Math.floor((clientX - r.left - L) / step)));
-      if (k === last) return; last = k;
-      svg.classList.add('hov'); cols.forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-i') === k); });
-      tip.innerHTML = cfg.tip(k); tip.hidden = false;
-      var tw = tip.offsetWidth, left = cx(k) + gw / 2 + 12; if (left + tw > W - 4) left = cx(k) - gw / 2 - tw - 12; if (left < 4) left = 4;
-      tip.style.left = left + 'px';
-    }
-    function hide() { tip.hidden = true; svg.classList.remove('hov'); last = -1; }
-    svg.addEventListener('pointermove', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerdown', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+    hoverCols(box, n, L, step, cx, gw, cfg.tip);
   }
 
 
@@ -287,19 +267,7 @@
     if (cfg.avg > 0) s += '<line class="avg" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(cfg.avg) + '" y2="' + y(cfg.avg) + '"/><text class="avgt" x="' + (L + 8) + '" y="' + (y(cfg.avg) - 6) + '">média mensal ' + esc(CA.brl(cfg.avg)) + '</text>';
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s;
-    var svg = box.querySelector('svg'), tip = box.querySelector('.tip'), cols = svg.querySelectorAll('.col'), lastI = -1;
-    function show(clientX) {
-      var rr = svg.getBoundingClientRect(), k = Math.max(0, Math.min(n - 1, Math.floor((clientX - rr.left - L) / st)));
-      if (k === lastI) return; lastI = k;
-      svg.classList.add('hov'); cols.forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-i') === k); });
-      tip.innerHTML = cfg.tip(k); tip.hidden = false;
-      var tw = tip.offsetWidth, left = cx(k) + bw / 2 + 12; if (left + tw > W - 4) left = cx(k) - bw / 2 - tw - 12; if (left < 4) left = 4;
-      tip.style.left = left + 'px';
-    }
-    function hide() { tip.hidden = true; svg.classList.remove('hov'); lastI = -1; }
-    svg.addEventListener('pointermove', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerdown', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+    hoverCols(box, n, L, st, cx, bw, cfg.tip);
   }
 
 
@@ -375,22 +343,15 @@
     box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
   }
   /* ===== Análise de receita do painel (layout de 5 quadros) ===== */
+  /* peças com data-t (fatias, barras, linhas da lista): o ponto é a peça sob o dedo/cursor */
   function tipOn(box, tips) {
-    var tip = box.querySelector('.tip');
-    box.querySelectorAll('[data-t]').forEach(function (el) {
-      var mv = function (e) {
-        var r = box.getBoundingClientRect();
-        if (tip._on !== el || tip.hidden) { tip.innerHTML = tips[+el.getAttribute('data-t')]; tip._on = el; } tip.hidden = false;
-        var x = e.clientX - r.left + 14, y = e.clientY - r.top + 10, tw = tip.offsetWidth, th = tip.offsetHeight;
-        if (x + tw > r.width - 2) x = e.clientX - r.left - tw - 14; if (x < 2) x = 2;
-        if (y + th > r.height - 2) y = Math.max(2, r.height - th - 2);
-        tip.style.left = x + 'px'; tip.style.top = y + 'px';
-        box.querySelectorAll('[data-t].on').forEach(function (o) { if (o !== el) o.classList.remove('on'); }); el.classList.add('on'); box.classList.add('hov');
-      };
-      el.addEventListener('pointermove', mv); el.addEventListener('pointerdown', mv);
-      el.addEventListener('pointerleave', function () { tip.hidden = true; el.classList.remove('on'); box.classList.remove('hov'); });
-    });
+    var els = box.querySelectorAll('[data-t]');
+    return CA.cardGrafico.liga(box, { n: tips.length,
+      chave: function (e) { var t = e.target && e.target.closest && e.target.closest('[data-t]'); return t && box.contains(t) ? +t.getAttribute('data-t') : null; },
+      html: function (k) { return tips[k]; },
+      marca: function (k) { els.forEach(function (o) { o.classList.toggle('on', k != null && +o.getAttribute('data-t') === k); }); box.classList.toggle('hov', k != null); } });
   }
+
   function svgOpen(cls, W, H, aria) { return '<svg class="' + cls + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria || '') + '">'; }
   function cut(t, px, cw) { t = String(t); var n = Math.max(3, Math.floor(px / (cw || 5.6))); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; }
   /* Acabamento "verniz": degradê de luz sobre a cor, brilho especular e sombra colorida (painel principal) */
@@ -705,7 +666,7 @@
     var lq = pts[n - 1];
     s += '<text class="acc-t" x="' + (lq[0] - 9) + '" y="' + Math.max(t0 + 2, lq[1] - 9) + '" text-anchor="end">' + P[n - 1].acc + ' clientes</text>';
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
-    box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip);
+    box.innerHTML = s; hoverCols(box, n, L, st, cx, bw, cfg.tip, cfg.onPick || null);
     if (cfg.onPick) { var sv = box.querySelector('svg'); sv.style.cursor = 'pointer'; sv.addEventListener('click', function (e) { var rr = sv.getBoundingClientRect(), k2 = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - rr.left - L) / st))); cfg.onPick(k2); }); }
   }
 
@@ -722,20 +683,16 @@
     s += '<rect class="hit" x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
     box.innerHTML = s; hoverCols(box, n, 0, st, function (i) { return st * i + st / 2; }, bw, cfg.tip);
   }
-  function hoverCols(box, n, L, st, cx, bw, tipFn) {
-    var svg = box.querySelector('svg'), tip = box.querySelector('.tip'), cols = svg.querySelectorAll('.col'), lastI = -1, W = box.clientWidth;
-    function show(clientX) {
-      var rr = svg.getBoundingClientRect(), k = Math.max(0, Math.min(n - 1, Math.floor((clientX - rr.left - L) / st)));
-      if (k === lastI) return; lastI = k;
-      svg.classList.add('hov'); cols.forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-i') === k); });
-      tip.innerHTML = tipFn(k); tip.hidden = false;
-      var tw = tip.offsetWidth, left = cx(k) + bw / 2 + 10; if (left + tw > W - 4) left = cx(k) - bw / 2 - tw - 10; if (left < 4) left = 4;
-      tip.style.left = left + 'px';
-    }
-    svg.addEventListener('pointermove', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerdown', function (e) { show(e.clientX); });
-    svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { tip.hidden = true; svg.classList.remove('hov'); lastI = -1; } });
+  /* colunas: o ponto é a coluna sob o dedo/cursor (toda a altura do gráfico conta) */
+  function hoverCols(box, n, L, st, cx, bw, tipFn, pick) {
+    var svg = box.querySelector('svg'), cols = svg.querySelectorAll('.col');
+    return CA.cardGrafico.liga(box, { alvo: svg, n: n,
+      chave: function (e) { var rr = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((e.clientX - rr.left - L) / st))); },
+      html: function (k) { return tipFn(k); },
+      marca: function (k) { svg.classList.toggle('hov', k != null); cols.forEach(function (c) { c.classList.toggle('on', k != null && +c.getAttribute('data-i') === k); }); },
+      pick: pick || null });
   }
+
   CA.KINDS = CA.KINDS || {}; // tipos de gráfico registrados por outros arquivos
   CA._g = { nice: nice, niceTight: niceTight, smooth: smooth, hoverCols: hoverCols, tipOn: tipOn, cut: cut };
   /* Rosca (donut) estática */
@@ -811,18 +768,13 @@
     });
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + (H - B + 26) + '" fill="transparent"' + (cfg.onPick ? ' style="cursor:pointer"' : '') + '/></svg><div class="tip" hidden></div>';
     box.innerHTML = s;
-    var svg = box.querySelector('svg'), tip = box.querySelector('.tip'), last = -1;
+    var svg = box.querySelector('svg'), card = null;
     function idx(clientX) { var r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((clientX - r.left - L) / step))); }
-    function show(clientX) {
-      if (!cfg.tip) return; var i = idx(clientX); if (i === last) return; last = i;
-      tip.innerHTML = cfg.tip(i) + (cfg.onPick && i !== cfg.sel ? '<div class="tf">Clique para detalhar este ' + (cfg.pickWord || 'mês') + '</div>' : ''); tip.hidden = false;
-      var tw = tip.offsetWidth, left = cx(i) + gw / 2 + 10; if (left + tw > W - 4) left = cx(i) - gw / 2 - tw - 10; if (left < 4) left = 4;
-      tip.style.left = left + 'px';
-    }
-    function hide() { tip.hidden = true; last = -1; }
-    svg.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') show(e.clientX); });
-    svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
-    svg.addEventListener('click', function (e) { var i = idx(e.clientX); if (cfg.onPick && i !== cfg.sel) { hide(); cfg.onPick(i); } else { last = -1; show(e.clientX); } });
+    if (cfg.tip) card = CA.cardGrafico.liga(box, { alvo: svg, n: n, chave: function (e) { return idx(e.clientX); },
+      // "clique para detalhar" é do mouse; no toque o detalhamento fica no botão do card
+      html: function (i, toque) { return cfg.tip(i) + (!toque && cfg.onPick && i !== cfg.sel ? '<div class="tf">Clique para detalhar este ' + (cfg.pickWord || 'mês') + '</div>' : ''); },
+      pick: cfg.onPick ? function (i) { cfg.onPick(i); } : null, temPick: function (i) { return i !== cfg.sel; } });
+    svg.addEventListener('click', function (e) { var i = idx(e.clientX); if (cfg.onPick && i !== cfg.sel) { if (card) card.limpar(); cfg.onPick(i); } else if (card) card.aplicar(i); });
   }
 
   /* ===== Anel padrão (acabamento v4.15.1): setores preenchidos com cantos suaves, vão paralelo entre as fatias
@@ -871,16 +823,11 @@
       + an.fatias(sl.map(function (x) { return x.value; }), sl.map(function (x) { return x.color; })).map(function (p, k) { return '<g class="dn" data-k="' + k + '">' + p + '</g>'; }).join('') + '</svg>';
     var ctr = cfg.center ? '<div class="dn-c"><b class="num pv">' + esc(cfg.center.v) + '</b><span>' + esc(cfg.center.l) + '</span></div>' : '';
     box.innerHTML = '<div class="dn-w" style="width:' + S + 'px;height:' + S + 'px">' + s + ctr + '</div><div class="tip" hidden></div>';
-    var tip = box.querySelector('.tip'), wrap = box.querySelector('.dn-w');
-    box.querySelectorAll('.dn').forEach(function (el) {
-      function on(e) {
-        var x = sl[+el.getAttribute('data-k')]; wrap.classList.add('hov'); box.querySelectorAll('.dn').forEach(function (o) { o.classList.toggle('on', o === el); });
-        tip.innerHTML = CA.tipMonth(x.label, [['Valor', cfg.fmt ? cfg.fmt(x.value) : CA.brl(x.value), x.color], ['Participação', (Math.round(x.value / tot * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']]); tip.hidden = false;
-        var r0 = box.getBoundingClientRect(), left = e.clientX - r0.left + 14; if (left + tip.offsetWidth > box.clientWidth) left = e.clientX - r0.left - tip.offsetWidth - 14; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, e.clientY - r0.top - 20) + 'px';
-      }
-      el.addEventListener('pointermove', on); el.addEventListener('pointerdown', on);
-      el.addEventListener('pointerleave', function () { tip.hidden = true; wrap.classList.remove('hov'); el.classList.remove('on'); });
-    });
+    var wrap = box.querySelector('.dn-w'), dns = box.querySelectorAll('.dn');
+    CA.cardGrafico.liga(box, { n: sl.length,
+      chave: function (e) { var t = e.target && e.target.closest && e.target.closest('.dn'); return t && box.contains(t) ? +t.getAttribute('data-k') : null; },
+      html: function (k) { var x = sl[k]; return CA.tipMonth(x.label, [['Valor', cfg.fmt ? cfg.fmt(x.value) : CA.brl(x.value), x.color], ['Participação', (Math.round(x.value / tot * 1000) / 10).toString().replace('.', ',') + '%', 'transparent']]); },
+      marca: function (k) { wrap.classList.toggle('hov', k != null); dns.forEach(function (o) { o.classList.toggle('on', k != null && +o.getAttribute('data-k') === k); }); } });
   }
 
   /* Quadro de detalhe padrão de um mês */
@@ -924,17 +871,31 @@ CA.snapCharts = function (root) {
   });
 };
 /* Quadro de detalhes flutuante único (v3.9.1): todos os gráficos usam o mesmo balão, desenhado por cima da página
-   (nunca é cortado pelo card), que segue o cursor, troca de conteúdo sem piscar e entra/sai com transição suave. */
+   (nunca é cortado pelo card), que segue o cursor, troca de conteúdo sem piscar e entra/sai com transição suave.
+   v4.17.0: também é o controle único de interação de TODOS os gráficos (CA.cardGrafico.liga). Cada gráfico só
+   informa em que ponto o dedo/cursor está, o conteúdo do card e como destacar o ponto; o comportamento é um só:
+   - mouse (computador): o card acompanha o cursor e some ao sair do gráfico, como antes;
+   - toque (celular/tablet): o toque abre o card e ele fica aberto; tocar em outro ponto só troca o conteúdo,
+     no mesmo lugar; ele não some ao soltar o dedo, ao rolar a página, ao tocar fora nem com redesenhos da tela.
+     Fecha pelo X (ou quando se sai da tela do gráfico). Se o toque virar rolagem, nada é selecionado. */
 (function () {
   if (window.__ftip) return; window.__ftip = 1;
-  var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip'); document.body.appendChild(ft);
+  var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip');
+  ft.innerHTML = '<div class="ft-c"></div><button type="button" class="ft-a" hidden>Ver detalhes</button>'
+    + '<button type="button" class="ft-x" aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  document.body.appendChild(ft);
+  var ftc = ft.querySelector('.ft-c'), fta = ft.querySelector('.ft-a'), ftx = ft.querySelector('.ft-x');
   var px = 0, py = 0, dedo = false, cur = null, hideT = 0, raf = 0, lado = 0, lastT = '';
+  /* C = estado do card fixo (toque): b = gráfico dono do card, g = toque em andamento, pend = gráfico sendo redesenhado */
+  var C = { b: null, g: null, gT: 0, pend: null, pendT: 0, tipo: '', novo: false, pos: null, rel: 0, bx: 0, by: 0 };
   /* Balão parado e sem tremor: ele NÃO persegue o cursor. Fica fixo enquanto você está sobre o mesmo ponto do
      gráfico e só muda de lugar quando o ponto muda (ou quando o cursor vai cobri-lo ou se afasta muito).
      A troca de lugar é um deslize suave feito pela própria placa de vídeo (transição CSS de transform). */
   var gx = null, gy = null, ax = 0, ay = 0, novo = true, minW = 0, minH = 0;
+  function mover(x, y) { gx = x; gy = y; var t = 'translate3d(' + x + 'px,' + y + 'px,0)'; if (t !== lastT) { ft.style.transform = t; lastT = t; } }
   function place() {
     raf = 0; if (!ft.classList.contains('on')) return;
+    if (ft.classList.contains('fixo')) return;
     var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
     if (!novo && gx !== null) {
       var cobre = px > gx - 10 && px < gx + w + 10 && py > gy - 10 && py < gy + h + 10;
@@ -944,48 +905,196 @@ CA.snapCharts = function (root) {
     var cabeDir = px + 20 + w <= vw - 8, cabeEsq = px - 20 - w >= 8;
     if (!lado || (lado > 0 && !cabeDir) || (lado < 0 && !cabeEsq)) lado = cabeDir ? 1 : cabeEsq ? -1 : 1;
     var x = lado > 0 ? px + 20 : px - 20 - w, y;
-    if (dedo) { y = py - h - 28; if (y < 8) y = py + 36; } // no toque o balão fica acima do dedo
+    if (dedo) { y = py - h - 28; if (y < 8) y = py + 36; }
     else { y = py - h / 2; if (gy !== null && Math.abs(y - gy) < 28) y = gy; } // pequenas variações de altura não o movem
-    gx = Math.round(Math.max(8, Math.min(vw - w - 8, x))); gy = Math.round(Math.max(8, Math.min(vh - h - 8, y))); ax = px; ay = py;
-    var t = 'translate3d(' + gx + 'px,' + gy + 'px,0)';
-    if (t !== lastT) { ft.style.transform = t; lastT = t; }
+    mover(Math.round(Math.max(8, Math.min(vw - w - 8, x))), Math.round(Math.max(8, Math.min(vh - h - 8, y)))); ax = px; ay = py;
+  }
+  /* O que flutua sobre a página (cabeçalho, barra inferior, aviso de pendências, painel e convite do ponto):
+     o card fixo procura um lugar que não fique atrás de nada disso. */
+  function flutuantes() {
+    var vh = innerHeight, t0 = 0, b0 = vh, R = [], els = document.querySelectorAll('body > *, #app > *, #app > * > *, #app .subbar');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i]; if (el === ft || el.hidden) continue;
+      var cs = getComputedStyle(el); if ((cs.position !== 'fixed' && cs.position !== 'sticky') || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      var r = el.getBoundingClientRect(); if (!r.width || !r.height || r.height > vh * .9 || r.bottom <= 0 || r.top >= vh) continue;
+      if (el.classList.contains('topbar') || el.classList.contains('subbar')) t0 = Math.max(t0, r.bottom); // barras do alto: o card fica abaixo delas
+      else if (el.id === 'bottomnav') b0 = Math.min(b0, r.top);
+      else R.push(r);
+    }
+    return { t: t0 + 8, b: b0 - 8, R: R };
+  }
+  function sobrepoe(x, y, w, h, R) {
+    var a = 0; R.forEach(function (r) { var dx = Math.min(x + w, r.right) - Math.max(x, r.left), dy = Math.min(y + h, r.bottom) - Math.max(y, r.top); if (dx > 0 && dy > 0) a += dx * dy; });
+    return a;
+  }
+  /* Card fixo: posição na PÁGINA (não na tela), então ele rola junto com o gráfico, sem nenhum cálculo durante a rolagem.
+     Ordem de preferência: logo acima do gráfico, logo abaixo, acima do dedo, abaixo do dedo; em cada uma, centrado no
+     gráfico, junto da borda esquerda ou da direita. Fica com o primeiro lugar livre dentro da área útil (entre o
+     cabeçalho e a barra inferior). Se nenhum estiver livre, fica no que menos cobre e passa por cima dos painéis
+     flutuantes (nunca das janelas). Trocar o ponto não o move: só a primeira abertura escolhe o lugar. */
+  function placeFixo(recalc) {
+    var b = C.b; if (!b || !ft.classList.contains('on')) return;
+    var w = ft.offsetWidth, h = ft.offsetHeight, vw = document.documentElement.clientWidth, r = b.box.getBoundingClientRect(), x, y;
+    var cx = function (v) { return Math.round(Math.max(8, Math.min(vw - w - 8, v))); };
+    if (recalc || !C.pos) {
+      var F = flutuantes();
+      // tela baixa demais para o card inteiro (celular deitado): o conteúdo rola dentro dele, sem invadir as barras
+      ftc.style.maxHeight = '';
+      if (h > F.b - F.t) { ftc.style.maxHeight = Math.max(80, F.b - F.t - (h - ftc.offsetHeight)) + 'px'; ft.style.minHeight = ''; minH = 0; h = ft.offsetHeight; }
+      var xs = [cx(r.left + (r.width - w) / 2), cx(8), cx(vw - w - 8)], melhor = null;
+      var ys = [['acima', r.top - h - 10], ['abaixo', r.bottom + 10], ['junto', py - h - 28], ['junto', py + 36]];
+      for (var i = 0; i < ys.length && !(melhor && !melhor.a); i++) {
+        var yy = Math.round(ys[i][1]); if (yy < F.t || yy + h > F.b) continue;
+        for (var k = 0; k < xs.length; k++) {
+          var a = sobrepoe(xs[k], yy, w, h, F.R);
+          if (!melhor || a < melhor.a) melhor = { m: ys[i][0], x: xs[k], y: yy, a: a };
+          if (!a) break;
+        }
+      }
+      if (!melhor) { var y0 = Math.max(F.t, Math.min(F.b - h, py + 36)); melhor = { m: 'junto', x: xs[0], y: y0, a: sobrepoe(xs[0], y0, w, h, F.R) }; }
+      C.pos = melhor.m; C.rel = melhor.y - r.top; C.x = melhor.x + scrollX;
+      ft.classList.toggle('sobre', melhor.a > 0);
+    }
+    // ao trocar de ponto o card não anda: mantém o lugar e só recua se ficou largo demais para a tela
+    x = cx(C.x - scrollX);
+    y = r.top + C.rel; // conteúdo novo mais alto cresce para baixo; o topo do card não se move
+    C.bx = r.left + scrollX; C.by = r.top + scrollY; C.x = x + scrollX;
+    mover(Math.round(x + scrollX), Math.round(y + scrollY));
   }
   function sched() { if (!raf) raf = requestAnimationFrame(place); }
   /* o balão não muda de tamanho para menos enquanto está aberto: trocar de coluna não faz a caixa pulsar */
   function travarTamanho(primeiro) {
     if (primeiro) { ft.style.minWidth = ''; ft.style.minHeight = ''; minW = 0; minH = 0; }
-    var w = ft.offsetWidth, h = ft.offsetHeight;
-    if (w > minW) { minW = w; ft.style.minWidth = w + 'px'; }
-    if (h > minH) { minH = h; ft.style.minHeight = h + 'px'; }
+    var w = ft.offsetWidth, h = ft.offsetHeight, mudou = false;
+    if (w > minW) { minW = w; ft.style.minWidth = w + 'px'; mudou = true; }
+    if (h > minH) { minH = h; ft.style.minHeight = h + 'px'; mudou = true; }
+    return mudou;
   }
-  function onde(e) { px = e.clientX; py = e.clientY; dedo = e.pointerType === 'touch'; sched(); }
+  function onde(e) { px = e.clientX; py = e.clientY; dedo = e.pointerType === 'touch'; if (!ft.classList.contains('fixo')) sched(); }
   // na captura: a posição é atualizada antes de o gráfico trocar o conteúdo do balão
   document.addEventListener('pointermove', onde, { passive: true, capture: true });
   document.addEventListener('pointerdown', onde, { passive: true, capture: true });
   function sync(tip) {
+    var fixo = !!(C.b && C.b.tip === tip);
     if (!tip.hidden && tip.innerHTML.trim()) {
-      clearTimeout(hideT); cur = tip;
-      var first = !ft.classList.contains('on');
+      if ((C.b || C.pend) && !fixo) return; // há um card fixo: passar o mouse em outro gráfico não o disputa
+      clearTimeout(hideT);
+      var first = !ft.classList.contains('on'), trocou = cur !== tip; cur = tip;
+      var era = ft.classList.contains('fixo');
+      ft.classList.toggle('fixo', fixo);
+      if (fixo) { var ok = !!(C.b.o.pick && (!C.b.o.temPick || C.b.o.temPick(C.b.k))); if (fta.hidden === ok) fta.hidden = !ok; }
+      else if (!fta.hidden) fta.hidden = true;
+      var mudou = false;
       if (ft._src !== tip.innerHTML) {
-        ft._src = tip.innerHTML; ft.innerHTML = tip.innerHTML;
-        var a = tip.querySelectorAll('.sw'), z = ft.querySelectorAll('.sw');
+        ft._src = tip.innerHTML; ftc.innerHTML = tip.innerHTML;
+        var a = tip.querySelectorAll('.sw'), z = ftc.querySelectorAll('.sw');
         a.forEach(function (sw, i) { if (z[i]) z[i].style.background = getComputedStyle(sw).backgroundColor; });
-        travarTamanho(first); novo = true;
+        mudou = travarTamanho(first || (fixo && (C.novo || !era))); novo = true;
       } else if (first) { travarTamanho(true); novo = true; }
-      if (first) { // aparece já no lugar certo (sem deslizar do canto), só esmaecendo
+      if (fixo) {
+        if (first || C.novo || !era) { clearTimeout(parkT); ft.classList.add('nomove', 'on'); placeFixo(true); C.novo = false; }
+        else if (C.reb) { // o gráfico foi redesenhado: o card só acompanha se o gráfico mudou de lugar
+          var r = C.b.box.getBoundingClientRect();
+          if (Math.abs(r.left + scrollX - C.bx) > 3 || Math.abs(r.top + scrollY - C.by) > 3 || mudou) placeFixo(false);
+        } else if (mudou) placeFixo(false);
+        C.reb = false;
+      } else if (first) { // aparece já no lugar certo (sem deslizar do canto), só esmaecendo
         clearTimeout(parkT); lado = 0; gx = null; gy = null; novo = true;
         ft.classList.add('nomove', 'on'); place(); void ft.offsetWidth; ft.classList.remove('nomove');
-      } else sched();
+      } else if (trocou || mudou || novo) sched();
     } else if (tip === cur) {
-      clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden) { ft.classList.remove('on'); cur = null; estacionar(); } }, 90);
+      if (fixo || C.pend) return; // o card fixo só fecha pelo X
+      clearTimeout(hideT); hideT = setTimeout(function () { if (cur === tip && tip.hidden && !C.b) { ft.classList.remove('on'); cur = null; estacionar(); } }, 90);
     }
   }
   /* Depois de sumir, o balão volta para o canto da tela: parado fora da área visível, o iPhone passava a
      deixar a página rolar para o lado. */
   var parkT = 0;
-  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.classList.add('nomove'); ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; gy = null; ft.style.minWidth = ''; ft.style.minHeight = ''; } }, 220); }
+  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.classList.remove('fixo'); ft.classList.add('nomove'); ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; gy = null; ft.style.minWidth = ''; ft.style.minHeight = ''; fta.hidden = true; } }, 220); }
   function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } estacionar(); }
-  CA.hideTip = esconder;
+  /* fecha o card de vez: limpa o destaque do gráfico e esquece o toque */
+  function fechar() {
+    var b = C.b; C.b = null; C.g = null; C.pend = null; C.pos = null; C.x = null; ft.classList.remove('sobre'); ftc.style.maxHeight = ''; C.novo = false; clearTimeout(C.gT); clearTimeout(C.pendT);
+    if (b) b.limpar();
+    esconder();
+  }
+  /* redesenho da tela: preservar=true mantém o card fixo e o religa ao gráfico redesenhado (mesmo id) */
+  CA.hideTip = function (preservar) {
+    if (preservar && C.b && C.b.id) { segurar(); return; }
+    fechar();
+  };
+  function segurar() { // o gráfico do card saiu da página para ser redesenhado: o card espera por ele, sem piscar
+    if (!C.b) return;
+    C.pend = { id: C.b.id, k: C.b.k }; C.b = null; cur = null;
+    clearTimeout(C.pendT); C.pendT = setTimeout(function () { if (C.pend) fechar(); }, 1500);
+  }
+  ftx.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fechar(); });
+  fta.addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var b = C.b, k = b && b.k; fechar(); if (b && b.o.pick && k != null) b.o.pick(k);
+  });
+  /* ===== Liga um gráfico ao card. o = { chave(evento) -> ponto|null, html(ponto, toque) -> conteúdo,
+     marca(ponto|null) destaca o ponto, n = quantidade de pontos, pick(ponto) e temPick(ponto) = "Ver detalhes" } */
+  function confirmar(g) {
+    g.ok = true; g.prevB = C.b; g.prevK = C.b ? C.b.k : null;
+    if (C.b && C.b !== g.b) C.b.limpar();
+    C.novo = C.b !== g.b; C.b = g.b; C.pend = null; clearTimeout(C.pendT);
+    g.b.aplicar(g.k);
+  }
+  function desfazer(g) { // o toque virou rolagem depois de selecionar: volta exatamente ao que estava
+    if (g.prevB === g.b) { if (g.prevK != null) g.b.aplicar(g.prevK); return; }
+    if (g.prevB && g.prevB.box.isConnected) { g.b.limpar(); C.novo = true; C.b = g.prevB; g.prevB.aplicar(g.prevK); }
+    else fechar();
+  }
+  CA.cardGrafico = {
+    fechar: fechar,
+    aberto: function () { return !!(C.b || C.pend); },
+    liga: function (box, o) {
+      var tip = box.querySelector(':scope > .tip'); if (!tip || !o || !o.html) return null;
+      var alvo = o.alvo || box, b = { box: box, tip: tip, o: o, k: null, id: box.getAttribute('data-chart') || o.id || null };
+      var ultRaw = null;
+      b.aplicar = function (k) {
+        if (k == null) { b.limpar(); return; }
+        var toque = C.b === b;
+        if (k !== b.k || ultRaw !== toque) { b.k = k; ultRaw = toque; if (o.marca) o.marca(k); tip.innerHTML = o.html(k, toque); }
+        tip.hidden = false;
+      };
+      b.limpar = function () { b.k = null; if (o.marca) o.marca(null); tip.hidden = true; };
+      box._card = b;
+      alvo.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'mouse') { if (!C.b && !C.pend) b.aplicar(o.chave(e)); return; }
+        var g = C.g; if (!g || g.b !== b) return;
+        if (!g.ok) { if (Math.abs(e.clientX - g.x) < 8) return; clearTimeout(C.gT); confirmar(g); }
+        var k = o.chave(e); if (k != null && k !== b.k) b.aplicar(k); // deslizar o dedo de lado percorre os pontos
+      });
+      alvo.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && C.b !== b) b.limpar(); });
+      alvo.addEventListener('pointerdown', function (e) {
+        C.tipo = e.pointerType;
+        if (e.pointerType === 'mouse' || !e.isPrimary) return;
+        var k = o.chave(e); if (k == null) return;
+        clearTimeout(C.gT); var g = C.g = { b: b, k: k, x: e.clientX, y: e.clientY, ok: false };
+        // tocou e segurou: já mostra; tocou e soltou: mostra ao soltar; tocou e arrastou para rolar: não seleciona
+        C.gT = setTimeout(function () { if (C.g === g && !g.ok) confirmar(g); }, 130);
+      });
+      alvo.addEventListener('pointerup', function (e) {
+        var g = C.g; if (!g || g.b !== b || e.pointerType === 'mouse') return;
+        clearTimeout(C.gT); if (!g.ok) confirmar(g); C.g = null;
+      });
+      alvo.addEventListener('pointercancel', function () {
+        var g = C.g; if (!g || g.b !== b) return;
+        C.g = null; clearTimeout(C.gT); if (g.ok) desfazer(g);
+      });
+      // no toque, o clique sintético que vem depois não dispara o detalhamento: isso fica no botão do card
+      alvo.addEventListener('click', function (e) { if (C.tipo && C.tipo !== 'mouse') e.stopImmediatePropagation(); }, true);
+      // gráfico redesenhado enquanto o card estava aberto nele: retoma o mesmo ponto, com os dados novos
+      if (C.pend && b.id && C.pend.id === b.id) {
+        var k0 = C.pend.k; C.pend = null; clearTimeout(C.pendT);
+        if (k0 != null && (o.n == null || k0 < o.n)) { C.b = b; C.reb = true; b.aplicar(k0); }
+        else fechar();
+      }
+      return b;
+    }
+  };
   /* Só olha para os balões dos gráficos: antes cada mudança em qualquer parte da página (listas, menus,
      sincronização) subia a árvore inteira à procura de um balão, o que pesava a cada redesenho. */
   new MutationObserver(function (ms) {
@@ -998,16 +1107,21 @@ CA.snapCharts = function (root) {
       vistos.push(t);
       if (t.closest('.chart-box, .rt2')) sync(t);
     }
-    // o gráfico que mostrava o balão foi redesenhado ou saiu da tela: o balão não fica preso na página
-    if (cur && !cur.isConnected) esconder();
+    // o gráfico que mostrava o balão foi redesenhado ou saiu da tela: o card fixo espera o gráfico voltar;
+    // o balão do mouse não fica preso na página
+    if (C.b && !C.b.box.isConnected) { if (C.b.id) segurar(); else fechar(); }
+    else if (cur && !cur.isConnected && !C.b && !C.pend) esconder();
   }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
-  /* Durante a rolagem os gráficos ignoram o mouse: nada de destaque nem balão sendo recalculado enquanto a página corre */
+  /* Durante a rolagem os gráficos ignoram o mouse: nada de destaque nem balão sendo recalculado enquanto a página corre.
+     O card fixo (toque) não é afetado: ele está preso à página e rola junto. */
   var scT = 0, html = document.documentElement;
   addEventListener('scroll', function () {
-    if (cur) { ft.classList.remove('on'); cur = null; estacionar(); }
+    if (cur && !C.b && !C.pend) { ft.classList.remove('on'); cur = null; estacionar(); }
     if (!scT) html.classList.add('rolando'); clearTimeout(scT);
     scT = setTimeout(function () { scT = 0; html.classList.remove('rolando'); }, 160);
   }, { passive: true, capture: true });
-  addEventListener('hashchange', esconder);
-  addEventListener('blur', esconder);
+  addEventListener('hashchange', fechar);
+  addEventListener('blur', function () { if (!C.b && !C.pend) esconder(); });
+  // girar a tela ou mudar o tamanho da janela: o card fixo se reposiciona junto do gráfico
+  addEventListener('resize', function () { if (C.b && ft.classList.contains('on')) requestAnimationFrame(function () { placeFixo(false); }); });
 })();

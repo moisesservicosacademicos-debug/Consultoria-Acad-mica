@@ -2359,7 +2359,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 #ftip { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; min-width: 200px; max-width: 300px; background: var(--navy); color: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, .24), 0 2px 6px rgba(15, 23, 42, .12); font-size: var(--fs-xs); opacity: 0; transition: opacity .14s ease; will-change: transform, opacity; contain: layout style; }
 #ftip.on { opacity: 1; }
 #ftip.nomove { transition: opacity .16s ease; }
-#ftip > b { display: block; font-size: var(--fs-s); margin-bottom: 6px; }
+#ftip .ft-c > b { display: block; font-size: var(--fs-s); margin-bottom: 6px; }
 #ftip .tr { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; padding: 2px 0; }
 #ftip .sw { width: 10px; height: 10px; border-radius: 3px; }
 #ftip .v { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -3816,3 +3816,23 @@ html.app .splash .sp-m::after { animation-delay: .12s; }
 
 /* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
 html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }
+
+/* v4.17.0: card dos gráficos no toque (celular/tablet). Abre no toque, fica aberto, troca só o conteúdo ao tocar
+   em outro ponto e fecha pelo X. Preso à página (rola junto com o gráfico), abaixo do cabeçalho, da barra inferior
+   e das janelas; mesma aparência do card do computador nos dois temas. */
+#ftip .ft-x, #ftip .ft-a { display: none; }
+#ftip.fixo { position: absolute; z-index: 15; pointer-events: auto; width: min(300px, calc(100vw - 16px)); max-width: none; transition: opacity .14s ease; -webkit-tap-highlight-color: transparent; }
+#ftip.fixo .ft-c > :first-child { padding-right: 34px; min-height: 22px; }
+#ftip.fixo .ft-x { display: grid; place-items: center; position: absolute; top: 5px; right: 5px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; touch-action: manipulation; }
+#ftip.fixo .ft-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#ftip.fixo .ft-x:active { background: rgba(255, 255, 255, .24); }
+#ftip.fixo .ft-a:not([hidden]) { display: block; width: 100%; min-height: 36px; margin-top: 10px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 9px; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+#ftip.fixo .ft-a:active { background: rgba(255, 255, 255, .22); }
+#ftip.fixo .ft-x:focus-visible, #ftip.fixo .ft-a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #ftip.fixo { transition: none; } }
+/* sem lugar livre (tela baixa com aviso aberto): o card passa por cima dos painéis flutuantes, mas nunca das janelas */
+#ftip.fixo.sobre { z-index: 66; }
+#overlay:not([hidden]) ~ #ftip.fixo { z-index: 15; }
+/* textos que só valem para o mouse ("Clique para…"): no toque quem detalha é o botão do card */
+#ftip.fixo .so-mouse { display: none; }
+#ftip.fixo .ft-c { overflow-y: auto; overscroll-behavior: contain; }
