@@ -3747,22 +3747,17 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
   .ar-tabs button { min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
 }
 
-/* ===== Abertura do aplicativo (v4.16.4): o monograma surge com nitidez, um reflexo dourado passa uma vez
-   e um fio fino indica o carregamento. Sai ampliando de leve enquanto o azul esmaece. ===== */
+/* ===== Abertura do aplicativo (v4.17.1): o monograma fica parado e sem efeitos do primeiro ao último quadro,
+   no mesmo tamanho e lugar da abertura do Android; só o fio fino abaixo dele indica o carregamento.
+   Indo para o sistema, a abertura inteira esmaece com o monograma parado. ===== */
 .splash .sp-m { position: relative; width: 96px; height: 85px; }
 .splash .sp-m .sp-logo { display: block; width: 96px; height: 85px; }
-.splash .sp-m::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  background: linear-gradient(105deg, transparent 30%, rgba(255, 246, 214, .95) 48%, rgba(255, 255, 255, .0) 62%) no-repeat;
-  background-size: 260% 100%; background-position: 130% 0;
-  -webkit-mask: url(assets/marca/monograma-ms.svg) center / contain no-repeat; mask: url(assets/marca/monograma-ms.svg) center / contain no-repeat; }
 .splash .sp-l { position: absolute; left: 50%; top: calc(50% + 62px); width: 64px; height: 2px; margin-left: -32px; border-radius: 2px; overflow: hidden; background: rgba(217, 184, 118, .22); opacity: 0; }
 .splash .sp-l::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 2px; background: #D9B876; animation: spFio 1.1s cubic-bezier(.45, 0, .2, 1) infinite; }
 .splash span { top: calc(50% + 80px); }
-.splash.intro .sp-m::after { animation: spBrilho 1s cubic-bezier(.4, 0, .2, 1) .45s both; }
 .splash .sp-l { animation: spSurge .4s ease .75s forwards; }
 .splash:not(.intro) .sp-l { animation-delay: .2s; }
 .splash .sp-m { transform: translateY(var(--y0, 0px)); }
-.splash.sai .sp-m { transition: transform .38s cubic-bezier(.33, 0, .2, 1), opacity .2s ease; transform: translateY(var(--y0, 0px)) scale(1.08); opacity: 0; }
 .splash.sai.p-login .sp-m { transform: translateY(var(--dy, 0px)) scale(var(--s, 1)); opacity: 0;
   transition: transform .64s cubic-bezier(.22, .85, .2, 1), opacity .14s linear .78s; }
 /* indo para o login, só o azul esmaece; o monograma segue inteiro até pousar e trocar de lugar com o logo */
@@ -3775,7 +3770,6 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .splash.sai { transition-delay: .1s; }
 .splash.sai .sp-l, .splash.sai span { opacity: 0 !important; transition: opacity .2s; }
 .splash { transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
-@keyframes spBrilho { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -40% 0; } }
 @keyframes spSurge { to { opacity: 1; } }
 @keyframes spFio { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 /* tela de login chega em seguida, a marca primeiro e o formulário logo depois */
@@ -3783,7 +3777,7 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .login:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .26s both; }
 @keyframes lgEnt { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .splash.intro .sp-m::after, .splash .sp-l, .splash .sp-l::after, .login:not([hidden]) .login-brand img, .login:not([hidden]) .login-card { animation: none; }
+  .splash .sp-l, .splash .sp-l::after, .login:not([hidden]) .login-brand img, .login:not([hidden]) .login-card { animation: none; }
   .splash .sp-l { opacity: 1; } .splash.sai .sp-m { transform: none; }
 }
 
@@ -3798,7 +3792,6 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
    monograma), sem repetir a entrada; a troca entre as duas fica invisível. */
 html.app .splash { --y0: -8.8px; } /* centro abaixo da barra de status (-12) + o monograma fica 1,27% abaixo do centro do ícone (+3,2) */
 html.app .splash .sp-m, html.app .splash .sp-m .sp-logo { width: 150px; height: 132px; }
-html.app .splash.intro .sp-m::after { animation-duration: .9s; animation-delay: .12s; }
 html.app .splash .sp-l { top: calc(50% + 70px); animation-delay: .5s; }
 html.app .splash span { top: calc(50% + 88px); }
 /* fundo do login no celular: luz suave atrás da marca, sem manchas */
@@ -3808,11 +3801,6 @@ html.app .splash span { top: calc(50% + 88px); }
 
 /* Tela cheia (v4.16.6): sem barra de status, a abertura do Android fica no centro exato da tela, e a nossa também */
 html.app.cheia .splash { --y0: 3.2px; } /* tela cheia: centro da tela + 1,27% do ícone */
-/* Enquanto carrega, o reflexo dourado repete em intervalos calmos (o logo não sai do lugar, como nos apps das grandes marcas) */
-.splash .sp-m::after { animation: spBrilhoLoop 2.6s cubic-bezier(.4, 0, .2, 1) .45s infinite; }
-html.app .splash .sp-m::after { animation-delay: .12s; }
-@keyframes spBrilhoLoop { 0% { opacity: 1; background-position: 130% 0; } 38% { opacity: 1; background-position: -40% 0; } 38.1%, 100% { opacity: 0; background-position: -40% 0; } }
-@media (prefers-reduced-motion: reduce) { .splash .sp-m::after { animation: none; } }
 
 /* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
 html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }
@@ -3836,3 +3824,8 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 /* textos que só valem para o mouse ("Clique para…"): no toque quem detalha é o botão do card */
 #ftip.fixo .so-mouse { display: none; }
 #ftip.fixo .ft-c { overflow-y: auto; overscroll-behavior: contain; }
+
+/* Abertura estável (v4.17.1): a abertura é uma camada própria da placa de vídeo desde o primeiro quadro.
+   Antes ela só virava camada quando começava a esmaecer, e essa troca podia redesenhar o monograma
+   meio pixel ao lado (o "tremido" na saída). */
+.splash { will-change: opacity; }
