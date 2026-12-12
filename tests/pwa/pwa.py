@@ -21,7 +21,7 @@ def ok(c, nome): res.append((bool(c), nome)); print(('ok  ' if c else 'FALHA ') 
 # ---------- arquivos ----------
 man = json.load(open(os.path.join(RAIZ, 'manifest.webmanifest'), encoding='utf-8'))
 ok(man.get('id') == '/' and man.get('scope') == '/' and man.get('start_url', '').startswith('/'), 'manifesto: id, escopo e início estáveis')
-ok(man.get('display') == 'fullscreen', 'manifesto: abre em tela cheia, sem barra de status (fullscreen)')
+ok(man.get('display') == 'standalone', 'manifesto: abre em janela própria, com a barra de status do aparelho visível (standalone)')
 # Orientação: sem "orientation" no manifesto o Android segue o bloqueio de rotação do aparelho.
 # "any" vira girar pelo sensor ignorando o bloqueio (erro corrigido na 4.16.4); nada pode voltar a pedir isso.
 ok('orientation' not in man, 'manifesto: sem orientação fixa (o app segue o bloqueio de rotação do aparelho)')

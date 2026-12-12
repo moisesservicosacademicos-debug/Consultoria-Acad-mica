@@ -9,7 +9,7 @@
   var splashT = null;
   function splash(on) {
     var el = $('splash'); clearTimeout(splashT);
-    if (on) { el.classList.remove('sai'); el.hidden = false; return; }
+    if (on) { el.classList.remove('sai'); el.hidden = false; corBarra(); return; }
     if (el.hidden) return;
     // indo para o login: o monograma viaja até o logo do login (continuidade, como nos apps das grandes marcas)
     var lg = $('login'), im = lg && !lg.hidden && lg.querySelector('.login-brand img'), m = el.querySelector('.sp-m');
@@ -26,14 +26,36 @@
         el.classList.add('p-login');
       }
     }
-    el.classList.add('sai');
+    el.classList.add('sai'); corBarra();
     splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro', 'p-login'); }, el.classList.contains('p-login') ? 1000 : 760);
   }
   CA.splash = splash;
 
+  /* Cor da barra de status do aparelho: sempre a cor do que está logo abaixo dela.
+     Abertura e login: o azul da marca. Sistema: a cor do meio do cabeçalho (degradê translúcido sobre o fundo),
+     lida do próprio CSS, para acompanhar o tema claro/escuro e qualquer ajuste futuro de estilo. */
+  var MARCA = '#1F4E9E';
+  function corDoCabecalho() {
+    try {
+      var tb = document.querySelector('.topbar'); if (!tb) return null;
+      var cs = getComputedStyle(tb), st = (cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []), m = st[Math.floor(st.length / 2)] || cs.backgroundColor;
+      var c = (m.match(/[\d.]+/g) || []).map(Number); if (c.length < 3) return null;
+      var a = c.length > 3 ? c[3] : 1, f = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+      var mix = [0, 1, 2].map(function (i) { return Math.round(c[i] * a + f[i] * (1 - a)); });
+      return '#' + mix.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+    } catch (e) { return null; }
+  }
+  function corBarra() {
+    var meta = document.querySelector('meta[name="theme-color"]'); if (!meta) return;
+    var sp = $('splash'), noApp = !$('app').hidden && (sp.hidden || sp.classList.contains('sai')); // abertura saindo: a barra já assume a cor do sistema
+    var cor = (noApp && corDoCabecalho()) || MARCA;
+    if (meta.getAttribute('content') !== cor) meta.setAttribute('content', cor);
+  }
+  CA.corBarra = corBarra;
+
   function showLogin(msg) {
     $('login').classList.remove('de-abertura');
-    splash(false); $('app').hidden = true; $('login').hidden = false;
+    splash(false); $('app').hidden = true; $('login').hidden = false; corBarra();
     var lb = $('lgBtn'); if (lb) { lb.disabled = false; lb.textContent = 'Entrar'; }
     var e = $('lgErr'); if (msg) { e.textContent = msg; e.hidden = false; } else e.hidden = true;
     // no celular o teclado não sobe sozinho: a pessoa toca no campo quando quiser
@@ -137,7 +159,7 @@
   function setTheme(t) {
     var h = document.documentElement; h.classList.add('troca-tema');
     h.setAttribute('data-theme', t); try { localStorage.setItem('ca2_theme', t); } catch (e) {}
-    void h.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.remove('troca-tema'); }); });
+    void h.offsetWidth; corBarra(); requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.remove('troca-tema'); }); });
   }
   function setPriv(on) { document.documentElement.toggleAttribute('data-private', on); try { localStorage.setItem('ca2_priv', on ? '1' : '0'); } catch (e) {} }
   try { if (localStorage.getItem('ca2_priv') === '1') setPriv(true); } catch (e) {}
