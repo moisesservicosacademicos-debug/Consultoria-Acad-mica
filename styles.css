@@ -1189,9 +1189,8 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .nbell:hover, .nbell[aria-expanded="true"] { background: rgba(255, 255, 255, .18); }
 .nb-ic { position: relative; width: 22px; height: 22px; display: grid; place-items: center; }
 .nb-ic svg { width: 19px; height: 19px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.nbell.has .nb-ic svg { animation: nbRing 2.4s ease-in-out 1s infinite; transform-origin: 50% 10%; }
+.nbell.has .nb-ic svg { transform-origin: 50% 10%; }
 .nb-c { position: absolute; top: -5px; left: -7px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 4px; background: #E5484D; color: #fff; font-size: .62rem; font-weight: 650; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px #2557B5; }
-@keyframes nbRing { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 80% { transform: rotate(-12deg); } 85% { transform: rotate(8deg); } 90% { transform: rotate(-5deg); } }
 @media (prefers-reduced-motion: reduce) { .nbell.has .nb-ic svg { animation: none; } .nt-alert:not([hidden]) { animation: none; } }
 .nt-panel { position: fixed; top: calc(var(--hdr-h) + 6px); right: 150px; width: 400px; max-width: calc(100vw - 20px); max-height: min(560px, calc(100vh - var(--hdr-h) - 20px)); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-pop); z-index: 70; overflow: hidden; }
 .nt-panel[hidden] { display: none; }
@@ -1221,8 +1220,8 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 .nt-alert { position: fixed; top: calc(var(--hdr-h) + 12px); right: 18px; width: 390px; max-width: calc(100vw - 24px); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: var(--radius-l); box-shadow: var(--shadow-pop); z-index: 65; overflow: hidden; }
 .nt-alert.late { border-left-color: var(--out); }
 .nt-alert[hidden] { display: none; }
-.nt-alert:not([hidden]) { animation: naIn .35s cubic-bezier(.2, .8, .2, 1); }
-@keyframes naIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.nt-alert:not([hidden]) { animation: naIn .2s ease-out; }
+@keyframes naIn { from { opacity: 0; } to { opacity: 1; } }
 .na-h { display: grid; grid-template-columns: 32px minmax(0, 1fr) 28px; gap: 10px; align-items: start; padding: 12px 12px 10px 14px; background: var(--warn-soft); }
 .nt-alert.late .na-h { background: var(--out-soft); }
 .na-ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--warn); }
@@ -1243,7 +1242,6 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
   .nt-alert { right: 12px; left: 12px; width: auto; top: calc(var(--hdr-h) + 8px); }
 }
 .nt-alert { top: auto; bottom: 18px; }
-@keyframes naIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (max-width: 900px) { .nt-alert { top: auto; bottom: 74px; } }
 @media (max-width: 900px) { .na-l { max-height: 190px; } }
 
@@ -3608,12 +3606,10 @@ dd .chip { white-space: normal; max-width: 100%; }
    Antes ele nascia embaixo e pulava para cima quando o ponto terminava de carregar. */
 @media (max-width: 1000px) {
   .nt-alert { top: calc(var(--hdr-h) + 8px + var(--sat, 0px)); bottom: auto; }
-  .nt-alert:not([hidden]) { animation: naInTopo .42s cubic-bezier(.16, 1, .3, 1) both; }
+  .nt-alert:not([hidden]) { animation: naIn .2s ease-out both; }
   /* o cartão do ponto chega com calma, sem surgir de repente */
-  .pnt-dock:not([hidden]) { animation: naInBaixo .42s cubic-bezier(.16, 1, .3, 1) both; }
+  .pnt-dock:not([hidden]) { animation: naIn .2s ease-out both; }
 }
-@keyframes naInTopo { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
-@keyframes naInBaixo { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (max-width: 1000px) and (prefers-reduced-motion: reduce) { .nt-alert:not([hidden]), .pnt-dock:not([hidden]) { animation: none; } }
 .pnt-tab tbody th { background: none; color: var(--ink); font-size: var(--fs-s); text-transform: none; letter-spacing: 0; position: static; }
 .pnt-tab thead th { background: none; }
@@ -3664,9 +3660,16 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
   html.vt .subbar { view-transition-name: mv-abas; }
   html.vt .bottomnav { view-transition-name: mv-barra; }
   html.vt .pnt-dock { view-transition-name: mv-ponto; }
-  ::view-transition-group(mv-topo), ::view-transition-group(mv-abas), ::view-transition-group(mv-barra), ::view-transition-group(mv-ponto),
-  ::view-transition-new(mv-topo), ::view-transition-new(mv-abas), ::view-transition-new(mv-barra), ::view-transition-new(mv-ponto) { animation: none; }
-  ::view-transition-old(mv-topo), ::view-transition-old(mv-abas), ::view-transition-old(mv-barra), ::view-transition-old(mv-ponto) { animation: none; opacity: 0; }
+  ::view-transition-group(mv-topo), ::view-transition-group(mv-abas), ::view-transition-group(mv-barra),
+  ::view-transition-new(mv-topo), ::view-transition-new(mv-abas), ::view-transition-new(mv-barra) { animation: none; }
+  ::view-transition-old(mv-topo), ::view-transition-old(mv-abas), ::view-transition-old(mv-barra) { animation: none; opacity: 0; }
+  /* o cartão do ponto muda de forma entre telas (convite no Painel, botão nas demais): um esmaece e o outro aparece
+     no mesmo canto, cada um no seu tamanho real (nada é esticado) */
+  ::view-transition-group(mv-ponto) { animation: none; overflow: visible; }
+  ::view-transition-image-pair(mv-ponto) { isolation: auto; }
+  ::view-transition-old(mv-ponto), ::view-transition-new(mv-ponto) { inline-size: auto; block-size: auto; inset: auto 0 0 auto; mix-blend-mode: normal; animation-timing-function: ease; animation-fill-mode: both; }
+  ::view-transition-old(mv-ponto) { animation-name: mvFadeSai; animation-duration: 160ms; }
+  ::view-transition-new(mv-ponto) { animation-name: mvFade; animation-duration: 220ms; animation-delay: 60ms; }
   ::view-transition { background: var(--paper); }
   ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: var(--mv); animation-timing-function: var(--mv-ease); animation-fill-mode: both; }
 
@@ -3704,8 +3707,6 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
   :is(.bottomnav a, .subtabs a, .btn, .icon-btn, .pnt-fab, .drawer-back, .launch-grid button, .card[data-act], .card[data-go], [data-act]:is(div, button, a, section), [data-go]:is(div, button, a, section), details.grp > summary):active {
     transform: scale(.965); transition-duration: 90ms;
   }
-  .bottomnav a svg { transition: transform 300ms var(--mv-ease); }
-  .bottomnav a[aria-current="page"] svg { transform: translateY(-1px) scale(1.06); }
   /* camada escura por trás: acende e apaga junto */
   .overlay:not([hidden]) { animation: mvFade var(--mv) var(--mv-ease) both; }
   .overlay.mv-sai-fade { animation: mvFadeSai 320ms var(--mv-sai) both; z-index: 50; }
@@ -3772,7 +3773,6 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .login.de-abertura:not([hidden]) .login-brand img { animation: lgFade .24s linear .52s both; }
 .login.de-abertura:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .3s both; }
 @keyframes lgFade { from { opacity: 0; } to { opacity: 1; } }
-html.abrindo, html.abrindo body { background: #1F4E9E; }
 .splash.sai { transition-delay: .1s; }
 .splash.sai .sp-l, .splash.sai span { opacity: 0 !important; transition: opacity .2s; }
 .splash { transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
@@ -3816,3 +3816,6 @@ html.app.cheia .splash { --y0: 0px; }
 html.app .splash .sp-m::after { animation-delay: .12s; }
 @keyframes spBrilhoLoop { 0% { opacity: 1; background-position: 130% 0; } 38% { opacity: 1; background-position: -40% 0; } 38.1%, 100% { opacity: 0; background-position: -40% 0; } }
 @media (prefers-reduced-motion: reduce) { .splash .sp-m::after { animation: none; } }
+
+/* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
+html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }

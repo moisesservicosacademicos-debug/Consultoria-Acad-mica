@@ -29,7 +29,7 @@
       }
     }
     el.classList.add('sai');
-    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro', 'p-login'); document.documentElement.classList.remove('abrindo'); }, el.classList.contains('p-login') ? 1000 : 760);
+    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro', 'p-login'); }, el.classList.contains('p-login') ? 1000 : 760);
   }
   CA.splash = splash;
 
@@ -135,7 +135,12 @@
   });
 
   /* ---------- Conta / tema / privacidade ---------- */
-  function setTheme(t) { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('ca2_theme', t); } catch (e) {} }
+  // troca de tema de uma vez só: as transições de cor ficam desligadas no quadro da troca, para nada mudar defasado
+  function setTheme(t) {
+    var h = document.documentElement; h.classList.add('troca-tema');
+    h.setAttribute('data-theme', t); try { localStorage.setItem('ca2_theme', t); } catch (e) {}
+    void h.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.remove('troca-tema'); }); });
+  }
   function setPriv(on) { document.documentElement.toggleAttribute('data-private', on); try { localStorage.setItem('ca2_priv', on ? '1' : '0'); } catch (e) {} }
   try { if (localStorage.getItem('ca2_priv') === '1') setPriv(true); } catch (e) {}
   function openMenu() {
