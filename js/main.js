@@ -4,14 +4,17 @@
   var $ = CA.$, S = CA.S, ic = CA.icon, esc = CA.esc;
   var pollT = null;
 
-  /* Tela de abertura: aparece na hora (mesma cor e logo da abertura do Android) e some com um esmaecer curto. */
-  var splashT = null;
+  /* Tela de abertura: mesma cor e logo da abertura do Android. Na primeira vez, o monograma entra com uma
+     animação curta (~1 s); a abertura espera essa entrada terminar antes de esmaecer, para não cortá-la no meio. */
+  var splashT = null, INTRO = 1050;
   function splash(on) {
     var el = $('splash'); clearTimeout(splashT);
     if (on) { el.classList.remove('sai'); el.hidden = false; return; }
     if (el.hidden) return;
+    var falta = el.classList.contains('intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? INTRO - performance.now() : 0;
+    if (falta > 0) { splashT = setTimeout(function () { splash(false); }, falta); return; }
     el.classList.add('sai');
-    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai'); }, 460);
+    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro'); }, 520);
   }
   CA.splash = splash;
 
