@@ -4,15 +4,13 @@
   var $ = CA.$, S = CA.S, ic = CA.icon, esc = CA.esc;
   var pollT = null;
 
-  /* Tela de abertura: mesma cor e logo da abertura do Android. Na primeira vez, o monograma entra com uma
-     animação curta (~1 s); a abertura espera essa entrada terminar antes de esmaecer, para não cortá-la no meio. */
-  var splashT = null, INTRO = document.documentElement.classList.contains('app') ? 1150 : 1050;
+  /* Tela de abertura: mesma cor, logo, tamanho e posição da abertura do Android. O logo nasce parado e
+     a abertura sai assim que a tela está pronta (sem tempo mínimo). */
+  var splashT = null;
   function splash(on) {
     var el = $('splash'); clearTimeout(splashT);
     if (on) { el.classList.remove('sai'); el.hidden = false; return; }
     if (el.hidden) return;
-    var falta = el.classList.contains('intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? INTRO - performance.now() : 0;
-    if (falta > 0) { splashT = setTimeout(function () { splash(false); }, falta); return; }
     // indo para o login: o monograma viaja até o logo do login (continuidade, como nos apps das grandes marcas)
     var lg = $('login'), im = lg && !lg.hidden && lg.querySelector('.login-brand img'), m = el.querySelector('.sp-m');
     el.classList.remove('p-login');
