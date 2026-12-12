@@ -3862,3 +3862,9 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 /* saindo: brilho e assinatura esmaecem junto com a abertura (indo para o login, enquanto o monograma pousa no logo) */
 .splash.sai .sp-gl, .splash.sai .sp-ass { opacity: 0; transition: opacity .22s ease; }
 @media (prefers-reduced-motion: reduce) { .splash .sp-o { display: none; } .splash .sp-m, .splash .sp-gl, .splash .sp-ass { animation: none; } }
+/* Computador (v4.18.2): a abertura é só o monograma parado no azul, sem ondas, brilho, assinatura nem esmaecer
+   de entrada. Vale para mouse/touchpad (inclusive o app instalado no computador); celular e tablet seguem com a abertura animada. */
+@media (hover: hover) and (pointer: fine) {
+  .splash .sp-o, .splash .sp-gl, .splash .sp-ass { display: none; }
+  .splash .sp-m { animation: none; }
+}
