@@ -146,6 +146,20 @@
     var R = CA.S.route, j = aberta(), painel = R.area === 'painel';
     if (!PT.dados) return '';
     var pend = avisoPendente();
+    /* Celular (v4.18.1): registrado o ponto, nada dele fica num cartão na tela principal. A confirmação é o aviso breve
+       (some sozinho) e o andamento fica no botão compacto do topo, que abre o "Ponto de hoje" com todos os controles.
+       Aqui embaixo só aparece o que pede ação: um comando que o servidor não confirmou, um ponto esquecido aberto
+       desde outro dia, a pergunta do dia ou o botão de bater ponto. "Salvando…" não vira cartão: aparecer e sumir em meio segundo só mexeria na tela. */
+    if (mq.matches) {
+      if (PT.pend && PT.falhou) return '<div class="pnt-card">' + pend + '</div>';
+      // ponto esquecido aberto desde outro dia: pede o horário real, então continua aqui até ser resolvido
+      if (j && pendOf(j)) return '<div class="pnt-card sess">' + statusSessao(j) + controles(j) + '</div>';
+      if (j) return '';
+      pend = '';
+      // a pergunta "Vai começar a trabalhar agora?" é para o começo do dia: com um ponto já feito hoje, não volta
+      if (painel && !dispensadoHoje() && (PT.dados.jornadas || []).some(function (x) { return P.diaBR(x.inicio) === hojeBR(); }))
+        return '<button type="button" class="pnt-fab" data-pt="bater" aria-label="Bater ponto">' + ic('clock') + '<span>Bater ponto</span></button>';
+    }
     if (j) return '<div class="pnt-card sess">' + pend + statusSessao(j) + controles(j) + '<a class="pnt-more" href="#/ponto/hoje">Ver o ponto de hoje' + ic('chev') + '</a></div>';
     if (pend) return '<div class="pnt-card">' + pend + '</div>';
     if (painel && !dispensadoHoje()) return '<div class="pnt-card ask" role="dialog" aria-label="Bater ponto"><div class="pnt-ask"><span class="pnt-ask-i">' + ic('clock') + '</span><b>Vai começar a trabalhar agora?</b></div>'
@@ -642,7 +656,7 @@
       }
     }
   });
-  // botão do topo (computador): abre e fecha o quadro do ponto
+  // botão do topo: no computador abre e fecha o quadro do ponto; no celular (só com ponto aberto) leva ao ponto de hoje
   function montarPill() {
     var top = document.querySelector('.top-actions'); if (!top || $('ptPill')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'ptPill'; b.className = 'pnt-pill'; b.hidden = true; b.setAttribute('aria-label', 'Ponto'); b.setAttribute('aria-haspopup', 'dialog');
@@ -651,6 +665,7 @@
     if (notif && notif.parentNode === top) top.insertBefore(b, notif); else top.insertBefore(b, top.firstChild);
     b.addEventListener('click', function (e) {
       e.stopPropagation();
+      if (mq.matches) { if (location.hash !== '#/ponto/hoje') location.hash = '#/ponto/hoje'; return; } // celular: o botão compacto leva ao ponto de hoje
       // sem ponto aberto, o botão já abre a escolha para bater o ponto (um toque só)
       if (!aberta() && !(PT.pend && (PT.falhou || PT.enviando))) {
         PT.aberto = false; atualizar();

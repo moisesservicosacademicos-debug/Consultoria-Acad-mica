@@ -157,7 +157,7 @@ with sync_playwright() as p:
     pm = cel.new_page(); pm.on('pageerror', lambda e: erros.append(str(e)))
     entrar(pm)
     ok(pm.evaluate("CA.PontoEstado.dados.aberta && CA.PontoEstado.dados.aberta.id") == jid, '7. no celular, a mesma sessão é recuperada')
-    ok(pm.is_visible('#ptDock .pnt-st'), '7. barra do ponto aparece no celular')
+    ok(pm.is_visible('#ptPill.on') and not pm.is_visible('#ptDock .pnt-card'), '7. no celular o ponto aberto fica só no botão compacto do topo, sem cartão na tela')
     pm.screenshot(path=f'{PRINTS}/07-celular-mesma-sessao.png')
 
     # 8. Sessão duplicada: computador com a tela desatualizada tenta bater ponto de novo
@@ -170,7 +170,7 @@ with sync_playwright() as p:
     ok(pd.locator('.toast', has_text='Já havia um ponto aberto').count() > 0, '8. aviso de ponto já aberto em outro aparelho')
     pd.click('#ptPill'); pd.click('#ptDock [data-pt=encerrar]'); pd.click('#cfYes'); esperar_salvo(pd)
     pm.wait_for_timeout(300); pm.evaluate("CA.carregarPonto(true)"); pm.wait_for_function("!CA.PontoEstado.dados.aberta")
-    ok(not pm.is_visible('#ptDock .pnt-st'), '8. celular reflete o encerramento feito no computador')
+    ok(not pm.is_visible('#ptPill.on') and not pm.is_visible('#ptDock .pnt-st'), '8. celular reflete o encerramento feito no computador')
     desk2.close()
 
     # 9. Ponto esquecido aberto até o dia seguinte: pendente até confirmar o horário real
