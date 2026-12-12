@@ -72,7 +72,7 @@
       setTitle(area.label);
       return;
     }
-    if (CA.hideTip) CA.hideTip();
+    if (CA.hideTip) CA.hideTip(!nova); // mesma tela redesenhada: o card aberto pelo toque continua
     vw.innerHTML = html; vw._h = html;
     var sob = $('splash') && !$('splash').hidden; // ainda coberta pela abertura: entrar animada não tem função
     if (nova && !sob && !(CA.mov && CA.mov.emCurso)) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
@@ -317,15 +317,9 @@
     (root || document).querySelectorAll('.rt2').forEach(function (box) {
       if (box._rt) return; box._rt = 1;
       var src = box.querySelector('[data-rtip]'); if (!src) return;
-      var tip = document.createElement('div'); tip.className = 'tip rt-tip'; tip.hidden = true; tip.innerHTML = src.getAttribute('data-rtip'); box.appendChild(tip);
-      box.addEventListener('pointermove', function (e) {
-        var r = box.getBoundingClientRect(); tip.hidden = false;
-        var x = e.clientX - r.left + 14, y = e.clientY - r.top + 10, tw = tip.offsetWidth, th = tip.offsetHeight;
-        if (x + tw > r.width) x = e.clientX - r.left - tw - 14; if (x < 0) x = 0;
-        if (y + th > r.height + 40) y = Math.max(-10, r.height + 40 - th);
-        tip.style.left = x + 'px'; tip.style.top = y + 'px';
-      });
-      box.addEventListener('pointerleave', function () { tip.hidden = true; });
+      var tip = document.createElement('div'); tip.className = 'tip rt-tip'; tip.hidden = true; box.appendChild(tip);
+      var h = src.getAttribute('data-rtip');
+      CA.cardGrafico.liga(box, { id: 'rt2', n: 1, chave: function () { return 0; }, html: function () { return h; } });
     });
   };
   CA.painelExpand = function (k) {
@@ -820,7 +814,7 @@
   function evTip(sr, i, end) {
     var m = sr[i], prev = sr[i - 1];
     return CA.tipMonth(CA.ymLabel(m.ym) + (m.ym === end ? ' · em andamento' : ''), [['Receitas', brl(m.rec), 'var(--ev-rl-1)'], ['Despesas', brl(m.desp), 'var(--ev-cu-1)'], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--ev-lq)']],
-      (m.rec ? 'Margem de ' + Math.round(m.res / m.rec * 100) + '%' : 'Sem receita no mês') + (prev && prev.rec ? ' · receita ' + varPct(m.rec, prev.rec) + ' sobre ' + CA.MES3[+prev.ym.slice(5, 7) - 1] : '') + '<br>Clique para ver o detalhamento do mês');
+      (m.rec ? 'Margem de ' + Math.round(m.res / m.rec * 100) + '%' : 'Sem receita no mês') + (prev && prev.rec ? ' · receita ' + varPct(m.rec, prev.rec) + ' sobre ' + CA.MES3[+prev.ym.slice(5, 7) - 1] : '') + '<span class="so-mouse"><br>Clique para ver o detalhamento do mês</span>');
   }
   function evPanel(cls, title, sub, body, tools) {
     return '<section class="evp ' + cls + '"><div class="evp-h"><div><h2>' + esc(title) + '</h2>' + (sub ? '<span class="evp-s">' + sub + '</span>' : '') + '</div>' + (tools || '') + '</div><div class="evp-b">' + body + '</div></section>';
@@ -898,7 +892,7 @@
       var it = items[i], p = items[i - 1], nm = CA.MES3[+it.ms[0].ym.slice(5, 7) - 1] + (it.ms.length > 1 ? ' a ' + CA.MES3[+it.ms[it.ms.length - 1].ym.slice(5, 7) - 1] : '');
       return CA.tipMonth(it.q + 'º trimestre de ' + it.y + ' · ' + nm + (it.partial ? ' · em andamento' : it.incompleto ? ' · só ' + it.ms.length + (it.ms.length === 1 ? ' mês' : ' meses') + ' no período' : ''),
         [['Receitas', brl(it.rec), 'var(--ev-rl-1)'], ['Despesas', brl(it.desp), 'var(--ev-cu-1)'], ['Lucro líquido', '<b>' + brl(it.res) + '</b>', 'var(--ev-lq)']],
-        (it.rec ? 'Margem de ' + Math.round(it.res / it.rec * 100) + '%' : 'Sem receita no trimestre') + (p && p.rec && !p.incompleto && !it.incompleto && !it.partial ? ' · receita ' + varPct(it.rec, p.rec) + ' sobre o trimestre anterior' : '') + '<br>Clique para ver o detalhamento do último mês');
+        (it.rec ? 'Margem de ' + Math.round(it.res / it.rec * 100) + '%' : 'Sem receita no trimestre') + (p && p.rec && !p.incompleto && !it.incompleto && !it.partial ? ' · receita ' + varPct(it.rec, p.rec) + ' sobre o trimestre anterior' : '') + '<span class="so-mouse"><br>Clique para ver o detalhamento do último mês</span>');
     };
     var resChart = '<div class="evplot">' + CA.chart('evRes', { kind: 'evres', fill: true, quarters: tri, aria: 'Receitas, despesas e lucro ' + (tri ? 'por trimestre ' : 'de cada mês ') + perLabel, items: items, sel: isel,
       tip: function (i) { return tri ? qTip(i) : evTip(sr, i, end); }, onPick: function (i) { var it = items[i]; CA.S.ui.evoSel = it.ms[it.ms.length - 1].ym; CA.render(); } }) + '</div>';
