@@ -13,3 +13,13 @@
     else if (mm('standalone') || window.navigator.standalone === true) h.classList.add('app');
   } catch (e) {}
 })();
+// Android (v4.17.2): manifesto próprio, sem o monograma na abertura nativa. O Android abre a janela do app
+// crescendo a partir do ícone; com o monograma desenhado nela, ele crescia e deslizava junto (~3 px) até a janela parar.
+// Assim a janela abre só azul e o monograma aparece já parado, pela abertura do sistema. O ícone na tela inicial
+// (maskable) é o mesmo; computador e iPhone continuam com o manifesto de sempre.
+(function () {
+  try {
+    if (!/Android/i.test(navigator.userAgent)) return;
+    var l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', '/manifest-android.webmanifest');
+  } catch (e) {}
+})();
