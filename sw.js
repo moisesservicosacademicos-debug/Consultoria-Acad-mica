@@ -4,9 +4,9 @@
       Nunca guarda respostas do banco (Supabase), dados de clientes, financeiro, documentos ou credenciais:
       essas requisições vão para outro endereço e passam direto, sem tocar no cache.
    3) Sem internet, a abertura do app mostra uma tela própria de "Sem conexão" em vez do erro do navegador. */
-var VERSAO = '4.17.2';
+var VERSAO = '4.18.0';
 var CACHE = 'ca-estatico-' + VERSAO;
-var ESSENCIAIS = ['/offline.html', '/assets/marca/monograma-ms.svg', '/assets/favicon-32.png'];
+var ESSENCIAIS = ['/offline.html', '/assets/marca/monograma-ms.svg', '/assets/marca/assinatura.webp', '/assets/favicon-32.png'];
 // só estes caminhos podem ir para o cache (todos públicos e iguais para qualquer usuário)
 var ESTATICO = /^\/(?:assets\/|js\/|vendor\/|styles\.css$|boot\.js$|offline\.html$)/;
 
