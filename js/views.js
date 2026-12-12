@@ -74,7 +74,8 @@
     }
     if (CA.hideTip) CA.hideTip();
     vw.innerHTML = html; vw._h = html;
-    if (nova && !(CA.mov && CA.mov.emCurso)) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
+    var sob = $('splash') && !$('splash').hidden; // ainda coberta pela abertura: entrar animada não tem função
+    if (nova && !sob && !(CA.mov && CA.mov.emCurso)) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (keepOpen[dt.getAttribute('data-k')]) dt.open = true; });
     bindView();
     CA.mountCharts($('view'));
