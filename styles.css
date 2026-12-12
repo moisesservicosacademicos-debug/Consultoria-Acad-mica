@@ -3808,3 +3808,11 @@ html.app .splash span { top: calc(50% + 88px); }
 @media (max-width: 900px) {
   .login { background: radial-gradient(90% 42% at 50% 10%, rgba(255, 255, 255, .11), rgba(255, 255, 255, 0) 70%), radial-gradient(120% 60% at 50% 110%, rgba(8, 20, 60, .22), rgba(8, 20, 60, 0) 70%), #1F4E9E; }
 }
+
+/* Tela cheia (v4.16.6): sem barra de status, a abertura do Android fica no centro exato da tela, e a nossa também */
+html.app.cheia .splash { --y0: 0px; }
+/* Enquanto carrega, o reflexo dourado repete em intervalos calmos (o logo não sai do lugar, como nos apps das grandes marcas) */
+.splash .sp-m::after { animation: spBrilhoLoop 2.6s cubic-bezier(.4, 0, .2, 1) .45s infinite; }
+html.app .splash .sp-m::after { animation-delay: .12s; }
+@keyframes spBrilhoLoop { 0% { opacity: 1; background-position: 130% 0; } 38% { opacity: 1; background-position: -40% 0; } 38.1%, 100% { opacity: 0; background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .splash .sp-m::after { animation: none; } }
