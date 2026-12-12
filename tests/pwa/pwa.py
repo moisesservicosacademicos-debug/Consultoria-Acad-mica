@@ -21,7 +21,7 @@ def ok(c, nome): res.append((bool(c), nome)); print(('ok  ' if c else 'FALHA ') 
 # ---------- arquivos ----------
 man = json.load(open(os.path.join(RAIZ, 'manifest.webmanifest'), encoding='utf-8'))
 ok(man.get('id') == '/' and man.get('scope') == '/' and man.get('start_url', '').startswith('/'), 'manifesto: id, escopo e início estáveis')
-ok(man.get('display') == 'standalone', 'manifesto: abre em janela própria (standalone)')
+ok(man.get('display') == 'fullscreen', 'manifesto: abre em tela cheia, sem barra de status (fullscreen)')
 ok(man.get('background_color', '').upper() == '#1F4E9E', 'manifesto: fundo da abertura no azul do sistema')
 for ic in man['icons']:
     arq = os.path.join(RAIZ, ic['src'].lstrip('/')); w, h = map(int, ic['sizes'].split('x'))

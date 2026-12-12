@@ -10,7 +10,7 @@
 
   function instalado() {
     try {
-      return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
+      return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches
         || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
     } catch (e) { return false; }
   }
