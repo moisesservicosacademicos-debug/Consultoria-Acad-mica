@@ -61,6 +61,23 @@
     // no celular o teclado não sobe sozinho: a pessoa toca no campo quando quiser
     if (matchMedia('(pointer: fine)').matches) setTimeout(function () { try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus(); } catch (x) {} }, 50);
   }
+  var religar = (function () {
+    var ses = null, t = null, espera = 4000;
+    function tentar() {
+      clearTimeout(t); t = null;
+      if (!ses || entrando || S.data || !$('app').hidden) return;
+      if (navigator.onLine === false) return; // o evento "online" chama de novo
+      var lgErr = $('lgErr'); if (lgErr && !lgErr.hidden) lgErr.textContent = 'Reconectando…';
+      enter(ses);
+    }
+    return {
+      agendar: function (s) { ses = s; clearTimeout(t); t = setTimeout(tentar, espera); espera = Math.min(30000, espera * 2); },
+      parar: function () { ses = null; clearTimeout(t); t = null; espera = 4000; },
+      agora: function () { if (ses) { espera = 4000; tentar(); } }
+    };
+  })();
+  window.addEventListener('online', function () { religar.agora(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') religar.agora(); });
   var entrando = false;
   async function enter(session) {
     if (entrando) return; // login e sessão restaurada ao mesmo tempo: entra uma vez só
@@ -75,8 +92,12 @@
       if (/administrativo|não autorizado|42501/i.test(m + (e.code || ''))) { await CA.api.signOut(); S.user = null; return showLogin('Este usuário não tem acesso de administrador ao sistema.'); }
       if (/sessão|expirou/i.test(m)) { await CA.api.signOut(); S.user = null; return showLogin('Sua sessão expirou. Entre novamente.'); }
       S.user = null;
+      /* Sem rede na abertura: a sessão continua salva no aparelho e o sistema entra sozinho quando a internet voltar
+         (evento "online" e novas tentativas espaçadas). Antes ficava parado no login até a pessoa recarregar. */
+      if (/Sem conexão|demorou demais/i.test(m)) { religar.agendar(session); return showLogin('Sem conexão com a internet. O sistema entra sozinho assim que a conexão voltar.'); }
       return showLogin('Não consegui carregar a base: ' + m);
     }
+    religar.parar();
     entrando = false;
     if (!S.user || !S.data) return showLogin(); // a sessão foi encerrada enquanto a base carregava
     if (CA.idle) CA.idle.iniciar();
@@ -105,7 +126,7 @@
   /* ---------- Encerrar a sessão (Sair, inatividade, sessão expirada) ----------
      Fecha tudo o que estiver aberto, apaga da tela todos os dados da base e volta ao login. */
   function encerrarSessao(msg) {
-    clearInterval(pollT); pollT = null;
+    clearInterval(pollT); pollT = null; religar.parar();
     if (CA.idle) CA.idle.parar();
     var tinha = !!(S.data || S.user);
     S.data = null; S.revision = null; S.updatedAt = null; S.user = null; S.busy = false;

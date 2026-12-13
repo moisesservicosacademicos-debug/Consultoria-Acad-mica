@@ -74,7 +74,7 @@ with sync_playwright() as p:
     chaves = pg.evaluate("caches.keys().then(ks=>Promise.all(ks.map(k=>caches.open(k).then(c=>c.keys()).then(rs=>rs.map(r=>r.url)))).then(a=>[ks,[].concat(...a)]))")
     nomes, urls = chaves
     ok(len(nomes) == 1 and nomes[0] == 'ca-estatico-' + v_sw, 'um único cache, da versão atual')
-    perm = re.compile(r'^' + re.escape(EST) + r'/(assets/|js/|vendor/|styles\.css|boot\.js|offline\.html)')
+    perm = re.compile(r'^' + re.escape(EST) + r'/(assets/|js/|vendor/|styles\.css|boot\.js|offline\.(?:html|js))')
     ok(urls and all(perm.match(u) for u in urls), 'cache só com arquivos públicos do sistema (%d arquivos)' % len(urls))
     ok(not any('index.html' in u or u.rstrip('/') == EST for u in urls), 'página principal nunca fica no cache')
     # instalação: pedido nativo guardado e usado pelo botão
