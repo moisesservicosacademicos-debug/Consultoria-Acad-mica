@@ -797,15 +797,22 @@
     var gTip = function (nmI, x, y0) { return CA.tipMonth(nmI + (cm === 'ano' ? ' · 1º/jan a ' + dHj : ' · 12 meses'), [[nm1, '<b>' + brl(x) + '</b>', EV.rec], [nm0, y0 == null ? '—' : brl(y0), 'var(--ev-gz-1)']], y0 ? (x >= y0 ? 'Cresceu ' : 'Caiu ') + pct1(Math.abs(x / y0 - 1) * 100) + ' · referência: crescer 20% ou mais' : 'Sem período anterior para comparar'); };
     var bullet = '';
     if (bl) {
-      var mxb = Math.max(bl.v, bl.base) * 1.08, pc = Math.round(bl.v / bl.base * 100);
-      bullet = '<div class="evb"><div class="evb-h"><span>' + esc(bl.t) + '</span><b class="num">' + pc + '%</b></div>'
+      /* v4.20.1: no "Últimos 12 meses" o número é o crescimento (+71%), igual aos medidores; no "Ano até hoje",
+         quanto do ano anterior inteiro já foi alcançado. Cada valor da legenda leva a marca que o representa na barra. */
+      var mxb = Math.max(bl.v, bl.base) * 1.08, pc = Math.round(bl.v / bl.base * 100), cr = pc - 100;
+      var num = cm === '12m' ? (cr > 0 ? '+' : cr < 0 ? '−' : '') + Math.abs(cr) + '%' : pc + '%';
+      bullet = '<div class="evb"><div class="evb-h"><span>' + esc(bl.t) + '</span><b class="num">' + num + (cm === '12m' ? '' : ' <small>do ano anterior</small>') + '</b></div>'
         + '<div class="evb-t"><i class="evb-z" style="width:' + (bl.base / mxb * 100).toFixed(2) + '%"></i><i class="evb-v" style="width:' + (bl.v / mxb * 100).toFixed(2) + '%"></i><i class="evb-m" style="left:' + (bl.base / mxb * 100).toFixed(2) + '%"></i></div>'
-        + '<div class="evb-f num"><span>' + brl(bl.v) + ' · ' + esc(bl.l1) + '</span><span>' + brl(bl.base) + ' · ' + esc(bl.l0) + '</span></div></div>';
+        + '<div class="evb-f num"><span><i class="evb-sw v" aria-hidden="true"></i>' + brl(bl.v) + ' · ' + esc(bl.l1) + '</span><span><i class="evb-sw m" aria-hidden="true"></i>' + brl(bl.base) + ' · ' + esc(bl.l0) + '</span></div></div>';
     }
     var cSeg = '<div class="seg sm" role="group" aria-label="Forma de comparar">' + [['ano', 'Ano até hoje'], ['12m', 'Últimos 12 meses']].map(function (o) { return '<button type="button" data-act="cresMode" data-k="' + o[0] + '" aria-pressed="' + (cm === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    /* lucro só é comparável se os dois períodos têm despesas lançadas; senão o medidor avisa (o lucro sem despesas é igual à receita) */
+    var iniCmp = cm === 'ano' ? prevY + '-01' : (a12 ? a12[0].ym : null);
+    var lucroAprox = !!iniCmp && (!firstDesp || iniCmp < firstDesp.ym);
+    var notaLucro = lucroAprox ? '<p class="evg-n">Comparação aproximada: ' + (firstDesp ? 'antes de ' + esc(CA.lbl(firstDesp.ym)) + ' não há despesas lançadas' : 'não há despesas lançadas') + ', então o lucro desses meses é igual à receita.</p>' : '';
     var gauges = '<div class="evg">'
       + '<div class="evg-i"><span class="evg-t">Receita</span>' + CA.chart('evG1', { kind: 'evneedle', height: 190, aria: 'Crescimento da receita', ratio: C0 && C0.rec > 0 ? C1.rec / C0.rec : null, tip: gTip('Receita', C1.rec, C0 ? C0.rec : null) }) + '</div>'
-      + '<div class="evg-i"><span class="evg-t">Lucro líquido</span>' + CA.chart('evG2', { kind: 'evneedle', height: 190, aria: 'Crescimento do lucro líquido', ratio: C0 && C0.res > 0 ? C1.res / C0.res : null, tip: gTip('Lucro líquido', C1.res, C0 ? C0.res : null) }) + '</div></div>'
+      + '<div class="evg-i"><span class="evg-t">Lucro líquido</span>' + CA.chart('evG2', { kind: 'evneedle', height: 190, aria: 'Crescimento do lucro líquido', ratio: C0 && C0.res > 0 ? C1.res / C0.res : null, tip: gTip('Lucro líquido', C1.res, C0 ? C0.res : null) }) + notaLucro + '</div></div>'
       + evLeg([['Caiu', 'var(--out)'], ['Cresceu até 20%', 'var(--warn)'], ['Cresceu mais de 20%', 'var(--in)']])
       + (cm === 'ano' && curM === 1 ? '<p class="ev-note">Começo de ano: com poucos dias, a comparação oscila bastante. Use "Últimos 12 meses" para uma visão estável.</p>' : '');
 

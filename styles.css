@@ -3938,3 +3938,17 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 }
 [data-theme="dark"] .cb-av, [data-theme="dark"] .cb-tx mark { color: #8DB6FF; }
 [data-theme="dark"] .cb-lista li[aria-selected="true"] .cb-av { color: var(--action-ink); }
+
+/* ===== Crescimento (v4.20.1): pontas da escala, seta de "passou da escala", aviso do lucro e legenda da barra ===== */
+.chart-box svg.evneedle .tke { font-size: 10px; fill: var(--muted); }
+.evg-n { margin: 2px 6px 0; font-size: 11.5px; line-height: 1.35; color: var(--warn); text-align: center; }
+.evb-h small { font-family: inherit; font-size: 12px; font-weight: 500; color: var(--muted); }
+.evb-f { flex-wrap: wrap; row-gap: 2px; }
+.evb-f > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.evb-sw { flex: none; display: inline-block; }
+.evb-sw.v { width: 14px; height: 8px; border-radius: 99px; background: var(--c-blue); }
+.evb-sw.m { width: 2px; height: 12px; background: var(--ev-needle); }
+
+/* Tema escuro: texto branco sobre o vermelho de alerta (#FF6B70 dá 2,8:1). Nesses selos o fundo usa o vermelho mais fechado (5,5:1). */
+[data-theme="dark"] .badge, [data-theme="dark"] .btn.danger, [data-theme="dark"] .pt-chip.today, [data-theme="dark"] .pt-chip.late,
+[data-theme="dark"] .nc.today .nc-badge, [data-theme="dark"] .nc.late .nc-badge { background: #C9393F; border-color: #C9393F; }

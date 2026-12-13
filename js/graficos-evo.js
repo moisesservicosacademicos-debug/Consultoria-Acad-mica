@@ -121,14 +121,27 @@
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, tips);
   };
 
-  /* Crescimento: o mesmo anel, aberto embaixo. O meio do arco é 0%; as pontas, −100% e +100% */
+  /* Crescimento: o mesmo anel, aberto embaixo. O topo do arco é 0%; as pontas, −100% (esquerda) e +100% (direita).
+     v4.20.1: o preenchimento sai do 0% e vai até o valor (para a direita quando cresce, para a esquerda quando cai).
+     Antes ele saía da ponta esquerda (−100%), então +71% parecia o arco quase todo e 0% parecia meio arco cheio.
+     Acima de +100% o lado direito fica cheio e a ponta ganha uma seta de "passou da escala". */
   K.evneedle = function (box, cfg) {
     var W = Math.max(120, box.clientWidth), H = Math.max(120, box.clientHeight || cfg.height || 170), m = medidas(Math.min(W, H - 4), H - 4), cx = Math.round(W / 2), cy = Math.round(H / 2 + 8);
     var an = CA.anel(cx, cy, m.R, m.lw), A0 = Math.PI * .75, SW = Math.PI * 1.5, ok = cfg.ratio != null && isFinite(cfg.ratio), g = ok ? Math.round((cfg.ratio - 1) * 100) : null;
     var cor = !ok ? 'var(--muted)' : g < 0 ? 'var(--out)' : g <= 20 ? 'var(--warn)' : 'var(--in)';
     var s = svgOpen(W, H, cfg.aria, 'evneedle') + an.defs + '<g data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + an.trilho(A0, A0 + SW);
-    if (ok) s += an.arco(A0, A0 + SW * Math.max(.03, Math.min(1, cfg.ratio / 2)), cor);
+    if (ok) {
+      var MEIO = A0 + SW / 2, meia = SW / 2, frac = Math.max(-1, Math.min(1, g / 100)), passo = Math.max(.035, Math.abs(frac)) * meia;
+      s += g < 0 ? an.arco(MEIO - passo, MEIO, cor) : an.arco(MEIO, MEIO + passo, cor);
+      if (g > 100) { // passou da escala: seta na ponta direita
+        var ax = cx + Math.cos(A0 + SW) * m.R, ay = cy + Math.sin(A0 + SW) * m.R, t = A0 + SW + Math.PI / 2, ux = Math.cos(t), uy = Math.sin(t), px = -uy, py = ux, k = m.lw * .55;
+        s += '<path class="ovf" d="M' + r2(ax + ux * k * 1.4) + ',' + r2(ay + uy * k * 1.4) + 'L' + r2(ax + px * k) + ',' + r2(ay + py * k) + 'L' + r2(ax - px * k) + ',' + r2(ay - py * k) + 'Z" style="fill:' + cor + '"/>';
+      }
+    }
     s += '<line class="zero" x1="' + cx + '" x2="' + cx + '" y1="' + r2(cy - m.R - 5) + '" y2="' + r2(cy - m.R - 1) + '"/><text class="tk" x="' + cx + '" y="' + r2(cy - m.R - 9) + '" text-anchor="middle">0%</text>';
+    // pontas da escala
+    var ex = Math.cos(A0) * m.R, ey = Math.sin(A0) * m.R + m.lw / 2 + 17;
+    s += '<text class="tk tke" x="' + r2(cx + ex) + '" y="' + r2(cy + ey) + '" text-anchor="middle">−100%</text><text class="tk tke" x="' + r2(cx - ex) + '" y="' + r2(cy + ey) + '" text-anchor="middle">+100%</text>';
     var txt = ok ? (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g) + '%' : 'sem base', fs = Math.round(Math.min(26, m.r * .46));
     s += '<text class="nv' + (ok && g < 0 ? ' neg' : '') + '" x="' + cx + '" y="' + r2(cy + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + txt + '</text></g>';
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, [cfg.tip]);
