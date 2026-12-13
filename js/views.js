@@ -347,7 +347,7 @@
     }).join('');
     PX.sv = sv || '<p class="e-empty">Nenhum serviço em andamento.</p>'; PX.svSub = svA.length + ' em andamento, por prazo';
     out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + svA.length + '</span>', 'sv') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
-    return out + '</div>';
+    return '<h1 class="sr">Painel</h1>' + out + '</div>';
   };
   function schRow(s) {
     return '<button type="button" class="row" data-act="sch" data-uid="' + esc(s.uid) + '">' + when(s.data, s.dias)
