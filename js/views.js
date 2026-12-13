@@ -119,17 +119,6 @@
     CA.render();
   };
 
-  function sideTasks(M) {
-    var it = M.prazos.filter(function (p) { return CA.isISO(p.prazo); }).map(function (p) { return { titulo: p.titulo, nome: p.nome, dias: p.dias, d: p.prazo, act: p.kind === 'sv' ? 'sv' : 'dl', uid: p.kind === 'sv' ? p.s.uid : p.x.uid }; })
-      .concat(M.schedules.filter(function (s) { return s.open && CA.isISO(s.data); }).map(function (s) { return { titulo: s.desc || s.tipo || 'Compromisso', nome: s.nome, dias: s.dias, d: s.data, act: 'sch', uid: s.uid }; }))
-      .sort(function (a, b) { return a.d.localeCompare(b.d); }).slice(0, 5);
-    return '<div class="sb-h"><span>Próximos prazos</span><a href="#/agenda/prazos">Ver todos</a></div>'
-      + (it.length ? it.map(function (p) {
-        var c = p.dias < 0 ? 'var(--c-red)' : p.dias <= 2 ? 'var(--c-orange)' : 'var(--c-green)';
-        var q = p.dias < 0 ? (-p.dias) + (p.dias === -1 ? ' dia de atraso' : ' dias de atraso') : p.dias === 0 ? 'hoje' : p.dias === 1 ? 'amanhã' : 'em ' + p.dias + ' dias';
-        return '<button type="button" class="sb-i" data-sact="' + p.act + '" data-uid="' + esc(p.uid) + '"><span class="ar" style="--c:' + c + '"><svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6"/></svg></span><span class="t"><b>' + esc(p.titulo) + '</b><small>' + esc(p.nome) + ' · ' + q + '</small></span></button>';
-      }).join('') : '<p class="sb-e">Nenhuma entrega em aberto.</p>');
-  }
 
   /* ---------- Peças ---------- */
   function head(title, sub, actions) {
@@ -164,90 +153,11 @@
   }
   var TIPO = CA.TIPO = { mens: ['Mensalidades', 'var(--in)'], event: ['Serviços eventuais', 'var(--action)'], extra: ['Extras de mensalistas', '#E0922A'], outro: ['Outros recebimentos', 'var(--muted)'] };
 
-  var C = CA.C = { rec: 'var(--in)', desp: 'var(--out)', res: 'var(--action)', trend: 'var(--gold)' };
   function lbl(ym) { return CA.MES3[+ym.slice(5, 7) - 1] + '/' + ym.slice(2, 4); }
   CA.lbl = lbl;
   function varPct(a, b) { if (!b) return ''; var p = Math.round((a - b) / Math.abs(b) * 100); return '<span class="' + (p >= 0 ? 'in' : 'out') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%</span>'; }
   CA.varPct = varPct;
-  function monthTip(sr, i, curYm, extra) {
-    var m = sr[i], prev = sr[i - 1], marg = m.rec ? Math.round(m.res / m.rec * 100) + '%' : '—';
-    return CA.tipMonth(CA.ymLabel(m.ym) + (m.ym === curYm ? ' · parcial' : ''), [
-      ['Receita', brl(m.rec), C.rec], ['Despesas', brl(m.desp), C.desp], ['Lucro líquido', '<b>' + brl(m.res) + '</b>', C.res]
-    ].concat(extra || []), 'Margem ' + marg + (prev && prev.rec ? ' · receita ' + varPct(m.rec, prev.rec) + ' sobre ' + CA.MES3[+prev.ym.slice(5, 7) - 1] : ''));
-  }
   /* Painel: últimos 12 meses com detalhe por mês */
-  var HERO_G = [['Ferramentas e sistemas', 'var(--st-g1)'], ['Operacional', 'var(--st-g2)'], ['Impostos e taxas', 'var(--st-g3)'], ['Pró-labore', 'var(--st-g4)'], ['Marketing', 'var(--st-g5)'], ['Outros', 'var(--st-g6)'], ['Sem grupo', 'var(--st-g7)']];
-  function chart12(M, sr, used) {
-    var end = M.hoje.slice(0, 7), nM = sr.length;
-    var leg = '<div class="hero-leg"><span><i class="sq" style="background:var(--st-lucro)"></i>Lucro líquido</span>' + used.map(function (g) { return '<span><i class="sq" style="background:' + g[1] + '"></i>' + esc(g[0]) + '</span>'; }).join('') + '<span><i class="ln-r"></i>Receita</span></div>';
-    var tip = function (i) {
-      var m = sr[i], rows = [['Receita', '<b>' + brl(m.rec) + '</b>', 'var(--st-line)']];
-      used.forEach(function (g) { if (m.g[g[0]]) rows.push([g[0], brl(m.g[g[0]]), g[1]]); });
-      rows.push(['Lucro líquido', '<b>' + brl(m.res) + '</b>', 'var(--st-lucro)']);
-      var prev = sr[i - 1];
-      return CA.tipMonth(CA.ymLabel(m.ym) + (m.ym === end ? ' · em andamento' : ''), rows, 'Margem ' + (m.rec ? Math.round(m.res / m.rec * 100) + '%' : '—') + (prev && prev.rec ? ' · receita ' + varPct(m.rec, prev.rec) + ' sobre ' + CA.MES3[+prev.ym.slice(5, 7) - 1] : ''));
-    };
-    return CA.chart('painel12', { kind: 'hero', months: sr, groups: used, partialLast: true, height: CA.S.ui.chartH || 262, tip: tip,
-      aria: 'Receita, despesas por grupo e lucro líquido mês a mês', tick: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1] + (nM === 6 ? '/' + sr[i].ym.slice(2, 4) : ''); } }) + '<div class="hero-legm">' + leg + '</div>';
-  }
-  function pctTxt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ',') + '%'; }
-  function periodData(M) {
-    var nM = CA.S.ui.heroN || 12, end = M.hoje.slice(0, 7), sr = CA.monthSeries(M, CA.ymAdd(end, -(nM - 1)), end), pv = CA.monthSeries(M, CA.ymAdd(end, -(2 * nM - 1)), CA.ymAdd(end, -nM));
-    var byG = {}; M.fin.forEach(function (f) { if (f.tipo !== 'desp') return; var g = HERO_G.some(function (x) { return x[0] === f.grupo; }) ? f.grupo : 'Sem grupo'; var o = byG[f.ym] || (byG[f.ym] = {}); o[g] = (o[g] || 0) + f.desp; });
-    sr.forEach(function (m) { m.g = byG[m.ym] || {}; });
-    var used = HERO_G.filter(function (g) { return sr.some(function (m) { return m.g[g[0]] > 0; }); });
-    var sum = function (a, k) { return a.reduce(function (t, m) { return t + (m[k] || 0); }, 0); };
-    var rec = sum(sr, 'rec'), desp = sum(sr, 'desp'), res = sum(sr, 'res'), recP = sum(pv, 'rec'), pl = sum(sr, 'pl');
-    var mens = sum(sr, 'mens'), ev = sum(sr, 'event'), ex = sum(sr, 'extra'), ou = sum(sr, 'outro');
-    var gTot = {}; used.forEach(function (g) { gTot[g[0]] = sr.reduce(function (t, m) { return t + (m.g[g[0]] || 0); }, 0); });
-    var closed = sr.slice(0, -1), best = closed.reduce(function (b, m) { return m.rec > b.rec ? m : b; }, closed[0] || sr[0]);
-    var media = closed.length ? sum(closed, 'rec') / closed.length : 0, cur = sr[sr.length - 1];
-    var marg = rec ? res / rec * 100 : null, opx = rec ? desp / rec * 100 : null, recor = rec ? mens / rec * 100 : null, cresc = recP ? (rec - recP) / recP * 100 : null;
-    var per = 'nos últimos ' + nM + ' meses';
-    var P = { nM: nM, sr: sr, used: used };
-    var out = '<div class="dash-h c12"><div><h2>Resultado da consultoria</h2><p class="muted">Receita, despesas e lucro líquido ' + per + ', com o mês atual em andamento.</p></div>'
-      + '<div class="seg hero-seg" role="group" aria-label="Período">' + [[6, '6 meses'], [12, '12 meses']].map(function (o) { return '<button type="button" data-act="heroN" data-k="' + o[0] + '" aria-pressed="' + (nM === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
-    out += '<div class="dash c12"><div class="dash-main">';
-    // medidores
-    P.gauges = CA.gauge(marg, 'Margem líquida', 'lucro de <span class="pv">' + brl(res) + '</span>')
-      + CA.gauge(opx, 'Despesas sobre a receita', '<span class="pv">' + brl(desp) + '</span> no período')
-      + CA.gauge(recor, 'Receita recorrente', 'vinda de mensalidades')
-      + CA.gauge(cresc, 'Crescimento da receita', recP ? 'sobre os ' + nM + ' meses anteriores' : 'sem período anterior', 'signed');
-    // gráfico principal
-    P.chart = chart12(M, sr, used);
-    // DRE
-    var row = function (lbl, v, cls, pctOf) { return '<tr class="' + (cls || '') + '"><td>' + lbl + '</td><td class="r num pv">' + (cls && cls.indexOf('neg') >= 0 && v ? '− ' : '') + brl(v) + '</td><td class="r num">' + (rec ? pctTxt(v / rec * 100) : '—') + '</td></tr>'; };
-    var dre = '<table class="dre"><thead><tr><th>Demonstrativo ' + per.replace('nos ', 'dos ') + '</th><th class="r">Valor</th><th class="r">% receita</th></tr></thead><tbody>'
-      + row('Receita bruta', rec, 'tot')
-      + row('Mensalidades', mens, 'sub') + row('Serviços eventuais', ev, 'sub') + (ex ? row('Extras de mensalistas', ex, 'sub') : '') + (ou ? row('Outros recebimentos', ou, 'sub') : '')
-      + row('Despesas', desp, 'tot neg')
-      + (used.length ? used.map(function (g) { return row(esc(g[0]), gTot[g[0]], 'sub'); }).join('') : '<tr class="sub"><td colspan="3" class="muted">Nenhuma despesa lançada no período</td></tr>')
-      + (pl > 0 ? row('Lucro antes do pró-labore', res + pl, 'tot') : '')
-      + row('Lucro líquido', res, 'net') + '</tbody></table>';
-    P.dre = dre;
-    // margem mês a mês
-    var mg = sr.map(function (m) { return m.rec ? Math.round(m.res / m.rec * 1000) / 10 : null; }), mgOk = mg.filter(function (v) { return v != null; });
-    var mMed = marg != null ? Math.round(marg * 10) / 10 : null;
-    P.marg = (mgOk.length ? CA.chart('painelMarg', {
-      aria: 'Margem líquida mês a mês', height: 178, partialLast: true, yfmt: function (v) { return Math.round(v) + '%'; },
-      labels: sr.map(function (m) { return m.ym; }), ticks: function (i) { return CA.MES3[+sr[i].ym.slice(5, 7) - 1]; },
-      hlines: mMed != null ? [{ v: mMed, label: 'Margem do período ' + pctTxt(mMed) }] : [],
-      series: [{ type: 'area', color: 'var(--st-lucro)', values: mg }],
-      tip: function (i) { var m = sr[i]; return CA.tipMonth(CA.ymLabel(m.ym), [['Margem líquida', '<b>' + (mg[i] == null ? '—' : pctTxt(mg[i])) + '</b>', 'var(--st-lucro)'], ['Receita', brl(m.rec), 'var(--st-line)'], ['Despesas', brl(m.desp), 'var(--out)']], m.ym === end ? 'Mês em andamento' : ''); }
-    }) : empty('Sem receita no período'));
-    // leituras
-    var maiorG = used.slice().sort(function (a, b) { return gTot[b[0]] - gTot[a[0]]; })[0];
-    var tk = [];
-    tk.push('Receita de <b class="pv">' + brl(rec) + '</b> ' + per + (recP ? ', ' + (rec >= recP ? 'alta' : 'queda') + ' de <b>' + pctTxt(Math.abs(cresc)) + '</b> sobre os ' + nM + ' meses anteriores.' : '.'));
-    tk.push('De cada R$ 100,00 recebidos, <b>' + brl(rec ? res / rec * 100 : 0) + '</b> viraram lucro líquido.');
-    if (recor != null) tk.push('Mensalidades respondem por <b>' + pctTxt(recor) + '</b> da receita' + (ev ? '; serviços eventuais, por <b>' + pctTxt(ev / rec * 100) + '</b>.' : '.'));
-    if (maiorG) tk.push('Maior despesa: <b>' + esc(maiorG[0]) + '</b>, com <b class="pv">' + brl(gTot[maiorG[0]]) + '</b> (' + pctTxt(gTot[maiorG[0]] / desp * 100) + ' das despesas).');
-    if (best && best.rec) tk.push('Melhor mês: <b>' + esc(CA.ymLabel(best.ym).toLowerCase()) + '</b>, com <b class="pv">' + brl(best.rec) + '</b>.');
-    tk.push(CA.MES[+cur.ym.slice(5, 7) - 1] + ' até agora: <b class="pv">' + brl(cur.rec) + '</b> recebidos' + (media ? ', <b>' + pctTxt(cur.rec / media * 100) + '</b> da média mensal.' : '.'));
-    P.tk = tk; P.tkNote = opx != null && opx < 10;
-    P.rec = rec; P.res = res; P.desp = desp; P.margP = marg; P.opxP = opx; P.recorP = recor; P.cresc = cresc;
-    return P;
-  }
   function mix(m) {
     var tot = m.mens + m.event + m.extra + m.outro;
     if (!tot) return empty('Sem recebimentos neste mês');
@@ -265,11 +175,6 @@
     return '<button type="button" class="row" data-act="' + (p.kind === 'sv' ? 'sv' : 'dl') + '" data-uid="' + esc(p.kind === 'sv' ? p.s.uid : p.x.uid) + '">' + when(p.prazo, p.dias)
       + '<div class="main"><b>' + esc(p.titulo) + '</b><span>' + esc(sub) + ' · ' + prazoTxt(p.dias) + '</span></div>' + right + '</button>';
   }
-  function mensRow(x) {
-    return '<button type="button" class="row" data-act="cli" data-cid="' + esc(x.cid) + '">' + when(x.prox, x.dias)
-      + '<div class="main"><b>' + esc(x.nome) + '</b><span>' + (x.faixa === 'atraso' ? 'Venceu há ' + (-x.dias) + (x.dias === -1 ? ' dia' : ' dias') : prazoTxt(x.dias)) + (x.ult ? ' · último pagamento ' + CA.dshort(x.ult) : '') + '</span></div>'
-      + '<div class="val num">' + brl(x.cobrar) + (x.pagoAberto > 0 ? '<small>falta de ' + brl(x.valor) + '</small>' : '') + '</div></button>';
-  }
   function finRow(f) {
     var isOut = f.tipo === 'desp';
     var t = isOut ? f.desc : (f.cliente || f.desc), s = isOut ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (TIPO[f.tipo] ? TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : '');
@@ -285,7 +190,7 @@
   var AVC = ['var(--c-blue)', 'var(--c-green)', 'var(--c-orange)', 'var(--c-violet)', 'var(--c-red)', 'var(--c-sky)', 'var(--c-yellow)'];
   function avColor(t) { var h = 0; String(t || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return AVC[h % AVC.length]; }
   function ini(n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
-  function eh(title, more, extra, exp) { return '<div class="eh"><h2>' + title + '</h2>' + (extra || '') + (exp ? '<button type="button" class="eh-x" data-act="painelExp" data-k="' + exp + '" title="Expandir" aria-label="Expandir ' + title + '"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><span class="eh-n" hidden></span></button>' : '') + (more ? '<a class="eh-m" href="#/' + more + '" aria-label="Abrir a página completa" title="Abrir a página completa">' + ic('chev') + '</a>' : '') + '</div>'; }
+  function eh(title, more, extra, exp) { return '<div class="eh"><h2>' + title + '</h2>' + (extra || '') + (exp ? '<button type="button" class="eh-x" data-act="painelExp" data-k="' + exp + '" title="Expandir" aria-label="Expandir ' + title + '" data-al="Expandir ' + title + '"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><span class="eh-n" hidden></span></button>' : '') + (more ? '<a class="eh-m" href="#/' + more + '" aria-label="Abrir a página completa" title="Abrir a página completa">' + ic('chev') + '</a>' : '') + '</div>'; }
   /* listas do painel: mostra só as linhas inteiras que cabem; as demais ficam no "expandir" (+N) */
   CA.fitLists = function (root) {
     (root || document).querySelectorAll('.erp .el-list').forEach(function (L) {
@@ -295,7 +200,11 @@
         if (getComputedStyle(k).display === 'none') { n++; return; }
         if (cut || k.getBoundingClientRect().bottom > lb + 0.5) { cut = true; k.style.display = 'none'; n++; }
       });
-      if (btn) { btn.hidden = !n; btn.textContent = n ? '+' + n : ''; }
+      if (btn) {
+        btn.hidden = !n; btn.textContent = n ? '+' + n : '';
+        var x = btn.parentNode, al = (n ? '+' + n + ' ' : '') + x.getAttribute('data-al'); // o nome lido inclui o "+6" que aparece
+        if (x.getAttribute('aria-label') !== al) x.setAttribute('aria-label', al);
+      }
     });
   };
   /* Um único tratamento de redimensionamento para a tela toda. No celular a barra de endereço aparece e some
@@ -328,15 +237,12 @@
     CA.drawer({ title: tt[k] || '', sub: X[k + 'Sub'] || '', body: '<div class="el-list el-x">' + (X[k] || '') + '</div>' });
   };
   VIEWS['painel/visao'] = function (M) {
-    var hoje = M.hoje, nowYm = hoje.slice(0, 7), nM = CA.S.ui.heroN || 12;
+    var hoje = M.hoje, nowYm = hoje.slice(0, 7);
     var dia = +hoje.slice(8, 10), diasMes = new Date(+hoje.slice(0, 4), +hoje.slice(5, 7), 0).getDate();
     var fech = CA.monthSeries(M, CA.ymAdd(nowYm, -12), CA.ymAdd(nowYm, -1)).filter(function (m, i, a) { return a.slice(0, i + 1).some(function (x) { return x.rec > 0; }); });
     var media = fech.length ? fech.reduce(function (t, m) { return t + m.rec; }, 0) / fech.length : 0;
     var proj = dia ? M.now.rec / dia * diasMes : M.now.rec;
     var mesNome = CA.MES[+nowYm.slice(5, 7) - 1].toLowerCase();
-    var sr = CA.monthSeries(M, CA.ymAdd(nowYm, -(nM - 1)), nowYm);
-    var sum = function (k) { return sr.reduce(function (t, m) { return t + (m[k] || 0); }, 0); };
-    var rec12 = sum('rec'), desp12 = sum('desp');
     var out = '<div class="erp">';
     // KPIs
     var KI = {
@@ -374,14 +280,6 @@
       ['Atividades', grupos.atividades], ['Outros', grupos.outros]].filter(function (t) {
       return t[1] > 0;
     }).sort(function (a, b) { return b[1] - a[1]; });
-    var periodoTipos = CA.dbr(recebidos.primeiraData);
-    if (recebidos.ultimaData !== recebidos.primeiraData) periodoTipos += ' a ' + CA.dbr(recebidos.ultimaData);
-    var linhasTipos = tipos.map(function (tipo) {
-      return { name: tipo[0], v: tipo[1], tip: CA.tipMonth(tipo[0], [
-        ['Receita identificada', '<b>' + brl(tipo[1]) + '</b>', 'var(--ranking-cor)'],
-        ['Participação no valor identificado', pc(tipo[1] / recebidos.total * 100), 'transparent']
-      ], '') };
-    });
     var cli = Object.create(null);
     M.fin.forEach(function (f) {
       if (f.rec > 0 && f.data >= Y + '-01-01' && f.data <= fimY && f.cliente &&
@@ -399,8 +297,7 @@
       return '<div class="ag">'
         + ph('Receita por trimestre', isCur ? '<small>' + Y + ' até ' + dm + '</small>' : '<small>' + Y + '</small>') + CA.chart('anQ' + sfx, { kind: 'pieq', fill: true, aria: 'Receita por trimestre', parts: qs.filter(function (t) { return !t.fut; }).map(function (t) { return { label: QN[t.q], v: t.a, color: QC[t.q], tip: tipQ(t) }; }) }) + '</div></div>'
         + ph('Receita total', '<small>' + Y + (isCur ? ' até ' + dm : '') + '</small>', 'ap-total') + (function () {
-          var base = isCur ? totPm : totP, v = base ? (totY - base) / base * 100 : null, sh = totY + base ? totY / (totY + base) * 100 : 100;
-          var row = function (c, l, val) { return '<div class="rt-r"><i style="background:' + c + '"></i><span class="rt-l">' + l + '</span><b class="num pv">' + brl(val) + '</b></div>'; };
+          var base = isCur ? totPm : totP, v = base ? (totY - base) / base * 100 : null;
           var lb = isCur ? ' até ' + dm : '', ex = [[String(Y) + lb, '<b>' + brl(totY) + '</b>', 'var(--c-green)'], [String(Y - 1) + lb, brl(base), 'var(--c-blue)']].concat(isCur && totP ? [[(Y - 1) + ' inteiro', brl(totP), 'transparent']] : []);
           var nota = v == null ? '' : (v >= 0 ? 'Alta de ' : 'Queda de ') + pc(v) + ' sobre ' + (Y - 1) + (isCur ? ' no mesmo período' : '');
           var mx = Math.max(totY, base, 1), linha = function (ano, val, cls) { return '<div class="rt-r ' + cls + '"><span class="rt-l">' + ano + '</span><span class="rt-t"><i style="width:' + Math.max(3, val / mx * 100).toFixed(1) + '%"></i></span><b class="num pv">' + brl(val) + '</b></div>'; };
@@ -451,49 +348,6 @@
     PX.sv = sv || '<p class="e-empty">Nenhum serviço em andamento.</p>'; PX.svSub = svA.length + ' em andamento, por prazo';
     out += '<section class="ec ec-sv">' + eh('Serviços em andamento', 'servicos/andamento', '<span class="eh-c">' + svA.length + '</span>', 'sv') + '<div class="el-list fitl">' + (sv || '<p class="e-empty">Nenhum serviço em andamento.</p>') + '</div></section>';
     return out + '</div>';
-  };
-  function timeline(M) {
-    var ev = [];
-    M.prazos.forEach(function (p) { if (!CA.isISO(p.prazo)) return; ev.push({ t: 'ent', d: p.prazo, dias: p.dias, nome: p.nome, tit: p.titulo, sub: p.kind === 'sv' ? p.sid : 'entrega', act: p.kind === 'sv' ? 'sv' : 'dl', uid: p.kind === 'sv' ? p.s.uid : p.x.uid }); });
-    M.schedules.forEach(function (s) { if (!s.open || !CA.isISO(s.data)) return; ev.push({ t: 'ag', d: s.data, dias: s.dias, nome: s.nome, tit: s.desc || s.tipo || 'Compromisso', sub: (s.tipo || 'agenda').toLowerCase() + (s.hora ? ' · ' + s.hora : ''), act: 'sch', uid: s.uid }); });
-    M.rcl.forEach(function (x) { if (x.faixa !== 'atraso' && x.faixa !== 'breve') return; ev.push({ t: 'cob', d: x.prox, dias: x.dias, nome: x.nome, tit: 'Mensalidade de ' + x.nome, sub: (x.faixa === 'atraso' ? 'venceu ' : 'vence ') + CA.dshort(x.prox).replace(' ', '/') + ' · cobrança' + (x.pagoAberto > 0 ? ' do restante' : ''), valor: x.cobrar, act: 'cli', cid: x.cid }); });
-    // agrupa entregas e agenda da mesma pessoa no mesmo dia
-    var grp = {}, list = [];
-    ev.forEach(function (e) {
-      if (e.t === 'cob') { list.push(e); return; }
-      var k = (e.nome || '').toLowerCase() + '|' + e.d;
-      if (grp[k]) { var G = grp[k]; G.n++; if (G.tits.indexOf(e.tit) < 0) G.tits.push(e.tit); if (e.t === 'ag') G.t = G.t === 'ent' ? 'mix' : G.t; return; }
-      grp[k] = Object.assign({ n: 1, tits: [e.tit] }, e); list.push(grp[k]);
-    });
-    list.sort(function (a, b) { return a.d.localeCompare(b.d) || (a.t === 'cob' ? -1 : 1); });
-    var max = 60;
-    var cor = { ent: 'var(--info)', ag: 'var(--warn)', mix: 'var(--info)', cob: 'var(--action)' };
-    var html = '', sec = '', shown = 0;
-    list.forEach(function (e) {
-      if (shown >= max) return;
-      var s2 = e.dias < 0 ? 'Atrasado' : e.dias <= 7 ? 'Próximos 7 dias' : CA.MES[+e.d.slice(5, 7) - 1] + (e.d.slice(0, 4) !== M.hoje.slice(0, 4) ? ' de ' + e.d.slice(0, 4) : '');
-      if (s2 !== sec) { html += '<div class="tl-d">' + esc(s2) + '</div>'; sec = s2; }
-      var tit = e.tits ? e.tits.join(' + ') : e.tit;
-      var sub = e.t === 'cob' ? e.sub : esc(e.nome) + ' · ' + CA.dshort(e.d).replace(' ', '/') + ' · ' + (e.n > 1 ? e.n + ' itens' : esc(e.sub));
-      var right = e.t === 'cob' ? '<span class="r num pv">' + brl(e.valor) + '</span>'
-        : e.dias < 0 ? '<span class="chip out">' + (-e.dias) + (e.dias === -1 ? ' dia' : ' dias') + '</span>'
-        : '<span class="chip ' + (e.t === 'ag' ? 'warn' : 'act') + '">' + (e.dias === 0 ? 'hoje' : e.dias === 1 ? 'amanhã' : 'em ' + e.dias + ' dias') + '</span>';
-      html += '<button type="button" class="tl-i" data-act="' + e.act + '"' + (e.uid ? ' data-uid="' + esc(e.uid) + '"' : '') + (e.cid ? ' data-cid="' + esc(e.cid) + '"' : '') + '><i style="background:' + (e.dias < 0 ? 'var(--out)' : cor[e.t]) + '"></i><span class="m"><b>' + esc(tit) + '</b><span>' + sub + '</span></span>' + right + '</button>';
-      shown++;
-    });
-    if (!list.length) html = '<div class="pn-empty">Nenhum compromisso pela frente.</div>';
-    var lastF = M.fin[0];
-    return '<section class="panel pa-tl"><div class="panel-h"><h2>Próximos compromissos' + (list.length ? ' <span class="cnt">' + list.length + '</span>' : '') + '</h2>' + lbtn('Agenda', 'go', ' data-go="agenda/prazos"') + '</div><div class="tl">' + html + '</div>'
-      + '<div class="tl-f"><button type="button" class="tl-more lnk" data-act="tlMore" hidden></button><span class="tl-last">' + (lastF ? 'Último lançamento: ' + esc(lastF.tipo === 'desp' ? lastF.desc : (lastF.cliente || lastF.desc)) + ', <span class="pv">' + (lastF.tipo === 'desp' ? '− ' + brl(lastF.desp) : brl(lastF.rec)) + '</span> em ' + CA.dshort(lastF.data).replace(' ', '/') : 'Nenhum lançamento ainda') + '</span>' + lbtn('Extrato', 'go', ' data-go="financeiro/extrato"') + '</div></section>';
-  }
-  CA.painelDrawer = function (kind) {
-    var M = CA.M(), P = periodData(M), per = 'últimos ' + P.nM + ' meses';
-    if (kind === 'dre') {
-      CA.drawer({ title: 'Demonstrativo de resultado', sub: per, body: '<section class="panel dre-p">' + P.dre + '</section><section class="panel" style="margin-top:12px"><div class="panel-h"><h2>Margem líquida por mês</h2></div><div class="panel-b">' + P.marg + '</div></section><div class="takeaways" style="margin-top:12px"><h3>Leituras do período</h3><ul>' + P.tk.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>',
-        mount: function (d) { setTimeout(function () { CA.mountCharts(d); }, 30); } });
-    } else {
-      CA.drawer({ title: 'Leituras do período', sub: per, body: '<div class="takeaways"><ul>' + P.tk.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' + (P.tkNote ? '<p class="tk-note">Despesas abaixo de 10% da receita costumam indicar custos não lançados (impostos, ferramentas, pró-labore).</p>' : '') + '</div>' });
-    }
   };
   function schRow(s) {
     return '<button type="button" class="row" data-act="sch" data-uid="' + esc(s.uid) + '">' + when(s.data, s.dias)
@@ -896,7 +750,7 @@
     };
     var resChart = '<div class="evplot">' + CA.chart('evRes', { kind: 'evres', fill: true, quarters: tri, aria: 'Receitas, despesas e lucro ' + (tri ? 'por trimestre ' : 'de cada mês ') + perLabel, items: items, sel: isel,
       tip: function (i) { return tri ? qTip(i) : evTip(sr, i, end); }, onPick: function (i) { var it = items[i]; CA.S.ui.evoSel = it.ms[it.ms.length - 1].ym; CA.render(); } }) + '</div>';
-    var arCtl = '<div class="ar-ctl"><button type="button" class="evsw" data-act="arTri" aria-pressed="' + tri + '" aria-label="Somar por trimestre"><i aria-hidden="true"></i>Trimestral</button><div class="ar-tabs" role="group" aria-label="Período">'
+    var arCtl = '<div class="ar-ctl"><button type="button" class="evsw" data-act="arTri" aria-pressed="' + tri + '" aria-label="Trimestral: somar por trimestre"><i aria-hidden="true"></i>Trimestral</button><div class="ar-tabs" role="group" aria-label="Período">'
       + [['12m', '12 meses'], ['24m', '24 meses'], ['tudo', 'Máx.']].map(function (o) { return '<button type="button" data-act="evoPer" data-k="' + o[0] + '" aria-pressed="' + (per === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
     var recChart = '<div class="evplot">' + CA.chart('evRec', { kind: 'evarea', fill: true, aria: 'Evolução da receita ' + perLabel, months: sr, avg: avg, partialLast: pTo === end,
       tip: function (i) { var m = sr[i], p = sr[i - 1]; return CA.tipMonth(CA.ymLabel(m.ym) + (m.ym === end ? ' · em andamento' : ''), [['Receita', '<b>' + brl(m.rec) + '</b>', EV.area], ['Média dos últimos 3 meses', avg[i] == null ? '—' : brl(avg[i]), EV.avg]], p && p.rec ? varPct(m.rec, p.rec) + ' sobre ' + CA.ymLabel(p.ym).toLowerCase() : ''); } }) + '</div>';
@@ -1000,7 +854,7 @@
     /* ===== 3. Mês selecionado ===== */
     var m = sr[si], prevM = M.monthOf(CA.ymAdd(m.ym, -1)), lyM = M.monthOf(CA.ymAdd(m.ym, -12)), partial = m.ym === end;
     var nav = '<div class="mnav"><button type="button" class="btn-ghost sm" data-act="evoSel" data-k="' + CA.ymAdd(m.ym, -1) + '"' + (si === 0 ? ' disabled' : '') + ' aria-label="Mês anterior">‹</button><button type="button" class="btn-ghost sm" data-act="evoSel" data-k="' + CA.ymAdd(m.ym, 1) + '"' + (si === n - 1 ? ' disabled' : '') + ' aria-label="Próximo mês">›</button></div>';
-    var dl = function (k, v, sub) { return '<div class="dt-i"><dt>' + k + '</dt><dd class="num pv">' + v + '</dd>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+    var dl = function (k, v, sub) { return '<div class="dt-i"><dt>' + k + '</dt><dd class="num pv">' + v + '</dd>' + (sub ? '<dd class="dt-s"><small>' + sub + '</small></dd>' : '') + '</div>'; };
     var detail = '<dl class="dt">'
       + dl('Receita', '<span class="in">' + brl(m.rec) + '</span>', partial ? (recAte(prevM.ym) ? varPct(m.rec, recAte(prevM.ym)) + ' sobre ' + CA.MES3[+prevM.ym.slice(5, 7) - 1] + ' até o dia ' + +diaHj : 'mês em andamento') : prevM.rec ? varPct(m.rec, prevM.rec) + ' sobre ' + CA.MES3[+prevM.ym.slice(5, 7) - 1] : '')
       + dl('Despesas', '<span class="out">' + brl(m.desp) + '</span>', m.rec ? pct1(m.desp / m.rec * 100) + ' da receita' : '')

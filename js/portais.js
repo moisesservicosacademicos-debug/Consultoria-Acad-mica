@@ -561,8 +561,9 @@
     var nx = p.itens.filter(function (x) { return x.k !== 'conf'; })[0];
     var right = !p.ativo ? '<span class="chip mute">' + esc(p.st) + '</span>' : p.semProg ? '<span class="pt-chip late">Sem data</span>' : chip(p.diasConf);
     var url = safeUrl(p.url);
-    return '<div class="row pt-row" role="button" tabindex="0" data-ptopen="' + esc(p.uid) + '" title="Ver detalhes do portal">' + CA.views.when(p.ativo ? p.prox : '', p.ativo ? p.diasConf : null)
-      + '<div class="main"><b>' + esc(p.nome) + ' · ' + esc(p.inst) + '</b><span>' + esc(p.situacao.t) + (p.ativo && p.prox ? ' · conferir ' + dd(p.prox) : '') + (nx ? ' · ' + esc(nx.t.toLowerCase()) + ' ' + dd(nx.d) : '') + '</span></div>' + right
+    // a linha inteira abre o portal com o mouse; pelo teclado, o nome é o botão (o link "Abrir portal" não fica dentro de outro botão)
+    return '<div class="row pt-row" data-ptopen="' + esc(p.uid) + '" title="Ver detalhes do portal">' + CA.views.when(p.ativo ? p.prox : '', p.ativo ? p.diasConf : null)
+      + '<div class="main"><b><button type="button" class="pt-nome" data-ptopen="' + esc(p.uid) + '">' + esc(p.nome) + ' · ' + esc(p.inst) + '</button></b><span>' + esc(p.situacao.t) + (p.ativo && p.prox ? ' · conferir ' + dd(p.prox) : '') + (nx ? ' · ' + esc(nx.t.toLowerCase()) + ' ' + dd(nx.d) : '') + '</span></div>' + right
       + (url ? '<a class="btn sm pt-go" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="Abrir o site do portal em outra aba">' + ic('out') + '<span>Abrir portal</span></a>' : '') + '</div>';
   }
 
@@ -570,7 +571,7 @@
   var ag = CA.AREAS.filter(function (a) { return a.id === 'agenda'; })[0];
   if (ag && !ag.subs.some(function (s) { return s[0] === 'portais'; })) ag.subs.push(['portais', 'Portais acadêmicos']);
   CA.VIEWS['agenda/portais'] = function () {
-    var P = CA.PT(), h = P.hoje, A = P.ativos;
+    var P = CA.PT(), A = P.ativos;
     var grupos = [
       ['Conferências atrasadas', 'out', function (p) { return p.diasConf !== null && p.diasConf < 0; }],
       ['Sem acompanhamento programado', 'out', function (p) { return p.semProg; }],

@@ -2,7 +2,6 @@
 'use strict';
 (function (CA) {
   var esc = CA.esc;
-  var NS = 'http://www.w3.org/2000/svg';
   var REG = {}; // id -> config, redesenhado ao redimensionar
 
   /* Série mensal contínua (meses sem movimento entram com zero) */
@@ -116,7 +115,6 @@
     var n = cfg.labels.length; if (!n) { box.innerHTML = '<div class="empty">Sem dados para o período.</div>'; return; }
     var R = 12, T = 14, B = 30, L;
     var all = []; cfg.series.forEach(function (s) { if (!s.hidden) s.values.forEach(function (v) { if (v != null && isFinite(v)) all.push(v); }); });
-    var hasBar = cfg.series.some(function (s) { return s.type === 'bar' && !s.hidden; });
     // a linha de meta também entra na escala, para ficar dentro da grade
     var mx = Math.max.apply(null, all.concat((cfg.hlines || []).map(function (h) { return h.v; }), [0])), mn = Math.min.apply(null, all.concat([0]));
     var nk = nice(mx || 1, mn < 0 ? mn : 0);
@@ -303,7 +301,6 @@
 
   /* ===== Receita do painel: colunas de receita + linha de lucro líquido + média + projeção do mês corrente =====
      cfg = { kind:'receita', months:[{ym,rec,desp,res}], avg, proj, partialLast, tick(i), tip(i), padTop } */
-  function axisK(v) { var a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e3 ? sg + (a / 1e3).toFixed(a % 1e3 ? 1 : 0).replace('.', ',') + ' mil' : sg + Math.round(a); }
   function drawReceita(box, cfg) {
     var W = Math.max(260, box.clientWidth), H = Math.max(150, box.clientHeight || 230), mobile = W < 520;
     var ms = cfg.months, n = ms.length, last = n - 1, part = cfg.partialLast;
@@ -504,7 +501,7 @@
       + '<linearGradient id="' + id + 'l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rc-bar-1)"/><stop offset="1" style="stop-color:var(--rc-bar-2)"/></linearGradient></defs>';
     for (var v = nk.step; v <= nk.hi + 1e-6; v += nk.step) s += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>';
     ms.forEach(function (m, i) {
-      var p = part && i === last, x = cx(i) - bw / 2, r = Math.max(0, m.rec), dsp = Math.min(r, Math.max(0, m.desp)), luc = r - dsp, rr = Math.min(5, bw / 4);
+      var p = part && i === last, x = cx(i) - bw / 2, r = Math.max(0, m.rec), dsp = Math.min(r, Math.max(0, m.desp)), rr = Math.min(5, bw / 4);
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + (T - 18) + '" width="' + (st - 2) + '" height="' + (H - T - B + 18) + '" rx="6"/>';
       if (p && cfg.proj > r) s += '<path class="proj" d="' + topRound(x, y(cfg.proj), bw, y(r) - y(cfg.proj), rr) + '"/>';
       if (r > 0) {
@@ -547,7 +544,7 @@
 
   /* ===== Colunas empilhadas por ano (novos clientes por tipo) + linha da base acumulada ===== */
   function drawYStack(box, cfg) {
-    var W = Math.max(280, box.clientWidth), H = Math.max(240, box.clientHeight || cfg.height || 340), mobile = W < 560;
+    var W = Math.max(280, box.clientWidth), H = Math.max(240, box.clientHeight || cfg.height || 340);
     var cats = cfg.cats, yrs = cfg.years, n = yrs.length, acc = cfg.acc;
     var tot = yrs.map(function (y) { return cats.reduce(function (t, c) { return t + (y.v[c[0]] || 0); }, 0); });
     var mxB = Math.max.apply(null, tot.concat([1])), mxL = Math.max.apply(null, acc.concat([1]));
@@ -880,7 +877,7 @@ CA.snapCharts = function (root) {
      Fecha pelo X (ou quando se sai da tela do gráfico). Se o toque virar rolagem, nada é selecionado. */
 (function () {
   if (window.__ftip) return; window.__ftip = 1;
-  var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip');
+  var ft = document.createElement('div'); ft.id = 'ftip'; ft.setAttribute('role', 'tooltip'); ft.setAttribute('aria-hidden', 'true');
   ft.innerHTML = '<div class="ft-c"></div><button type="button" class="ft-a" hidden>Ver detalhes</button>'
     + '<button type="button" class="ft-x" aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
   document.body.appendChild(ft);
@@ -980,6 +977,9 @@ CA.snapCharts = function (root) {
       if ((C.b || C.pend) && !fixo) return; // há um card fixo: passar o mouse em outro gráfico não o disputa
       clearTimeout(hideT);
       var first = !ft.classList.contains('on'), trocou = cur !== tip; cur = tip;
+      // leitor de tela: balão do mouse é "dica"; o card fixo do toque, com botões, é um quadro de detalhes
+      if (ft.getAttribute('aria-hidden')) ft.removeAttribute('aria-hidden');
+      if (ft.getAttribute('role') !== (fixo ? 'dialog' : 'tooltip')) { ft.setAttribute('role', fixo ? 'dialog' : 'tooltip'); if (fixo) ft.setAttribute('aria-label', 'Detalhes do gráfico'); else ft.removeAttribute('aria-label'); }
       var era = ft.classList.contains('fixo');
       ft.classList.toggle('fixo', fixo);
       if (fixo) { var ok = !!(C.b.o.pick && (!C.b.o.temPick || C.b.o.temPick(C.b.k))); if (fta.hidden === ok) fta.hidden = !ok; }
@@ -1010,7 +1010,7 @@ CA.snapCharts = function (root) {
   /* Depois de sumir, o balão volta para o canto da tela: parado fora da área visível, o iPhone passava a
      deixar a página rolar para o lado. */
   var parkT = 0;
-  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.classList.remove('fixo'); ft.classList.add('nomove'); ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; gy = null; ft.style.minWidth = ''; ft.style.minHeight = ''; fta.hidden = true; } }, 220); }
+  function estacionar() { clearTimeout(parkT); parkT = setTimeout(function () { if (!ft.classList.contains('on')) { ft.setAttribute('aria-hidden', 'true'); ft.classList.remove('fixo'); ft.classList.add('nomove'); ft.style.transform = 'translate3d(0,0,0)'; lastT = ''; gx = null; gy = null; ft.style.minWidth = ''; ft.style.minHeight = ''; fta.hidden = true; } }, 220); }
   function esconder() { clearTimeout(hideT); if (cur || ft.classList.contains('on')) { ft.classList.remove('on'); cur = null; } estacionar(); }
   /* fecha o card de vez: limpa o destaque do gráfico e esquece o toque */
   function fechar() {

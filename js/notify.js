@@ -211,6 +211,8 @@
     var bt = (n ? n + (n === 1 ? ' item em atraso' : ' itens em atraso') : 'Nada em atraso')
       + (prox ? ' · ' + prox + (prox === 1 ? ' próximo do prazo' : ' próximos do prazo') : '');
     if (b.title !== bt) b.title = bt;
+    // o nome lido pelo leitor de tela contém o número que aparece no sino
+    var al = n ? tx + ' Notificações em atraso' : 'Notificações'; if (b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al);
     var dt = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\)\s*/, '');
     if (document.title !== dt) document.title = dt;
   }

@@ -25,7 +25,6 @@
   var add = function (s, n) { return fromUtc(utc(s) + n * 86400000); };
   var diff = function (a, b) { return Math.round((utc(b) - utc(a)) / 86400000); };
   var dmin = function (a, b) { return a < b ? a : b; };
-  var dmax = function (a, b) { return a > b ? a : b; };
   var lastDay = function (y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }; // m: 1..12
   function d10(v) { v = String(v == null ? '' : v).slice(0, 10); return isISO(v) ? v : null; }
   var VAZIAS = { de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1, a: 1, o: 1, em: 1, para: 1, com: 1, ao: 1, na: 1, no: 1 };
