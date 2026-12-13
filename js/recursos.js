@@ -144,15 +144,35 @@
     if (!pop) return;
     var b = pop._btn; pop.remove(); pop = null;
     document.removeEventListener('pointerdown', fora, true); window.removeEventListener('resize', fecharMenu); window.removeEventListener('scroll', posicionar, true);
+    if (window.visualViewport) visualViewport.removeEventListener('resize', posicionar);
     if (b && b.isConnected) { b.setAttribute('aria-expanded', 'false'); if (volta) try { b.focus({ preventScroll: true }); } catch (e) {} }
   }
-  // a rolagem acompanha o botão; o menu só fecha se o botão sair da tela
+  /* Posição do menu: abre para a esquerda, com a borda direita alinhada à do botão de três pontos, e embaixo dele
+     (em cima, se faltar espaço). A área permitida é a parte visível da tela (visualViewport), não a largura da página:
+     se algo deixar a página mais larga que a tela, innerWidth cresce e o menu ia parar fora da vista.
+     Depois de posicionado, o retângulo real é medido e corrigido: qualquer deslocamento de contêiner é compensado.
+     A rolagem acompanha o botão; o menu só fecha se o botão sair da tela. */
+  var MARGEM = 8;
+  function areaVisivel() {
+    var vv = window.visualViewport, de = document.documentElement;
+    var l = vv ? vv.offsetLeft : 0, t = vv ? vv.offsetTop : 0;
+    var w = vv ? vv.width : de.clientWidth || innerWidth, h = vv ? vv.height : de.clientHeight || innerHeight;
+    return { l: l + MARGEM, r: l + Math.min(w, de.clientWidth || w) - MARGEM, t: t + MARGEM, b: t + h - MARGEM };
+  }
   function posicionar() {
     if (!pop) return;
-    var r = pop._btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    if (!pop.isConnected || !pop._btn.isConnected || r.bottom < 0 || r.top > innerHeight) return fecharMenu();
-    var top = r.bottom + 6 + h > innerHeight - 8 ? r.top - h - 6 : r.bottom + 6;
-    pop.style.top = Math.max(8, top) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    if (!pop.isConnected || !pop._btn.isConnected) return fecharMenu();
+    var r = pop._btn.getBoundingClientRect(), A = areaVisivel();
+    if (r.bottom < A.t - MARGEM || r.top > A.b + MARGEM) return fecharMenu();
+    pop.style.maxWidth = Math.max(140, A.r - A.l) + 'px';
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(A.l, Math.min(A.r - w, r.right - w));
+    var top = r.bottom + 6 + h <= A.b ? r.bottom + 6 : Math.max(A.t, r.top - h - 6);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    var q = pop.getBoundingClientRect(), dx = 0, dy = 0;
+    if (q.right > A.r) dx = A.r - q.right; if (q.left + dx < A.l) dx = A.l - q.left;
+    if (q.bottom > A.b) dy = A.b - q.bottom; if (q.top + dy < A.t) dy = A.t - q.top;
+    if (dx || dy) { pop.style.left = (left + dx) + 'px'; pop.style.top = (top + dy) + 'px'; }
   }
   function fora(e) { if (pop && !pop.contains(e.target) && !(pop._btn && pop._btn.contains(e.target))) fecharMenu(); }
   function abrirMenu(btn) {
@@ -162,6 +182,8 @@
     pop.className = 'rc-pop'; pop.setAttribute('role', 'menu'); pop._btn = btn;
     pop.innerHTML = '<button type="button" role="menuitem" data-k="edit">' + ic('edit') + 'Editar</button><button type="button" role="menuitem" data-k="del" class="danger">' + ic('trash') + 'Excluir</button>';
     $('view').appendChild(pop); // dentro da área principal (leitores de tela) e some junto se a tela for redesenhada
+    // camada superior do navegador (popover): nenhum contêiner, corte (overflow) ou transformação afeta o menu
+    if (typeof pop.showPopover === 'function') { pop.setAttribute('popover', 'manual'); try { pop.showPopover(); } catch (e) {} }
     posicionar();
     btn.setAttribute('aria-expanded', 'true');
     pop.addEventListener('click', function (e) {
@@ -176,6 +198,7 @@
     });
     setTimeout(function () { document.addEventListener('pointerdown', fora, true); }, 0);
     window.addEventListener('resize', fecharMenu); window.addEventListener('scroll', posicionar, true);
+    if (window.visualViewport) visualViewport.addEventListener('resize', posicionar);
     pop.querySelector('[role=menuitem]').focus({ preventScroll: true });
   }
 

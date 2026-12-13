@@ -204,6 +204,41 @@ with sync_playwright() as p:
         ok(not erros, tag + 'sem erros de JavaScript nem bloqueio de segurança (CSP)' + (': ' + ' | '.join(erros[:3]) if erros else ''))
         c.close()
 
+    # menu de três pontos nas extremidades: sempre inteiro na parte visível da tela, alinhado ao botão
+    def conferir_menus(pg, tag, extra=''):
+        pg.evaluate("scrollTo(0,0)")
+        tot = pg.locator('.rc-more').count(); ruins = []
+        for i in range(tot):
+            b = pg.locator('.rc-more').nth(i); b.scroll_into_view_if_needed(); b.click(); pg.wait_for_selector('.rc-pop')
+            r = pg.evaluate("""(()=>{const p=document.querySelector('.rc-pop').getBoundingClientRect(),b=document.querySelector('.rc-more[aria-expanded=true]').getBoundingClientRect(),
+                vv=window.visualViewport||{offsetLeft:0,offsetTop:0,width:innerWidth,height:innerHeight}, W=Math.min(vv.width,document.documentElement.clientWidth);
+                const it=document.elementFromPoint((p.left+p.right)/2, p.top+12);
+                return {dentro: p.left>=vv.offsetLeft+7.5 && p.right<=vv.offsetLeft+W-7.5 && p.top>=vv.offsetTop+7.5 && p.bottom<=vv.offsetTop+vv.height-7.5,
+                  alinhado: Math.abs(p.right-b.right)<1.5 || p.right>=vv.offsetLeft+W-8.5, visivel: !!(it && it.closest('.rc-pop')), p:[p.left,p.right,p.top,p.bottom], w:W}})()""")
+            if not (r['dentro'] and r['alinhado'] and r['visivel']): ruins.append((i, r))
+            pg.keyboard.press('Escape'); pg.wait_for_selector('.rc-pop', state='detached')
+        ok(tot > 0 and not ruins, tag + 'menu de três pontos inteiro na tela e alinhado ao botão em todos os %d cartões%s%s' % (tot, extra, (': ' + str(ruins[:2])) if ruins else ''))
+
+    for (w, h, mob) in [(360, 740, True), (390, 844, True), (768, 1024, True), (1024, 768, False), (1280, 720, False), (1440, 900, False)]:
+        tag = '[%d px] ' % w
+        c = n.new_context(viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob); preparar(c); pg = c.new_page(); entrar(pg); ir(pg); pg.wait_for_timeout(400)
+        conferir_menus(pg, tag)
+        if w in (390, 1440):
+            # condições que deslocavam o menu: contêiner com transformação e página mais larga que a tela
+            pg.add_style_tag(content='#view{transform:translateZ(0)} #view::after{content:"";display:block;width:%dpx;height:1px}' % (w + 500))
+            pg.wait_for_timeout(200); conferir_menus(pg, tag, ' (com contêiner transformado e página mais larga que a tela)')
+            pg.reload(); espera(pg, "window.CA && CA.S.data && !document.getElementById('app').hidden"); pg.add_style_tag(content='.nt-alert{display:none!important}'); ir(pg); pg.wait_for_timeout(400)
+            # Editar e Excluir continuam funcionando a partir do último cartão (canto inferior direito)
+            last = pg.locator('.rc-more').last; nome = pg.locator('.rc-card').last.locator('.rc-main b').inner_text()
+            last.scroll_into_view_if_needed(); last.click(); pg.click('.rc-pop [data-k="edit"]'); pg.wait_for_selector('#modal #rcN')
+            ok(pg.input_value('#rcN') == nome, tag + 'Editar no último cartão abre o formulário certo')
+            pg.click('#rcNo'); pg.wait_for_selector('#modal', state='hidden')
+            last.scroll_into_view_if_needed(); last.click(); pg.click('.rc-pop [data-k="del"]'); pg.wait_for_selector('#modal #cfNo')
+            ok(nome in pg.inner_text('#modal'), tag + 'Excluir no último cartão pede confirmação do recurso certo')
+            pg.click('#cfNo'); pg.wait_for_timeout(300)
+            ok(pg.locator('.rc-card .rc-main b', has_text=nome).count() >= 1, tag + 'cancelar mantém o recurso')
+        c.close()
+
     # o motor recusa conjunto fora da lista (mesma regra do banco)
     c = n.new_context(); preparar(c); pg = c.new_page(); entrar(pg)
     msg = pg.evaluate("CA.commit([{type:'upsert', dataset:'naoExiste', uid:'x1', record:{_uid:'x1'}}], 'teste').then(() => 'gravou', e => e.message)")

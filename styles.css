@@ -3984,6 +3984,7 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 .rc-go svg { width: 14px; height: 14px; }
 
 .rc-pop { position: fixed; z-index: 90; min-width: 168px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.rc-pop[popover] { inset: auto; margin: 0; overflow: visible; color: inherit; } /* tira o centralizado padrão do popover; posição vem do script */
 .rc-pop button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; background: transparent; border-radius: var(--radius-s); cursor: pointer; text-align: left; font: inherit; font-weight: 600; font-size: var(--fs-s); color: var(--ink); }
 .rc-pop button svg { width: 16px; height: 16px; }
 .rc-pop button:hover, .rc-pop button:focus-visible { background: var(--surface-2); }
