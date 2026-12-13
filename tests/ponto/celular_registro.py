@@ -45,9 +45,11 @@ with sync_playwright() as p:
         pg.wait_for_selector('#app:not([hidden])'); pg.wait_for_function("window.CA && CA.PontoEstado && CA.PontoEstado.dados"); pg.wait_for_timeout(600)
         T = f'[{tema}]'
         e0 = pg.evaluate(ESTADO)
-        ok(pg.is_visible('#ptDock .pnt-card.ask'), f'{T} antes: pergunta do dia na tela inicial')
-        # 1. bater ponto pela pergunta do dia
-        pg.click('#ptDock [data-pt=bater]'); pg.wait_for_selector('#modal:not([hidden]) #ptOl'); pg.click('#ptOk'); salvo(pg)
+        ok(not e0['card'] and not e0['fab'] and not pg.is_visible('#ptDock'), f'{T} antes: nada do ponto flutuando na tela inicial (sem botão nem pergunta)')
+        # 1. bater ponto pela seção "Ponto e horas", aberta pelo menu da conta
+        pg.click('#btnMenu'); pg.click('#menu [data-go="ponto/hoje"], #menu a[href="#/ponto/hoje"]'); pg.wait_for_selector('.pnt-tela [data-pt=bater]')
+        pg.click('.pnt-tela [data-pt=bater]'); pg.wait_for_selector('#modal:not([hidden]) #ptOl'); pg.click('#ptOk'); salvo(pg)
+        pg.evaluate("location.hash = '#/painel'"); pg.wait_for_timeout(300)
         ok(len(abertas()) == 1, f'{T} iniciar: ponto gravado no banco')
         checar_depois(pg, f'{T} iniciar', 'Ponto iniciado às')
         e = pg.evaluate(ESTADO)
@@ -85,7 +87,7 @@ with sync_playwright() as p:
         checar_depois(pg, f'{T} encerrar', 'Ponto encerrado às')
         e = pg.evaluate(ESTADO)
         ok(len(abertas()) == 0 and not e['pill'], f'{T} encerrar: gravado; botão do topo some')
-        ok(not pg.is_visible('#ptDock .pnt-card.ask') and e['fab'], f'{T} encerrar: a pergunta do dia não volta (fica só o botão de bater ponto)')
+        ok(not e['card'] and not e['fab'] and not pg.is_visible('#ptDock'), f'{T} encerrar: nada do ponto flutuando na tela inicial')
         # tudo continua no histórico
         pg.evaluate("location.hash = '#/ponto/hoje'"); pg.wait_for_selector('.pnt-tela'); pg.wait_for_timeout(300)
         txt = pg.inner_text('.pnt-tela')

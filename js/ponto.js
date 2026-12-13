@@ -148,17 +148,15 @@
     var pend = avisoPendente();
     /* Celular (v4.18.1): registrado o ponto, nada dele fica num cartão na tela principal. A confirmação é o aviso breve
        (some sozinho) e o andamento fica no botão compacto do topo, que abre o "Ponto de hoje" com todos os controles.
-       Aqui embaixo só aparece o que pede ação: um comando que o servidor não confirmou, um ponto esquecido aberto
-       desde outro dia, a pergunta do dia ou o botão de bater ponto. "Salvando…" não vira cartão: aparecer e sumir em meio segundo só mexeria na tela. */
+       Aqui embaixo só aparece o que pede correção: um comando que o servidor não confirmou ou um ponto esquecido
+       aberto desde outro dia. Sem botão flutuante nem pergunta do dia (v4.19.1): registrar é na seção do ponto.
+       "Salvando…" não vira cartão: aparecer e sumir em meio segundo só mexeria na tela. */
     if (mq.matches) {
       if (PT.pend && PT.falhou) return '<div class="pnt-card">' + pend + '</div>';
       // ponto esquecido aberto desde outro dia: pede o horário real, então continua aqui até ser resolvido
       if (j && pendOf(j)) return '<div class="pnt-card sess">' + statusSessao(j) + controles(j) + '</div>';
-      if (j) return '';
-      pend = '';
-      // a pergunta "Vai começar a trabalhar agora?" é para o começo do dia: com um ponto já feito hoje, não volta
-      if (painel && !dispensadoHoje() && (PT.dados.jornadas || []).some(function (x) { return P.diaBR(x.inicio) === hojeBR(); }))
-        return '<button type="button" class="pnt-fab" data-pt="bater" aria-label="Bater ponto">' + ic('clock') + '<span>Bater ponto</span></button>';
+      // registrar (bater, pausar, encerrar) fica só na seção "Ponto e horas" (menu da conta): nada flutua na tela
+      return '';
     }
     if (j) return '<div class="pnt-card sess">' + pend + statusSessao(j) + controles(j) + '<a class="pnt-more" href="#/ponto/hoje">Ver o ponto de hoje' + ic('chev') + '</a></div>';
     if (pend) return '<div class="pnt-card">' + pend + '</div>';
