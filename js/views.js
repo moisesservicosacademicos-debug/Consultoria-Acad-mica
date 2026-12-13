@@ -783,38 +783,47 @@
     var cm = ui.cresMode === '12m' ? '12m' : 'ano';
     var fech = full.filter(function (m0) { return m0.ym < end; }), u12 = fech.slice(-12), a12 = fech.length >= 24 ? fech.slice(-24, -12) : null;
     var soma = function (arr) { var t = { rec: 0, res: 0 }; (arr || []).forEach(function (m0) { t.rec += m0.rec; t.res += m0.res; }); return t; };
-    var C1, C0, nm1, nm0, perTxt, bl;
+    var C1, C0, nm1, nm0, perTxt;
     if (cm === 'ano') {
       C1 = a; C0 = temAnt ? b : null; nm1 = curY; nm0 = prevY;
       perTxt = '1º de janeiro a ' + dHj + ' de ' + curY + ' contra o mesmo intervalo de ' + prevY + '. Na virada do ano a comparação recomeça.';
-      bl = years[prevY] && years[prevY].rec > 0 ? { t: 'Receita de ' + curY + ' até hoje contra ' + prevY + ' inteiro', v: a.rec, base: years[prevY].rec, l1: curY + ' até hoje', l0: prevY + ' inteiro' } : null;
     } else {
       C1 = soma(u12); C0 = a12 ? soma(a12) : null;
       nm1 = u12.length ? CA.lbl(u12[0].ym) + ' a ' + CA.lbl(u12[u12.length - 1].ym) : '—'; nm0 = a12 ? CA.lbl(a12[0].ym) + ' a ' + CA.lbl(a12[11].ym) : '—';
       perTxt = 'Os 12 últimos meses fechados (' + nm1 + ') contra os 12 anteriores (' + nm0 + '). Não zera na virada do ano.';
-      bl = C0 ? { t: 'Receita dos últimos 12 meses contra os 12 anteriores', v: C1.rec, base: C0.rec, l1: nm1, l0: nm0 } : null;
-    }
-    var gTip = function (nmI, x, y0) { return CA.tipMonth(nmI + (cm === 'ano' ? ' · 1º/jan a ' + dHj : ' · 12 meses'), [[nm1, '<b>' + brl(x) + '</b>', EV.rec], [nm0, y0 == null ? '—' : brl(y0), 'var(--ev-gz-1)']], y0 ? (x >= y0 ? 'Cresceu ' : 'Caiu ') + pct1(Math.abs(x / y0 - 1) * 100) + ' · referência: crescer 20% ou mais' : 'Sem período anterior para comparar'); };
-    var bullet = '';
-    if (bl) {
-      /* v4.20.1: no "Últimos 12 meses" o número é o crescimento (+71%), igual aos medidores; no "Ano até hoje",
-         quanto do ano anterior inteiro já foi alcançado. Cada valor da legenda leva a marca que o representa na barra. */
-      var mxb = Math.max(bl.v, bl.base) * 1.08, pc = Math.round(bl.v / bl.base * 100), cr = pc - 100;
-      var num = cm === '12m' ? (cr > 0 ? '+' : cr < 0 ? '−' : '') + Math.abs(cr) + '%' : pc + '%';
-      bullet = '<div class="evb"><div class="evb-h"><span>' + esc(bl.t) + '</span><b class="num">' + num + (cm === '12m' ? '' : ' <small>do ano anterior</small>') + '</b></div>'
-        + '<div class="evb-t"><i class="evb-z" style="width:' + (bl.base / mxb * 100).toFixed(2) + '%"></i><i class="evb-v" style="width:' + (bl.v / mxb * 100).toFixed(2) + '%"></i><i class="evb-m" style="left:' + (bl.base / mxb * 100).toFixed(2) + '%"></i></div>'
-        + '<div class="evb-f num"><span><i class="evb-sw v" aria-hidden="true"></i>' + brl(bl.v) + ' · ' + esc(bl.l1) + '</span><span><i class="evb-sw m" aria-hidden="true"></i>' + brl(bl.base) + ' · ' + esc(bl.l0) + '</span></div></div>';
     }
     var cSeg = '<div class="seg sm" role="group" aria-label="Forma de comparar">' + [['ano', 'Ano até hoje'], ['12m', 'Últimos 12 meses']].map(function (o) { return '<button type="button" data-act="cresMode" data-k="' + o[0] + '" aria-pressed="' + (cm === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
-    /* lucro só é comparável se os dois períodos têm despesas lançadas; senão o medidor avisa (o lucro sem despesas é igual à receita) */
+    /* v4.21.0: o Crescimento virou um cartão de leitura direta (receita do período, % de crescimento, duas barras na mesma
+       escala, aumento em reais e crescimento do lucro). Tudo sai dos mesmos totais C1/C0, então os números não se contradizem.
+       O lucro só é comparável quando os dois períodos têm despesas lançadas; senão ganha um asterisco e uma nota de rodapé. */
+    var temBase = !!C0 && C0.rec > 0;
+    var gR = temBase ? (C1.rec / C0.rec - 1) * 100 : null, gL = C0 && C0.res > 0 ? (C1.res / C0.res - 1) * 100 : null;
+    var sinalP = function (v) { return v == null ? '—' : (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + pct1(Math.abs(v)); };
+    var tom = function (v) { return v == null ? '' : v > 0.05 ? ' up' : v < -0.05 ? ' down' : ''; };
+    var seta = function (v) { return v == null || Math.abs(v) <= 0.05 ? '' : '<svg class="cf-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (v > 0 ? 'M3 17l6-6 4 4 7-7M14 8h6v6' : 'M3 7l6 6 4-4 7 7M14 16h6v-6') + '"/></svg>'; };
     var iniCmp = cm === 'ano' ? prevY + '-01' : (a12 ? a12[0].ym : null);
-    var lucroAprox = !!iniCmp && (!firstDesp || iniCmp < firstDesp.ym);
-    var notaLucro = lucroAprox ? '<p class="evg-n">Comparação aproximada: ' + (firstDesp ? 'antes de ' + esc(CA.lbl(firstDesp.ym)) + ' não há despesas lançadas' : 'não há despesas lançadas') + ', então o lucro desses meses é igual à receita.</p>' : '';
-    var gauges = '<div class="evg">'
-      + '<div class="evg-i"><span class="evg-t">Receita</span>' + CA.chart('evG1', { kind: 'evneedle', height: 190, aria: 'Crescimento da receita', ratio: C0 && C0.rec > 0 ? C1.rec / C0.rec : null, tip: gTip('Receita', C1.rec, C0 ? C0.rec : null) }) + '</div>'
-      + '<div class="evg-i"><span class="evg-t">Lucro líquido</span>' + CA.chart('evG2', { kind: 'evneedle', height: 190, aria: 'Crescimento do lucro líquido', ratio: C0 && C0.res > 0 ? C1.res / C0.res : null, tip: gTip('Lucro líquido', C1.res, C0 ? C0.res : null) }) + notaLucro + '</div></div>'
-      + evLeg([['Caiu', 'var(--out)'], ['Cresceu até 20%', 'var(--warn)'], ['Cresceu mais de 20%', 'var(--in)']])
-      + (cm === 'ano' && curM === 1 ? '<p class="ev-note">Começo de ano: com poucos dias, a comparação oscila bastante. Use "Últimos 12 meses" para uma visão estável.</p>' : '');
+    var lucroAprox = !!C0 && !!iniCmp && (!firstDesp || iniCmp < firstDesp.ym);
+    var mxc = Math.max(C1.rec, C0 ? C0.rec : 0) || 1, larg = function (v) { return (Math.max(0, v) / mxc * 100).toFixed(2) + '%'; };
+    var barra = function (cls, rot, per, v) {
+      return '<div class="cf-row ' + cls + '"><div class="cf-rh"><span>' + rot + ' <small>' + esc(per) + '</small></span><b class="num">' + (v == null ? '—' : brl(v)) + '</b></div>'
+        + '<div class="cf-tr"><i style="width:' + (v == null ? '0%' : larg(v)) + '"></i></div></div>';
+    };
+    var dif = temBase ? C1.rec - C0.rec : null;
+    var gauges = '<div class="cf" aria-live="polite">'
+      + '<div class="cf-hero"><div><span class="cf-l">' + (cm === 'ano' ? 'Receita de ' + curY + ' até hoje' : 'Receita dos últimos 12 meses') + '</span><b class="cf-big num">' + brl(C1.rec) + '</b></div>'
+      + '<div class="cf-g' + tom(gR) + '"><b class="num">' + seta(gR) + sinalP(gR) + '</b><span>' + (temBase ? 'Crescimento' : 'Sem período anterior para comparar') + '</span></div></div>'
+      + barra('cur', 'Período atual', cm === 'ano' ? '1º/jan a ' + dHj + '/' + curY : nm1, C1.rec)
+      + (C0 ? barra('ant', 'Período anterior', cm === 'ano' ? '1º/jan a ' + dHj + '/' + prevY : nm0, C0.rec) : '<p class="cf-sem">Ainda não há ' + (cm === 'ano' ? 'receita no mesmo intervalo de ' + prevY : '12 meses anteriores com receita') + ' para comparar.</p>')
+      + '<div class="cf-st">'
+      + '<div><span class="cf-l">Aumento da receita</span><b class="num' + tom(dif) + '">' + (dif == null ? '—' : (dif > 0 ? '+' : dif < 0 ? '−' : '') + brl(Math.abs(dif))) + '</b></div>'
+      + '<div><span class="cf-l">Crescimento do lucro' + (lucroAprox ? '*' : '') + '</span><b class="num' + tom(gL) + '">' + sinalP(gL) + '</b>' + (lucroAprox ? '<small>Comparação aproximada</small>' : (C0 ? '<small>' + brl(C1.res) + ' contra ' + brl(C0.res) + '</small>' : '')) + '</div>'
+      + '</div>'
+      + (lucroAprox ? '<p class="cf-nota"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>*Antes de ' + (firstDesp ? esc(CA.ymLabel(firstDesp.ym).toLowerCase()) : 'hoje') + ' não há despesas lançadas; nesses meses o lucro conta igual à receita.</span></p>' : '')
+      + (cm === 'ano' && curM === 1 ? '<p class="ev-note">Começo de ano: com poucos dias, a comparação oscila bastante. Use "Últimos 12 meses" para uma visão estável.</p>' : '')
+      + '</div>';
+    var bullet = '';
+    if (cm === 'ano') perTxt = '1º/jan a ' + dHj + ' de ' + curY + ' contra o mesmo intervalo de ' + prevY + '. Recomeça na virada do ano.';
+    else perTxt = C0 ? nm1 + ' contra ' + nm0 + ' · meses fechados' : nm1 + ' · meses fechados';
 
     /* Índices do negócio: cada um responde uma pergunta, com barra, referência, frase em reais e o cálculo no balão */
     var cl12 = u12, r12 = 0, d12 = 0;
