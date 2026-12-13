@@ -1701,7 +1701,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 /* Obrigações */
 .pr-obbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .pr-obbar .seg button { padding: 6px 11px; }
-.pr-obbar .seg small { opacity: .65; font-weight: 600; margin-left: 2px; }
+.pr-obbar .seg small { opacity: .85; font-weight: 600; margin-left: 2px; }
 .pr-q { flex: 1; min-width: 200px; height: 34px; border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 0 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-s); }
 .pr-obs { display: flex; flex-direction: column; }
 .pr-ob { display: flex; align-items: center; gap: 14px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
@@ -3868,3 +3868,41 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
   .splash .sp-o, .splash .sp-gl, .splash .sp-ass { display: none; }
   .splash .sp-m { animation: none; }
 }
+
+/* ===== Contraste de leitura (v4.19.0, WCAG AA). As cores de status (positivo, atraso, atenção), o cinza de apoio
+   e o azul de ação ficavam abaixo de 4,5:1 quando usados como texto no tema claro. Mesma família de cor, só o tom
+   mais firme; os gráficos seguem com as cores próprias (--c-*). ===== */
+:root:not([data-theme="dark"]) {
+  --in: #187A4D; --out: #B7393D; --warn: #965F07; --muted: #5F6879; --action: #2A63C9; --gold-ink: #936100;
+  --pnt: #5868E8; --selo: #D04146; --info: #2A63C9;
+}
+[data-theme="dark"] { --selo: #C9393F; }
+/* selos numéricos com texto branco (sino, menu lateral, portal atrasado): vermelho que mantém o branco legível nos dois temas */
+.nb-c, .badge, .pt-chip.late { background: var(--selo); }
+.ev-tot { color: #1C7865; }
+[data-theme="dark"] .ev-tot { color: var(--ev-rec-2); }
+/* abas marcadas no tema escuro: o azul claro com texto branco ficava ilegível */
+[data-theme="dark"] .seg button[aria-pressed="true"], [data-theme="dark"] .hero-seg button[aria-pressed="true"] { background: #4674BF !important; color: #fff !important; }
+
+[data-theme="dark"] .pnt-fab { color: #0D1424; }
+/* detalhes do mês: a observação de cada número fica dentro da definição */
+.dt-i .dt-s { grid-column: 1 / -1; margin: 0; }
+/* portais: o nome é o botão de abrir (teclado); visual igual ao texto de antes */
+.pt-nome { all: unset; cursor: pointer; font: inherit; color: inherit; }
+.pt-nome:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 3px; }
+.pr-tw:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+[data-theme="dark"] .chip.info { color: #79A9F7; }
+/* contadores dentro de abas marcadas */
+.seg button[aria-pressed="true"] small, .ar-tabs button[aria-pressed="true"] small, button.on small, [aria-pressed="true"] > small { color: #fff !important; }
+.pr-obbar .seg button[aria-pressed="true"] small { opacity: 1; }
+/* Alvos de toque (v4.19.0): links de texto e botões pequenos ganham uma área de toque invisível de pelo menos
+   44 px no celular e no tablet, sem mudar o desenho. Nos portais, a linha inteira é a área do nome. */
+@media (pointer: coarse) {
+  .eh-x, .eh-m, .evsw, .lnk, .pr-more, .pz-mais > summary, .pr-note .lnk, .pr-foot a { position: relative; }
+  .eh-x::before, .eh-m::before, .evsw::before, .lnk::before, .pr-more::before, .pz-mais > summary::before, .pr-foot a::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}
+.pt-row { position: relative; }
+.pt-nome::after { content: ''; position: absolute; inset: 0; }
+.pt-row .pt-go { position: relative; z-index: 1; }

@@ -44,6 +44,8 @@
   function faixaTxt(a, b) { return a === b ? CA.dbr(a) : ds(a) + ' a ' + (a.slice(0, 4) === b.slice(0, 4) ? ds(b) : dd(b)) + (a.slice(0, 4) === b.slice(0, 4) ? '/' + a.slice(0, 4) : ''); }
   var TOM = { exc: 'var(--c-green)', bom: '#14A89A', mel: 'var(--c-yellow)', ins: 'var(--c-orange)', cri: 'var(--c-red)', none: 'var(--muted)' };
   function cor(cl) { return TOM[cl && cl.tom] || TOM.none; }
+  // a mesma cor como TEXTO: misturada com a cor da letra para ficar legível nos dois temas (a pura fica nos anéis e barras)
+  function corTx(cl) { var t = cl && cl.tom; return t === 'mel' ? 'var(--warn)' : t && TOM[t] ? 'color-mix(in srgb, ' + TOM[t] + ' 50%, var(--ink))' : 'var(--muted)'; }
   function chipClasse(cl) { return '<span class="pr-cl" style="--t:' + cor(cl) + '">' + esc(cl.nome) + '</span>'; }
   function delta(v, inverso) {
     if (!v) return '<span class="pr-d none">sem base de comparação</span>';
@@ -51,7 +53,6 @@
     return '<span class="pr-d ' + (good ? 'up' : bad ? 'dn' : 'eq') + '">' + (up ? '▲ ' : dn ? '▼ ' : '= ') + ppT(v.pp) + (v.rel != null && (up || dn) ? ' <small>(' + (v.rel > 0 ? '+' : '−') + n1(Math.abs(v.rel)) + '%)</small>' : '') + '</span>';
   }
   var PER = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['trimestre', 'Trimestre'], ['semestre', 'Semestre'], ['ano', 'Ano']];
-  var PER_NOME = { dia: 'dia', semana: 'semana', mes: 'mês', trimestre: 'trimestre', semestre: 'semestre', ano: 'ano', custom: 'período' };
   var PT_NOME = { antecipada: 'Antecipada', no_prazo: 'No prazo', atraso: 'Entregue com atraso', vencida: 'Vencida em aberto', a_vencer: 'A vencer', fora: 'Fora do cálculo' };
   var PT_CLS = { antecipada: 'in', no_prazo: 'in', atraso: 'warn', vencida: 'out', a_vencer: 'info', fora: 'mute' };
   function chipPont(o, M) { var p = IPO.pontualidade(o, M.hoje); return '<span class="chip ' + PT_CLS[p] + '">' + PT_NOME[p] + '</span>'; }
@@ -73,19 +74,8 @@
   }
 
   /* ---------- Peças visuais ---------- */
-  function anel(R, cfg) {
-    var v = R.ipo, r = 54, c = 2 * Math.PI * r, p = v == null ? 0 : Math.max(0, Math.min(100, v));
-    var ang = (cfg.meta / 100) * 2 * Math.PI - Math.PI / 2, mx = 70 + (r + 9) * Math.cos(ang), my = 70 + (r + 9) * Math.sin(ang), mx2 = 70 + (r - 9) * Math.cos(ang), my2 = 70 + (r - 9) * Math.sin(ang);
-    return '<div class="pr-ring" style="--t:' + cor(R.classe) + '"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="tr" cx="70" cy="70" r="' + r + '"/>'
-      + '<circle class="vl" cx="70" cy="70" r="' + r + '" stroke-dasharray="' + (c * p / 100) + ' ' + c + '" transform="rotate(-90 70 70)"/>'
-      + '<line class="mt" x1="' + mx2.toFixed(1) + '" y1="' + my2.toFixed(1) + '" x2="' + mx.toFixed(1) + '" y2="' + my.toFixed(1) + '"/></svg>'
-      + '<div class="pr-ring-c"><b class="num">' + (v == null ? '—' : n1(v) + '<small>%</small>') + '</b><span>' + (v == null ? 'sem demanda' : 'meta ' + cfg.meta + '%') + '</span></div></div>';
-  }
   function barra(v, meta, tom) {
     return '<div class="pr-bar"><i style="width:' + (v == null ? 0 : Math.max(0, Math.min(100, v))) + '%;background:' + tom + '"></i>' + (meta != null ? '<em style="left:' + meta + '%"></em>' : '') + '</div>';
-  }
-  function kp(rot, val, sub, det, tom, dica) {
-    return '<button type="button" class="pr-k' + (tom ? ' ' + tom : '') + '" data-prd="det" data-k="' + esc(det) + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><span class="l">' + esc(rot) + '</span><b class="num">' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
   }
   function sec(t, extra, body, cls) { return '<section class="ec pr-sec' + (cls ? ' ' + cls : '') + '"><div class="eh"><h2>' + t + '</h2>' + (extra || '') + '</div>' + body + '</section>'; }
   function seg(nome, atual, ops) { return '<div class="seg es" role="group">' + ops.map(function (o) { return '<button type="button" data-prd="' + nome + '" data-v="' + o[0] + '" aria-pressed="' + (atual === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
@@ -146,7 +136,7 @@
     };
     var periodos = '<div class="pz-per" role="group" aria-label="Índice por período">' + PER.map(function (p) {
       var on = u.per === p[0], c = IPO.comparar(M, lista, p[0], on && u.ref && u.ref <= M.hoje ? u.ref : M.hoje), x = c.atual;
-      return '<button type="button" class="pr-pl' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-prd="per" data-v="' + p[0] + '" data-hoje="1" title="' + faixaTxt(x.a, x.b) + ' · anterior ' + pct(c.anterior.ipo) + '"><span>' + p[1] + '</span><b class="num" style="color:' + cor(x.classe) + '">' + pct(x.ipo) + '</b></button>';
+      return '<button type="button" class="pr-pl' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-prd="per" data-v="' + p[0] + '" data-hoje="1" title="' + faixaTxt(x.a, x.b) + ' · anterior ' + pct(c.anterior.ipo) + '"><span>' + p[1] + '</span><b class="num" style="color:' + corTx(x.classe) + '">' + pct(x.ipo) + '</b></button>';
     }).join('') + '<button type="button" class="pr-pl' + (u.per === 'custom' ? ' on' : '') + '" aria-pressed="' + (u.per === 'custom') + '" data-prd="per" data-v="custom"><span>Período</span><b>escolher</b></button></div>';
     out += '<section class="ec pz-top">' + principal + parte('sv', 'Serviços acadêmicos', cfg.pesos.servicos) + parte('pt', 'Conferências de portais', cfg.pesos.portais) + periodos + '</section>';
 
@@ -168,11 +158,6 @@
     return out;
   };
 
-  function deltaMini(v) {
-    if (!v) return '<small class="pr-dm none">—</small>';
-    var up = v.pp > 0.049, dn = v.pp < -0.049;
-    return '<small class="pr-dm ' + (up ? 'up' : dn ? 'dn' : 'eq') + '">' + (up ? '▲' : dn ? '▼' : '=') + ' ' + n1(Math.abs(v.pp)) + '</small>';
-  }
   function controles(M, J) {
     var u = U(), n = Object.keys(u.f).filter(function (k) { return u.f[k]; }).length;
     return '<div class="pr-ctl">'
@@ -212,7 +197,6 @@
   function pts(v) { return n1(v) + (n1(v) === '1' ? ' ponto' : ' pontos'); }
   function pendencias(M, R) {
     var L = R.itens.abertasFim.slice().sort(function (a, b) { return a.D.localeCompare(b.D); }), ref = R.b < M.hoje ? R.b : M.hoje;
-    var reg = R.cats.sv.pendReg + R.cats.pt.pendReg;
     var topo = '<div class="pz-res"><button type="button" data-prd="det" data-k="abertas:all"><b class="num' + (L.length ? ' bad' : '') + '">' + L.length + '</b><span>' + (L.length === 1 ? 'vencida em aberto' : 'vencidas em aberto') + '</span></button>'
       + '<button type="button" data-prd="det" data-k="regularizadas:all"><b class="num">' + R.tot.regPer + '</b><span>' + (R.tot.regPer === 1 ? 'resolvida no período' : 'resolvidas no período') + '</span></button></div>';
     var lista = L.length ? '<div class="pr-rows">' + L.slice(0, 5).map(function (o) { var d = DT.diff(o.D, ref); return '<button type="button" class="pr-row" data-prd="ob" data-k="' + esc(o.k) + '"><span class="m"><b>' + esc(o.titulo) + '</b><small>' + esc(o.cliente) + ' · venceu ' + ds(o.D) + '</small></span><span class="pr-dias">' + d + (d === 1 ? ' dia' : ' dias') + '</span></button>'; }).join('')
@@ -278,7 +262,7 @@
     return '<details class="ec pr-sec pr-cmpd"' + (res ? ' open' : '') + '><summary>Comparar dois períodos quaisquer</summary><div class="pr-cmpf"><input type="date" data-prdc="ca" value="' + esc(u.ca) + '" aria-label="Período A, início"><span>a</span><input type="date" data-prdc="cb" value="' + esc(u.cb) + '" aria-label="Período A, fim"><span>com</span><input type="date" data-prdc="cc" value="' + esc(u.cc) + '" aria-label="Período B, início"><span>a</span><input type="date" data-prdc="cd" value="' + esc(u.cd) + '" aria-label="Período B, fim">' + res + '</div></details>';
   }
   function diagnosticoHTML(M, lista) {
-    var g = IPO.diagnostico(M, lista), u = U();
+    var g = IPO.diagnostico(M, lista);
     var bloco = function (t, arr, cls) { return arr.length ? '<div class="pr-dg ' + cls + '"><h3>' + t + '</h3><ul>' + arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : ''; };
     var top = g.recomendacoes.slice(0, 3);
     var passos = top.length ? '<ol class="pz-passos">' + top.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' : '';
@@ -389,7 +373,7 @@
     var lista = IPO.filtrar(M, U().f), PP = IPO.porPortal(M, lista).sort(function (a, b) { return String(a.cliente).localeCompare(String(b.cliente), 'pt-BR'); });
     var out = '<div class="pr-head"><div><h1>Regularidade dos portais</h1><p>Cada portal é avaliado pela própria periodicidade</p></div></div>';
     if (!PP.length) return out + '<section class="ec pr-sec"><div class="empty"><b>Nenhum portal acompanhado</b>Cadastre portais em Agenda › Portais acadêmicos.</div></section>';
-    out += '<section class="ec pr-sec"><div class="pr-tw"><table class="pr-t pr-tp"><thead><tr><th>Portal</th><th>Avaliadas</th><th>No prazo</th><th>Atrasadas</th><th>Vencidas</th><th>Cumprimento</th><th>Descumprimento</th><th>Atividades identificadas</th><th>Próxima</th></tr></thead><tbody>'
+    out += '<section class="ec pr-sec"><div tabindex="0" role="region" aria-label="Tabela com rolagem lateral" class="pr-tw"><table class="pr-t pr-tp"><thead><tr><th>Portal</th><th>Avaliadas</th><th>No prazo</th><th>Atrasadas</th><th>Vencidas</th><th>Cumprimento</th><th>Descumprimento</th><th>Atividades identificadas</th><th>Próxima</th></tr></thead><tbody>'
       + PP.map(function (p) {
         var at = M.lista.filter(function (o) { return o.portal === p.uid && o.origem === 'evento_portal'; }), atOk = at.filter(function (o) { var t = IPO.pontualidade(o, M.hoje); return t === 'antecipada' || t === 'no_prazo'; }).length, atLate = at.filter(function (o) { var t = IPO.pontualidade(o, M.hoje); return t === 'atraso' || t === 'vencida'; }).length;
         return '<tr data-prd="portal" data-k="' + esc(p.uid) + '" tabindex="0"><th><b>' + esc(p.cliente) + '</b><small>' + esc(p.inst) + '</small></th><td>' + p.avaliadas + '</td><td class="in">' + p.noPrazo + '</td><td class="' + (p.atrasadas ? 'warn' : '') + '">' + p.atrasadas + '</td><td class="' + (p.vencidas ? 'out' : '') + '">' + p.vencidas + '</td><td><b>' + pct(p.taxa) + '</b></td><td>' + pct(p.descumprimento) + '</td><td>' + at.length + (at.length ? ' <small>(' + atOk + ' no prazo, ' + atLate + ' fora)</small>' : '') + '</td><td>' + (p.proxima ? ds(p.proxima) : '—') + '</td></tr>';
@@ -423,11 +407,11 @@
       + '<li><b>Tendência</b>: regressão dos últimos 6 meses ponderada pelo volume; só é crescente ou decrescente se a mudança superar o limiar e a oscilação natural dos meses.</li>'
       + '<li><b>Fora do cálculo</b>: canceladas, removidas da base (estorno/exclusão), sem prazo e registros repetidos (mesmo aluno e prazo em módulos diferentes; provas do mesmo aluno dentro da janela). Tudo fica no registro para auditoria.</li></ol>', 'pr-w6');
     var vers = M.configs.slice().reverse();
-    out += sec('Versões dos critérios', '', '<div class="pr-tw"><table class="pr-t"><thead><tr><th>Versão</th><th>Vigente desde</th><th>Pesos</th><th>Meta</th><th>Registrada por</th></tr></thead><tbody>' + vers.map(function (x) { return '<tr><th>' + x.versao + '</th><td>' + dd(x.desde) + '</td><td>S ' + x.p.pesos.servicos + ' / P ' + x.p.pesos.portais + ' · prazos ' + x.p.componentes.prazos + ' / pend. ' + x.p.componentes.pendencias + '</td><td>' + x.p.meta + '%</td><td>' + esc(x.por || '—') + (x.obs ? '<small>' + esc(x.obs) + '</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>', 'pr-w6');
+    out += sec('Versões dos critérios', '', '<div tabindex="0" role="region" aria-label="Tabela com rolagem lateral" class="pr-tw"><table class="pr-t"><thead><tr><th>Versão</th><th>Vigente desde</th><th>Pesos</th><th>Meta</th><th>Registrada por</th></tr></thead><tbody>' + vers.map(function (x) { return '<tr><th>' + x.versao + '</th><td>' + dd(x.desde) + '</td><td>S ' + x.p.pesos.servicos + ' / P ' + x.p.pesos.portais + ' · prazos ' + x.p.componentes.prazos + ' / pend. ' + x.p.componentes.pendencias + '</td><td>' + x.p.meta + '%</td><td>' + esc(x.por || '—') + (x.obs ? '<small>' + esc(x.obs) + '</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>', 'pr-w6');
     var sn = M.snapshots.slice().reverse();
-    out += sec('Registro diário <small class="pr-h-s">fotografia gravada após cada dia, com os critérios da época</small>', '', sn.length ? '<div class="pr-tw pr-snap"><table class="pr-t"><thead><tr><th>Dia</th><th>Índice</th><th>Serviços</th><th>Portais</th><th>Pendências abertas</th><th>Versão</th><th>Origem</th></tr></thead><tbody>' + sn.slice(0, 120).map(function (s) {
+    out += sec('Registro diário <small class="pr-h-s">fotografia gravada após cada dia, com os critérios da época</small>', '', sn.length ? '<div tabindex="0" role="region" aria-label="Tabela com rolagem lateral" class="pr-tw pr-snap"><table class="pr-t"><thead><tr><th>Dia</th><th>Índice</th><th>Serviços</th><th>Portais</th><th>Pendências abertas</th><th>Versão</th><th>Origem</th></tr></thead><tbody>' + sn.slice(0, 120).map(function (s) {
       var r = s.resultado || {}, cl = IPO.classe(M.cfg.p, r.ipo);
-      return '<tr><th>' + dd(String(s.dia).slice(0, 10)) + '</th><td><b style="color:' + cor(cl) + '">' + pct(r.ipo) + '</b> <small>' + esc(r.classe || '') + '</small></td><td>' + pct(r.servicos && r.servicos.ipo) + '</td><td>' + pct(r.portais && r.portais.ipo) + '</td><td>' + ((r.pendencias_abertas || []).length) + '</td><td>' + s.config_versao + '</td><td>' + (s.origem === 'diario' ? 'Diário' : 'Reconstituído') + '</td></tr>';
+      return '<tr><th>' + dd(String(s.dia).slice(0, 10)) + '</th><td><b style="color:' + corTx(cl) + '">' + pct(r.ipo) + '</b> <small>' + esc(r.classe || '') + '</small></td><td>' + pct(r.servicos && r.servicos.ipo) + '</td><td>' + pct(r.portais && r.portais.ipo) + '</td><td>' + ((r.pendencias_abertas || []).length) + '</td><td>' + s.config_versao + '</td><td>' + (s.origem === 'diario' ? 'Diário' : 'Reconstituído') + '</td></tr>';
     }).join('') + '</tbody></table></div>' + (sn.length > 120 ? '<p class="pr-note">Mostrando os últimos 120 dias de ' + sn.length + '.</p>' : '') : '<div class="pr-empty"><b>Nenhuma fotografia ainda</b>A primeira é gravada automaticamente logo após a meia-noite.</div>', 'pr-w12');
     out += '<p class="pr-foot">Registro sincronizado com a base a cada gravação' + (M.ultimaSinc ? ' (última: ' + new Date(M.ultimaSinc).toLocaleString('pt-BR') + ')' : '') + '. ' + (M.falhas ? '<b>' + M.falhas + ' falha(s) de sincronização nos últimos 30 dias.</b>' : 'Nenhuma falha de sincronização nos últimos 30 dias.') + ' Obrigações anteriores à implantação foram reconstituídas a partir dos registros existentes; alterações de prazo feitas antes dela não ficaram registradas na base e por isso não aparecem.</p>';
     return out + '</div>';

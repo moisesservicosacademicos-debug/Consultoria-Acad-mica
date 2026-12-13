@@ -10,7 +10,6 @@
   function svgOpen(W, H, aria, extra) { return '<svg class="evx ' + (extra || '') + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria || '') + '">'; }
   function grad(id, c1, c2, vert) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (vert === false ? 1 : 0) + '" y2="' + (vert === false ? 0 : 1) + '"><stop offset="0" style="stop-color:' + c1 + '"/><stop offset="1" style="stop-color:' + c2 + '"/></linearGradient>'; }
   /* Colunas e barras de vidro (mesmo acabamento do painel). "d" é o espaço da antiga lateral 3D, agora somado à largura */
-  var dark = function (c, p) { return 'color-mix(in srgb, ' + c + ' ' + (p || 68) + '%, #0B1020)'; };
   function box3d(x, y, w, h, front, base, d, cls) { return '<g class="' + (cls || 'b') + '">' + CA.vidro(x, y, w + d, h, front) + '</g>'; }
   function box3dDown(x, y, w, h, front, base, d) { return '<g class="b">' + CA.vidro(x, y, w + d, h, front, 'down') + '</g>'; }
   function uid(box) { return 'g' + String(box.getAttribute('data-chart') || Math.random()).replace(/[^a-z0-9]/gi, ''); }

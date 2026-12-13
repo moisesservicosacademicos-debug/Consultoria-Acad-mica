@@ -55,11 +55,6 @@
       case 'editAccess': formAccess(g('data-uid')); break;
       case 'showPw': var a = findBy(M.access, 'uid', g('data-uid')), sp = document.querySelector('[data-pw="' + CSS.escape(g('data-uid')) + '"]'); if (a && sp) sp.textContent = sp.textContent === a.senha ? '••••••••' : a.senha; break;
       case 'copy': copy(g('data-v')); break;
-      case 'evoToggle': var hk = g('data-k'), hd = CA.S.ui.evoHide || (CA.S.ui.evoHide = {}); hd[hk] = !hd[hk]; CA.render(); break;
-      case 'tlMore': showMoreTimeline(); break;
-      case 'pnDre': CA.painelDrawer('dre'); break;
-      case 'pnTk': CA.painelDrawer('tk'); break;
-      case 'heroN': trocarPeriodo(+g('data-k')); break;
       case 'painelExp': CA.painelExpand(g('data-k')); break;
       case 'anoAn': CA.S.ui.anoAn = +g('data-v'); CA.render(); break;
       case 'cresMode': CA.S.ui.cresMode = g('data-k'); CA.render(); break;
@@ -805,52 +800,7 @@
     });
   }
 
-  /* Troca 6/12 meses: só Análise de receita, Receita por tipo e Despesas se transformam;
-     o resto do painel fica intacto. A troca é um cruzamento suave entre o quadro antigo e o novo. */
-  function trocarPeriodo(n) {
-    if ((CA.S.ui.heroN || 12) === n) return;
-    CA.S.ui.heroN = n;
-    var view = CA.$('view');
-    if (!view.querySelector('.erp') || !CA.VIEWS['painel/visao']) { CA.render(); return; }
-    var tmp = document.createElement('div'); tmp.innerHTML = CA.VIEWS['painel/visao'](CA.M());
-    var reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    ['.ec-an', '.ec-do', '.ec-de'].forEach(function (sel) {
-      var cur = view.querySelector(sel), neu = tmp.querySelector(sel); if (!cur || !neu) return;
-      [].slice.call(cur.querySelectorAll('.xf-ghost')).forEach(function (g0) { g0.remove(); });
-      [].slice.call(cur.querySelectorAll('.xf-new')).forEach(function (w0) { unwrap(cur, w0); });
-      var ghost = document.createElement('div'); ghost.className = 'xf-ghost'; ghost.setAttribute('aria-hidden', 'true');
-      [].slice.call(cur.childNodes).forEach(function (ch) { ghost.appendChild(ch); });
-      var fresh = document.createElement('div'); fresh.className = 'xf-new';
-      [].slice.call(neu.childNodes).forEach(function (ch) { fresh.appendChild(ch); });
-      cur.appendChild(fresh); cur.appendChild(ghost); cur.classList.add('xf');
-      CA.mountCharts(fresh);
-      if (reduz) { ghost.remove(); unwrap(cur, fresh); return; }
-      fresh.style.opacity = '0';
-      requestAnimationFrame(function () { requestAnimationFrame(function () { fresh.style.opacity = '1'; ghost.style.opacity = '0'; }); });
-      setTimeout(function () { if (ghost.parentNode) ghost.remove(); unwrap(cur, fresh); }, 820);
-    });
-  }
-  function unwrap(sec, wrap) {
-    if (!wrap.parentNode) return;
-    wrap.style.opacity = '';
-    while (wrap.firstChild) sec.insertBefore(wrap.firstChild, wrap);
-    wrap.remove(); sec.classList.remove('xf');
-  }
 
-  /* Compromissos que não couberam no painel */
-  function showMoreTimeline() {
-    var tl = document.querySelector('#view .tl'); if (!tl) return;
-    var html = '', sec = '', secShown = '', n = 0;
-    [].slice.call(tl.children).forEach(function (k) {
-      if (k.classList.contains('tl-d')) { sec = k.textContent; return; }
-      if (!k.hidden) return;
-      if (sec !== secShown) { html += '<div class="tl-d">' + CA.esc(sec) + '</div>'; secShown = sec; }
-      var c = k.cloneNode(true); c.hidden = false; html += c.outerHTML; n++;
-    });
-    if (!n) return;
-    CA.drawer({ title: n === 1 ? 'Mais 1 compromisso' : 'Mais ' + n + ' compromissos', sub: 'Os que não couberam no painel', body: '<section class="panel"><div class="tl tl-all">' + html + '</div></section>',
-      mount: function (d) { d.querySelector('.tl-all').addEventListener('click', function (e) { var el = e.target.closest('[data-act]'); if (el) CA.action(el.getAttribute('data-act'), el); }); } });
-  }
 
   /* ================= DESPESAS ================= */
   function formDespesa() {

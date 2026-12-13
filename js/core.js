@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.18.2',
+    version: '4.19.0',
     poll: 30000
   };
 
@@ -39,7 +39,6 @@ window.CA = window.CA || {};
   };
   var r2 = CA.r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
   var fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-  var fmtBRL0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   CA.brl = function (n) { return fmtBRL.format(Number(n) || 0); };
   CA.brl0 = function (n) { return fmtBRL.format(Number(n) || 0); }; // padrão único: sempre com centavos
   CA.pct = function (n) { return Math.round((Number(n) || 0) * 100) + '%'; };
