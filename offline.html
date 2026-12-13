@@ -14,8 +14,14 @@
   img { width: 96px; height: auto; margin-bottom: 12px; }
   h1 { font-size: 20px; font-weight: 650; margin: 0; }
   p { margin: 0; color: rgba(255, 255, 255, .8); }
-  a { margin-top: 12px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 6px; background: #fff; color: #1F4E9E; font-weight: 650; text-decoration: none; }
-  a:focus-visible { outline: 3px solid #D9B876; outline-offset: 2px; }
+  button { margin-top: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; min-width: 168px; padding: 0 22px; border: 0; border-radius: 6px; background: #fff; color: #1F4E9E; font: inherit; font-weight: 650; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid #D9B876; outline-offset: 2px; }
+  button[aria-busy="true"] { cursor: progress; }
+  .gira { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(31, 78, 158, .25); border-top-color: #1F4E9E; animation: gira .8s linear infinite; }
+  .gira[hidden] { display: none; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  #st { min-height: 3em; font-size: 13.5px; color: rgba(255, 255, 255, .72); }
+  @media (prefers-reduced-motion: reduce) { .gira { animation-duration: 2.4s; } }
 </style>
 </head>
 <body>
@@ -23,7 +29,9 @@
   <img src="/assets/marca/monograma-ms.svg" alt="" width="96" height="85">
   <h1>Sem conexão com a internet</h1>
   <p>O sistema precisa de internet para mostrar seus dados. Confira o Wi-Fi ou os dados móveis e tente de novo.</p>
-  <a href="/#/painel">Tentar de novo</a>
+  <button type="button" id="tentar"><span class="gira" hidden aria-hidden="true"></span><span id="rot">Tentar de novo</span></button>
+  <p id="st" role="status" aria-live="polite"></p>
 </main>
+<script src="/offline.js"></script>
 </body>
 </html>
