@@ -126,9 +126,9 @@ with sync_playwright() as p:
     ok('mais de 12' in e4, 'valor absurdo (20 mensalidades) é recusado')
 
     # serviço novo com entrada, recebimento do saldo e conclusão
-    pg.evaluate("CA.action('newSv', { getAttribute: () => null })"); pg.wait_for_selector('#modal #sC')
+    pg.evaluate("CA.action('newSv', { getAttribute: () => null })"); pg.wait_for_selector('#modal #sC_q')
     cli = pg.evaluate("CA.M().clients[5].id")
-    pg.select_option('#sC', cli); pg.fill('#sS', 'Artigo científico'); pg.fill('#sT', '500,00')
+    pg.fill('#sC_q', cli); pg.wait_for_timeout(150); pg.keyboard.press('Enter'); pg.fill('#sS', 'Artigo científico'); pg.fill('#sT', '500,00')
     pg.fill('#sPz', '2026-12-20')
     if pg.locator('#sPg').count():
         opcoes = pg.eval_on_selector('#sPg', "s => [...s.options].map(o => o.value)")

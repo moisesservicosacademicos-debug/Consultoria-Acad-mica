@@ -15,11 +15,6 @@
   var ERR = '<p class="form-err" role="alert" hidden></p>';
   function fail(msg) { throw new Error(msg); }
   function findBy(list, k, v) { return (list || []).filter(function (x) { return x[k] === v; })[0]; }
-  function clientOptions(M, selId, filter) {
-    return '<option value="">Escolha o cliente…</option>' + M.clients.filter(filter || function () { return true; }).map(function (c) {
-      return '<option value="' + esc(c.id) + '"' + (c.id === selId ? ' selected' : '') + '>' + esc(c.nome + (c.tel ? ' · ' + CA.telFmt(c.tel) : '') + ' · ' + c.id) + '</option>';
-    }).join('');
-  }
   function recordOf(data, ds, uid) { return JSON.parse(JSON.stringify(findBy(data[ds], '_uid', uid) || null)); }
 
   /* ---------- Despachante ---------- */
@@ -467,7 +462,7 @@
     var M = CA.M();
     var body = '<div class="form-grid">'
       + '<div class="field full"><label>Cliente</label><div class="seg" role="group" aria-label="Cliente"><button type="button" data-cm="old" aria-pressed="true">Já cadastrado</button><button type="button" data-cm="new" aria-pressed="false">Cliente novo</button></div></div>'
-      + '<div class="full" id="cOld">' + field('sC', 'Escolha o cliente', sel('sC', clientOptions(M, cid))) + '</div>'
+      + '<div class="full" id="cOld">' + field('sC_q', 'Escolha o cliente', CA.buscaCliente.html('sC', M, cid)) + '</div>'
       + '<div class="form-grid full" id="cNew" hidden>' + field('sNN', 'Nome do cliente novo', inp('sNN', 'text', '')) + field('sNT', 'WhatsApp', inp('sNT', 'tel', '', ' inputmode="tel"')) + '</div>'
       + field('sS', 'Serviço', '<input id="sS" list="svNames" autocomplete="off"><datalist id="svNames">' + M.serviceNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>', '')
       + '<div id="vBox" hidden>' + field('sVinc', 'Tipo', sel('sVinc', opts([['eventual', 'Serviço eventual'], ['extra', 'Extra de mensalista']], 'eventual'))) + '</div>'
@@ -485,6 +480,7 @@
       mount: function (m) {
         var mode = 'old';
         m.querySelector('#bNo').onclick = CA.closeModal;
+        CA.buscaCliente.ligar(m, 'sC', M, { vazio: 'Se for alguém novo, use “Cliente novo” acima.' });
         m.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-cm'); m.querySelectorAll('[data-cm]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); m.querySelector('#cOld').hidden = mode !== 'old'; m.querySelector('#cNew').hidden = mode !== 'new'; setVinc(); }; });
         /* "Extra de mensalista" só existe para quem é mensalista: para os demais o campo nem aparece */
         var setVinc = function () {
@@ -854,13 +850,14 @@
     var M = CA.M(), s = uid ? findBy(M.schedules, 'uid', uid) : null;
     CA.modal({
       title: s ? 'Editar agendamento' : 'Novo agendamento', sub: s ? s.id : 'Prova, trabalho ou compromisso com data.',
-      body: '<div class="form-grid">' + field('aC', 'Cliente', sel('aC', clientOptions(M, s ? s.cid : '')), 'full')
+      body: '<div class="form-grid">' + field('aC_q', 'Cliente', CA.buscaCliente.html('aC', M, s ? s.cid : ''), 'full')
         + field('aT', 'Tipo', sel('aT', opts(['Prova', 'Trabalho', 'Reunião', 'Outro'], s ? s.tipo : 'Prova'))) + field('aF', 'Faculdade', inp('aF', 'text', s ? s.fac : ''))
         + field('aD', 'Data', inp('aD', 'date', s ? s.data : '')) + field('aH', 'Horário', inp('aH', 'time', s ? s.hora : ''))
         + field('aX', 'Descrição', inp('aX', 'text', s ? s.desc : ''), 'full') + field('aO', 'Observações', txt('aO', s ? s.r['Observações'] : ''), 'full') + '</div>' + ERR,
       foot: [{ label: 'Cancelar', id: 'bNo' }, { label: s ? 'Salvar' : 'Agendar', cls: 'primary', id: 'bOk' }],
       mount: function (m) {
         m.querySelector('#bNo').onclick = CA.closeModal;
+        CA.buscaCliente.ligar(m, 'aC', M);
         m.querySelector('#aC').onchange = function () { var c = M.cById[val(m, 'aC')]; if (c && !val(m, 'aF')) m.querySelector('#aF').value = c.fac; };
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
@@ -964,11 +961,12 @@
     var M = CA.M(), a = uid ? findBy(M.access, 'uid', uid) : null;
     CA.modal({
       title: a ? 'Editar acesso' : 'Novo acesso de portal', sub: a ? a.nome : '',
-      body: '<div class="form-grid">' + field('xC', 'Aluno', sel('xC', clientOptions(M, a ? a.cid : '')), 'full') + field('xF', 'Faculdade', inp('xF', 'text', a ? a.fac : ''), 'full')
+      body: '<div class="form-grid">' + field('xC_q', 'Aluno', CA.buscaCliente.html('xC', M, a ? a.cid : ''), 'full') + field('xF', 'Faculdade', inp('xF', 'text', a ? a.fac : ''), 'full')
         + field('xL', 'Login do portal', inp('xL', 'text', a ? a.login : '', ' autocomplete="off"')) + field('xS', 'Senha do portal', inp('xS', 'text', a ? a.senha : '', ' autocomplete="off"')) + '</div>' + ERR,
       foot: [{ label: 'Cancelar', id: 'bNo' }, { label: 'Salvar', cls: 'primary', id: 'bOk' }],
       mount: function (m) {
         m.querySelector('#bNo').onclick = CA.closeModal;
+        CA.buscaCliente.ligar(m, 'xC', M);
         m.querySelector('#xC').onchange = function () { var c = M.cById[val(m, 'xC')]; if (c && !val(m, 'xF')) m.querySelector('#xF').value = c.fac; };
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
