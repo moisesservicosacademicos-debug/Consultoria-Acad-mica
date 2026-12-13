@@ -64,9 +64,14 @@ async function rpc(uid, fn, args) {
 
 async function workspace() { var r = await pool.query("select data, revision, updated_at from public.app_workspace where id = 'nova_empresa_main'"); return r.rows[0]; }
 
+/* Mesma lista de conjuntos aceitos pelo motor oficial (public.consultoria_workspace_mutate_v496,
+   com 'resources' da migração 20261213180000_central_recursos.sql). Conjunto fora da lista: o banco
+   ignora a operação e a conferência final falha; aqui a gravação é recusada do mesmo jeito. */
+var CONJUNTOS = ['clients', 'serviceCatalog', 'crm', 'access', 'schedules', 'deadlines', 'recurringClients', 'recurringPayments', 'services', 'servicePayments', 'financeEntries', 'whatsappManualHistory', 'portals', 'resources'];
 function aplicarOps(d, ops) {
   var conf = [];
   ops.forEach(function (o) {
+    if ((o.type === 'upsert' || o.type === 'delete') && CONJUNTOS.indexOf(o.dataset) < 0) throw new Error('A alteração foi processada, mas a conferência final do registro não correspondeu ao pedido.');
     if (o.type === 'upsert' || o.type === 'delete') {
       var a = Array.isArray(d[o.dataset]) ? d[o.dataset] : (d[o.dataset] = []), k = a.findIndex(function (x) { return x && x._uid === o.uid; });
       if (o.type === 'upsert') { if (k >= 0) a[k] = o.record; else a.push(o.record); conf.push({ type: 'upsert', dataset: o.dataset, uid: o.uid, record: o.record }); }
