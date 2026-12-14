@@ -113,7 +113,9 @@
     // Mensagem do service worker a cada aviso recebido por este navegador
     try { navigator.serviceWorker.startMessages(); } catch (e) {}
     navigator.serviceWorker.addEventListener('message', function (e) {
-      var d = e.data || {}; if (d.type !== 'ca-push') return;
+      var d = e.data || {};
+      if (d.type === 'ca-pushsub') { P.synced = false; P.sub = null; if (CA.push && CA.push.sync) CA.push.sync(); return; }
+      if (d.type !== 'ca-push') return;
       if (d.tag === 'teste') { if (esperaTeste) esperaTeste(true); return; }
       try { CA.atualizarNotificacoes(); } catch (x) {}
       if (document.visibilityState === 'visible') CA.toast('🔔 ' + d.title);
@@ -156,31 +158,55 @@
     await inscrever(false); P.synced = true;
     return P.testar();
   };
-  function enviarTeste() {
-    return limite(CA.api.sb.functions.invoke('push-notify', { body: { mode: 'test', endpoint: P.sub.endpoint } }), 20000, 'O servidor de avisos não respondeu. Confira a internet e tente de novo.').then(function (r) {
-      if (r.error) throw new Error('Não foi possível enviar o teste agora. Confira a internet e tente de novo.');
-      if (r.data && r.data.ok === 0) throw new Error('O servidor não conseguiu entregar o aviso a este aparelho.');
-    });
+  /* Envia o aviso de teste e devolve o que o servidor respondeu, sem confundir os casos:
+     sem internet, sessão vencida, aparelho que não está na base, serviço de push que recusou a entrega. */
+  async function enviarTeste() {
+    var r;
+    try { r = await limite(CA.api.sb.functions.invoke('push-notify', { body: { mode: 'test', endpoint: P.sub.endpoint } }), 20000, 'O servidor de avisos não respondeu em 20 segundos. Tente de novo.'); }
+    catch (e) { throw e; }
+    if (r.error) {
+      var res = r.error.context, st = res && typeof res.status === 'number' ? res.status : 0;
+      if (!st) throw new Error(navigator.onLine === false ? 'Sem internet neste ' + ondeTxt() + '. Confira a conexão e tente de novo.' : 'Não foi possível falar com o servidor de avisos. Tente de novo em instantes.');
+      if (st === 401) { var e1 = new Error('Sua sessão expirou. Entre de novo no sistema e repita o teste.'); e1.code = 'SESSION'; throw e1; }
+      if (st === 404) return { naoInscrito: true };
+      throw new Error('O servidor de avisos teve um problema (código ' + st + '). Tente de novo em instantes.');
+    }
+    var d = r.data || {};
+    if (d.ok === 0 || (d.fail && !d.ok)) return { falhou: true, gone: d.gone > 0, codigo: d.erros && d.erros[0] && d.erros[0].code };
+    return { ok: true };
   }
+  // cada espera só limpa a si mesma: uma espera antiga que vence o prazo não apaga a da tentativa seguinte
   function aguardarChegada(ms) {
     return new Promise(function (res) {
-      var t = setTimeout(function () { esperaTeste = null; res(false); }, ms);
-      esperaTeste = function (v) { clearTimeout(t); esperaTeste = null; res(v); };
+      var f, t = setTimeout(function () { if (esperaTeste === f) esperaTeste = null; res(false); }, ms);
+      f = function (v) { clearTimeout(t); if (esperaTeste === f) esperaTeste = null; res(v); };
+      esperaTeste = f;
     });
   }
-  /* Envia o teste e confere se ele chegou de fato a este navegador.
-     Retorna 'ok' quando chegou; se não chegar, refaz a inscrição uma vez e tenta de novo. */
+  /* Envia o teste e confere se ele chegou de fato a este aparelho, consertando sozinho o que der:
+     - o aparelho saiu da base (inscrição removida): grava de novo a inscrição e repete;
+     - o serviço de push disse que a inscrição expirou: cria uma inscrição nova e repete;
+     - enviado mas não apareceu: refaz a inscrição uma vez e repete.
+     Só então mostra a causa real, sem atribuir à internet o que não é da internet. */
   P.testar = async function () {
-    if (!P.sub) throw new Error('Ative as notificações primeiro.');
-    var chegou = aguardarChegada(12000);
-    await enviarTeste();
-    if (await chegou) { P.diag = 'ok'; return 'ok'; }
-    await inscrever(true);
-    chegou = aguardarChegada(12000);
-    await enviarTeste();
-    if (await chegou) { P.diag = 'ok'; return 'ok'; }
+    var reg = await registro();
+    var atual = await reg.pushManager.getSubscription();
+    if (!atual) { await inscrever(false); } else if (!P.sub || P.sub.endpoint !== atual.endpoint) { P.sub = atual; await limite(salvar(atual), 15000, 'Sem resposta da base ao salvar este aparelho. Tente de novo.'); }
+    var r, chegou, refeito = false;
+    for (var tent = 0; tent < 3; tent++) {
+      chegou = aguardarChegada(12000);
+      r = await enviarTeste();
+      if (r.naoInscrito) { await limite(salvar(P.sub), 15000, 'Sem resposta da base ao salvar este aparelho. Tente de novo.'); continue; }
+      if (r.falhou) { if (refeito) break; refeito = true; await inscrever(true); continue; }
+      if (await chegou) { P.diag = 'ok'; return 'ok'; }
+      if (refeito) break;
+      refeito = true; await inscrever(true);
+    }
+    if (esperaTeste) esperaTeste(false);
     P.diag = 'falhou';
-    throw new Error('O aviso de teste não chegou a este navegador. Feche e abra o navegador e tente de novo.');
+    if (r && r.falhou) throw new Error('O serviço de notificações do ' + (/apple/.test((P.sub && P.sub.endpoint) || '') ? 'iPhone' : 'Google') + ' recusou este aparelho' + (r.codigo ? ' (código ' + r.codigo + ')' : '') + ', mesmo com uma inscrição nova. Confira se as notificações do aplicativo estão permitidas nos ajustes do ' + (P.movel() ? 'celular' : 'computador') + ' e tente de novo.');
+    if (r && r.naoInscrito) throw new Error('Este aparelho não ficou registrado na base. Toque em Desativar e depois em Ativar.');
+    throw new Error('O aviso foi enviado, mas não apareceu neste aparelho. Confira se as notificações do aplicativo estão permitidas nos ajustes e se o modo Não perturbe está desligado.');
   };
   P.desativar = async function () {
     lsSet(OFF_KEY, '1'); P.diag = null;
