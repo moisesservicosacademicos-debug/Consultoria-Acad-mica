@@ -138,8 +138,11 @@ async function config() {
   return data as Record<string, string>;
 }
 
+/* v5: cada falha de entrega fica registrada no log da função (código e resposta do serviço de push) e volta
+   no resultado do teste, para o aplicativo mostrar a causa real e refazer a inscrição quando ela expirou. */
 async function enviar(subs: any[], payloads: any[]) {
-  let ok = 0, fail = 0;
+  let ok = 0, fail = 0, gone = 0;
+  const erros: { code: number | null; body: string; host: string }[] = [];
   for (const s of subs) {
     for (const p of payloads) {
       try {
@@ -148,13 +151,17 @@ async function enviar(subs: any[], payloads: any[]) {
         await admin.from("push_subscriptions").update({ last_ok_at: new Date().toISOString(), failures: 0 }).eq("id", s.id);
       } catch (e: any) {
         fail++;
-        const code = e?.statusCode;
-        if (code === 404 || code === 410) { await admin.from("push_subscriptions").delete().eq("id", s.id); break; }
+        const code = e?.statusCode ?? null;
+        let host = ""; try { host = new URL(s.endpoint).host; } catch (_) { /* endereço inválido */ }
+        const resp = String(e?.body || e?.message || e).slice(0, 300);
+        erros.push({ code, body: resp, host });
+        console.error(`push falhou: ${code ?? "sem código"} ${host} ${resp}`);
+        if (code === 404 || code === 410) { gone++; await admin.from("push_subscriptions").delete().eq("id", s.id); break; }
         await admin.from("push_subscriptions").update({ failures: (s.failures || 0) + 1 }).eq("id", s.id);
       }
     }
   }
-  return { ok, fail };
+  return { ok, fail, gone, erros: erros.slice(0, 3) };
 }
 
 async function rodar(force = false) {
