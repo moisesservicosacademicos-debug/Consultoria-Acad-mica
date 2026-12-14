@@ -4027,3 +4027,65 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 @media (prefers-reduced-motion: reduce) { .rc-fimg, .rc-fav { transition: none; } }
 /* iniciais no tema claro: tom mais escuro para contraste AA (4,5:1) sobre o fundo claro do ícone */
 :root:not([data-theme="dark"]) .rc-ic { color: color-mix(in srgb, var(--rc, var(--c-blue)) 52%, #0B0D2A); }
+
+/* =====================================================================================================
+   Refino visual 4.24.0 — camada única e reversível (apagar este bloco devolve o visual da 4.23.1).
+   Mantém o vidro já existente (fundo com profundidade, barras e janelas com desfoque, cartões translúcidos)
+   e acerta o que ainda destoava: componentes novos fora do padrão de vidro, aviso de atrasos ocupando metade
+   da tela do celular, textos pequenos demais, estados de toque e foco, custo do desfoque no celular.
+   ===================================================================================================== */
+
+/* 1. Desempenho: no celular o desfoque das barras fixas é refeito a cada rolagem; raio menor, mesmo efeito visual */
+@media (max-width: 900px) {
+  :root { --gl-blur: blur(12px) saturate(145%); --gl-blur-s: blur(8px) saturate(135%); }
+}
+
+/* 2. Central de Recursos no mesmo vidro dos painéis (antes: fundo sólido) */
+.rc-card, .rc-fav { background: var(--gl-card); border-color: var(--gl-edge); box-shadow: var(--gl-hi), 0 0 0 1px var(--gl-hair), var(--gl-shadow); }
+:root:not([data-theme="dark"]) .rc-card, :root:not([data-theme="dark"]) .rc-fav { border-color: var(--line); box-shadow: var(--gl-hi), var(--gl-shadow); }
+.rc-pop { background: var(--gl-float); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border-color: var(--gl-edge); box-shadow: var(--gl-hi), 0 0 0 1px var(--gl-hair), var(--shadow-pop); }
+.rc-cats { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+@media (prefers-reduced-transparency: reduce) { .rc-card, .rc-fav, .rc-pop { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* 3. Aviso de atrasos no celular: só o resumo e os botões (antes ocupava metade da tela com a lista).
+      A lista completa continua a um toque, em "Ver notificações". */
+@media (max-width: 900px) {
+  .nt-alert .na-l, .nt-alert .na-f > span { display: none; }
+  .nt-alert .na-f { justify-content: flex-end; border-top: 0; background: transparent; padding-top: 0; }
+  .nt-alert .na-h { background: transparent; }
+  .nt-alert { background: var(--gl-float); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); }
+  @media (prefers-reduced-transparency: reduce) { .nt-alert { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+}
+
+/* 4. Legibilidade: nada de texto de interface abaixo de 12 px */
+#view th small, #view td small, .pr-tend, .pr-in em, .fn-col header em, .ev-s small, .evp-h small, strong > small { font-size: max(12px, .75rem); }
+.nt-alert .na-h span, .nt-alert .na-f > span { font-size: max(12px, .75rem); }
+
+/* 5. Botões e controles: resposta ao toque e ao mouse discreta e uniforme */
+.btn, .btn-ghost, .seg button, .rc-star, .rc-more, .icon-btn {
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .1s ease;
+}
+.btn.primary:hover { box-shadow: 0 6px 16px color-mix(in srgb, var(--action) 28%, transparent); }
+.btn:active:not([disabled]), .seg button:active, .icon-btn:active { transform: scale(.98); }
+
+/* 6. Seletor "Já cadastrado / Cliente novo" e afins nos formulários: largura total e altura de toque */
+.modal .field > .seg { display: flex; width: 100%; }
+.modal .field > .seg button { flex: 1; min-height: 40px; font-size: var(--fs-s); }
+
+/* 7. Estado vazio com marca visual leve (antes só texto) */
+#view .empty::before { content: ''; display: block; width: 40px; height: 40px; margin: 0 auto 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--action) 10%, transparent) center / 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A63C9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13.5 6.6 6.2A1.8 1.8 0 0 1 8.3 5h7.4a1.8 1.8 0 0 1 1.7 1.2L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z'/%3E%3Cpath d='M4 13.5h4.5l1 2h5l1-2H20'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action) 18%, transparent); }
+#view .chart-box .empty::before, #view .pz-pont .empty::before, #view td .empty::before { content: none; }
+[data-theme="dark"] #view .empty::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238DB6FF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13.5 6.6 6.2A1.8 1.8 0 0 1 8.3 5h7.4a1.8 1.8 0 0 1 1.7 1.2L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z'/%3E%3Cpath d='M4 13.5h4.5l1 2h5l1-2H20'/%3E%3C/svg%3E"); }
+
+/* 8. Rolagens internas finas e discretas no computador; seleção de texto na cor da marca */
+@media (hover: hover) and (pointer: fine) {
+  .sidebar, .modal-b, .drawer-b, .nt-l, .na-l, .tbl-wrap, .table-wrap { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
+}
+::selection { background: color-mix(in srgb, var(--action) 26%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn-ghost, .seg button, .rc-star, .rc-more, .icon-btn { transition: none; }
+  .btn:active:not([disabled]), .seg button:active, .icon-btn:active { transform: none; }
+}
