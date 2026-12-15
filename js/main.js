@@ -7,10 +7,46 @@
   /* Tela de abertura: mesma cor, logo, tamanho e posição da abertura do Android. O logo nasce parado e
      a abertura sai assim que a tela está pronta (sem tempo mínimo). */
   var splashT = null;
+  /* Cena do notebook (v4.25.1): só no celular/tablet, sem movimento reduzido, e só quando o sistema está de fato
+     carregando a base. Começa depois que a tela de abertura do Android saiu (a página nasce idêntica a ela) e,
+     uma vez iniciada, a abertura só sai ao fim de uma passada completa do lápis: nada aparece pela metade. */
+  var cena = { timer: null, ativa: false, saida: null, limite: null };
+  var CENA_INICIO = 280; // ms depois do primeiro quadro da página: a tela do Android termina de sair antes
+  function cenaPossivel() {
+    try { return !matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  function cenaParar() { clearTimeout(cena.timer); clearTimeout(cena.limite); cena.timer = cena.limite = null; cena.ativa = false; cena.saida = null; }
+  function cenaAgendar() {
+    var el = $('splash'); cenaParar(); el.classList.remove('cena');
+    if (!cenaPossivel() || document.visibilityState === 'hidden') return;
+    var t0 = (performance && performance.now) ? performance.now() : 0, quando = Math.max(0, CENA_INICIO - t0);
+    // dois quadros garantem que o monograma grande já foi pintado antes de a cena começar
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      cena.timer = setTimeout(function () { cena.timer = null; if (el.hidden || el.classList.contains('sai')) return; cena.ativa = true; el.classList.add('cena'); }, quando);
+    }); });
+  }
+  /* espera o fim da passada atual do lápis; se a página estiver em segundo plano (animações paradas), sai na hora */
+  function cenaAoFim(fn) {
+    var lp = document.querySelector('#splash .sp-lp');
+    if (!cena.ativa || !lp || document.visibilityState === 'hidden') return fn();
+    cena.saida = fn;
+    var fim = function () { lp.removeEventListener('animationiteration', it); lp.removeEventListener('animationend', it); clearTimeout(cena.limite); var f = cena.saida; cena.ativa = false; cena.saida = null; if (f) f(); };
+    var it = function (e) { if (e.animationName === 'spLapis') fim(); };
+    lp.addEventListener('animationiteration', it); lp.addEventListener('animationend', it);
+    // garantia: nunca segura mais que uma passada inteira (entrada 0,62 s + 2,6 s) mesmo se o evento não chegar
+    cena.limite = setTimeout(fim, 3400);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && cena.saida) { clearTimeout(cena.limite); var f = cena.saida; cena.ativa = false; cena.saida = null; f(); } });
   function splash(on) {
     var el = $('splash'); clearTimeout(splashT);
-    if (on) { el.classList.remove('sai'); el.hidden = false; corBarra(); return; }
+    if (on) { el.classList.remove('sai'); el.hidden = false; corBarra(); cenaAgendar(); return; }
     if (el.hidden) return;
+    clearTimeout(cena.timer); cena.timer = null; // ficou pronto antes de a cena começar: ela não aparece
+    if (cena.ativa) return cenaAoFim(function () { sair(el); });
+    sair(el);
+  }
+  function sair(el) {
+    if (el.hidden || el.classList.contains('sai')) return;
     // indo para o login: o monograma viaja até o logo do login (continuidade, como nos apps das grandes marcas)
     var lg = $('login'), im = lg && !lg.hidden && lg.querySelector('.login-brand img'), m = el.querySelector('.sp-m');
     el.classList.remove('p-login');
@@ -26,12 +62,12 @@
         lg.classList.add('de-abertura'); // fica até o login ser mostrado de novo (tirar antes reiniciaria a animação do logo)
         el.style.setProperty('--dx', (alvoX - (b.left + b.width / 2) + tx) + 'px');
         el.style.setProperty('--dy', (alvoY - (b.top + b.height / 2) + ty) + 'px');
-        el.style.setProperty('--s', (alvoW / b.width).toFixed(3));
+        el.style.setProperty('--s', (alvoW / (m.offsetWidth || b.width)).toFixed(3));
         el.classList.add('p-login');
       }
     }
     el.classList.add('sai'); corBarra();
-    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro', 'p-login'); }, el.classList.contains('p-login') ? 1000 : 760);
+    splashT = setTimeout(function () { el.hidden = true; el.classList.remove('sai', 'intro', 'p-login', 'cena'); cenaParar(); }, el.classList.contains('p-login') ? 1000 : 760);
   }
   CA.splash = splash;
 
@@ -72,7 +108,7 @@
       if (!ses || entrando || S.data || !$('app').hidden) return;
       if (navigator.onLine === false) return; // o evento "online" chama de novo
       var lgErr = $('lgErr'); if (lgErr && !lgErr.hidden) lgErr.textContent = 'Reconectando…';
-      enter(ses);
+      enter(ses, true);
     }
     return {
       agendar: function (s) { ses = s; clearTimeout(t); t = setTimeout(tentar, espera); espera = Math.min(30000, espera * 2); },
@@ -83,11 +119,13 @@
   window.addEventListener('online', function () { religar.agora(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') religar.agora(); });
   var entrando = false;
-  async function enter(session) {
+  async function enter(session, silencioso) {
     if (entrando) return; // login e sessão restaurada ao mesmo tempo: entra uma vez só
     entrando = true;
     S.user = session && session.user ? { id: session.user.id, email: session.user.email } : null;
-    splash(true);
+    // nova tentativa automática depois de cair a conexão: fica no login com "Reconectando…", sem abrir a abertura
+    // a cada tentativa (antes ela aparecia e sumia de novo se a rede ainda não tivesse voltado)
+    if (!silencioso) splash(true);
     try {
       await CA.pull(true);
     } catch (e) {
