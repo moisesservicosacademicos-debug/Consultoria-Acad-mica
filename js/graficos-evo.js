@@ -90,10 +90,10 @@
   };
 
   /* ===== Anéis: o mesmo desenho do restante do sistema (CA.anel) ===== */
-  function medidas(W, H) { var sz = Math.min(W - 12, H) - 8, lw = Math.max(10, Math.round(sz * .115)); return { lw: lw, R: Math.floor(sz / 2), r: Math.floor(sz / 2) - lw / 2 }; }
+  function medidas(W, H) { var sz0 = Math.min(W - 12, H) - 8, dz = CA.anel.esp(Math.max(10, Math.round(sz0 * .115))), sz = Math.min(W - 12, H - dz) - 8, lw = Math.max(10, Math.round(sz * .115)); return { lw: lw, R: Math.floor(sz / 2), r: Math.floor(sz / 2) - lw / 2, dz: dz }; }
 
   K.evring = function (box, cfg) {
-    var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220), m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2);
+    var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220), m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round((H - m.dz) / 2);
     var pct = cfg.pct, f = Math.max(0, Math.min(100, pct)) / 100, a0 = -Math.PI / 2, id = uid(box), an = CA.anel(cx, cy, m.R, m.lw);
     var s = svgOpen(W, H, cfg.aria, 'evring') + an.defs + '<defs><linearGradient id="' + id + 'g" gradientUnits="userSpaceOnUse" x1="0" y1="' + (cy - m.r) + '" x2="0" y2="' + (cy + m.r) + '"><stop offset="0" style="stop-color:var(--ev-cy-1)"/><stop offset="1" style="stop-color:var(--ev-cy-2)"/></linearGradient></defs>';
     s += '<g class="rg" data-t="0"><rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"/>' + an.trilho();
@@ -108,7 +108,7 @@
     var W = Math.max(120, box.clientWidth), H = Math.max(90, box.clientHeight || cfg.height || 220);
     var sl = cfg.slices.filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores no período.') + '</div>'; return; }
-    var m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round(H / 2), an = CA.anel(cx, cy, m.R, m.lw);
+    var m = medidas(W, H), cx = Math.round(W / 2), cy = Math.round((H - m.dz) / 2), an = CA.anel(cx, cy, m.R, m.lw);
     var s = svgOpen(W, H, cfg.aria, 'evdonut') + an.defs + an.trilho(), tips = [], pecas = an.fatias(sl.map(function (x) { return x.value; }), sl.map(function (x) { return x.color; }));
     sl.forEach(function (x, i) {
       var f = x.value / tot;
@@ -173,7 +173,7 @@
     Rw.forEach(function (r, i) {
       var yc = 2 + rh * i + rh / 2, w = Math.max(2, bmax * r.v / mx);
       s += '<g class="hr" data-t="' + i + '"><rect class="hl" x="0" y="' + r2(yc - rh / 2) + '" width="' + W + '" height="' + r2(rh) + '" rx="5"/><text class="hn" x="' + nw + '" y="' + r2(yc + 4) + '" text-anchor="end">' + esc(G.cut(r.name, nw, 6.2)) + '</text>'
-        + '<g class="hb">' + CA.vidro(x0, yc - bh / 2 + 1, Math.max(3, w), bh - 1, r.color, 'right') + '</g>' + '<text class="hv" x="' + r2(x0 + w + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
+        + '<g class="hb">' + CA.vidro(x0, yc - bh / 2 + 1, Math.max(3, w), bh - 1, r.color, 'right') + '</g>' + '<text class="hv" x="' + r2(x0 + w + CA.vidro.prof(bh - 1) + 6) + '" y="' + r2(yc + 4) + '">' + esc(CA.brl(r.v)) + '</text></g>';
     });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; G.tipOn(box, Rw.map(function (r) { return r.tip; }));
   };

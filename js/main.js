@@ -17,11 +17,15 @@
     if (im && m) {
       var a = im.getBoundingClientRect(), b = m.getBoundingClientRect();
       if (a.width && b.width) {
-        var y0 = parseFloat(getComputedStyle(el).getPropertyValue('--y0')) || 0;
+        // deslocamento atual do monograma (no celular ele fica na página do livro; no computador, no centro):
+        // a viagem parte do lugar de layout dele, então desconta-se o translate em vigor
+        var tx = 0, ty = parseFloat(getComputedStyle(el).getPropertyValue('--y0')) || 0;
+        try { var tf = getComputedStyle(m).transform; if (tf && tf !== 'none') { var mt = new DOMMatrixReadOnly(tf); tx = mt.e; ty = mt.f; } } catch (e) {}
         // o logo do login ainda está 14 px abaixo (a entrada dele vem subindo); o monograma ocupa ~62% da largura e 1/3 da altura do logo
-        var alvoY = a.top + a.height * .3326, alvoW = a.width * .6286; // posição medida do monograma dentro do logo do login
+        var alvoX = a.left + a.width / 2, alvoY = a.top + a.height * .3326, alvoW = a.width * .6286; // posição medida do monograma dentro do logo do login
         lg.classList.add('de-abertura'); // fica até o login ser mostrado de novo (tirar antes reiniciaria a animação do logo)
-        el.style.setProperty('--dy', (alvoY - (b.top + b.height / 2) + y0) + 'px');
+        el.style.setProperty('--dx', (alvoX - (b.left + b.width / 2) + tx) + 'px');
+        el.style.setProperty('--dy', (alvoY - (b.top + b.height / 2) + ty) + 'px');
         el.style.setProperty('--s', (alvoW / b.width).toFixed(3));
         el.classList.add('p-login');
       }

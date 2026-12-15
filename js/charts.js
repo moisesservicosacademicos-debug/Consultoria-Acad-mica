@@ -142,6 +142,7 @@
       if (!pts.length) return;
       var d = smooth(pts);
       if (ser.type === 'area') s += '<path d="' + d + 'L' + pts[pts.length - 1][0] + ',' + y(Math.max(nk.lo, 0)) + 'L' + pts[0][0] + ',' + y(Math.max(nk.lo, 0)) + 'Z" style="fill:' + ser.color + ';opacity:.12"/>';
+      if (ser.type !== 'dash') s += '<path class="ln ln3 x3" d="' + d + '" transform="translate(1 3)" style="stroke:' + ser.color + ';stroke-width:' + (ser.width || 2.5) + '"/>';
       s += '<path class="ln' + (ser.type === 'dash' ? ' dash' : '') + '" d="' + d + '" style="stroke:' + ser.color + ';stroke-width:' + (ser.width || (ser.type === 'dash' ? 2 : 2.5)) + '"/>';
       if (ser.endDot !== false && ser.type !== 'dash') { var lp = pts[pts.length - 1]; s += '<circle class="end" cx="' + lp[0] + '" cy="' + lp[1] + '" r="4.5" style="stroke:' + ser.color + '"/>'; }
     });
@@ -414,33 +415,48 @@
       + g('vzV', 1, 0, st(0, '#fff', .3) + st(.45, '#fff', 0) + st(.7, '#0B1030', 0) + st(1, '#0B1030', .2))   // volume de coluna
       + g('vzH', 0, 1, st(0, '#fff', .34) + st(.45, '#fff', .02) + st(.7, '#0B1030', 0) + st(1, '#0B1030', .2))  // volume de barra deitada
       + g('vzB', 0, 1, st(0, '#fff', .78) + st(1, '#fff', .04))                                                  // reflexo
+      + g('vzC', 1, 0, st(0, '#0B1030', .26) + st(.12, '#0B1030', .06) + st(.3, '#fff', .34) + st(.46, '#fff', .06) + st(.72, '#0B1030', .04) + st(1, '#0B1030', .32))  // cilindro: luz da esquerda, sombra na borda direita
+      + g('vzT', .4, 1, st(0, '#fff', .62) + st(.55, '#fff', .3) + st(1, '#fff', .12))                            // tampa iluminada
       + g('vzS', 0, 1, st(0, '#fff', .38) + st(.42, '#fff', .05) + st(.62, '#fff', 0) + st(1, '#0B1030', .12))    // verniz de anel
       + '</defs></svg>';
     document.body.appendChild(d);
   }
-  /* barra de vidro. modo: 'up' (padrão, topo arredondado), 'down' (pendurada) ou 'right' (deitada) */
+  /* Profundidade 3D (v4.25.0): colunas e barras viram cilindros de vidro vistos levemente de cima.
+     Precisão: o valor é lido no CENTRO da tampa elíptica (topo da coluna ou ponta da barra), exatamente
+     onde antes ficava o topo plano; a base fica no zero. A elipse só acrescenta o volume, não muda a altura.
+     e = meia altura da elipse (a "profundidade" aparente), proporcional à largura e limitada a 5 px. */
+  function prof(w) { return Math.round(Math.max(1.2, Math.min(5, w * .17)) * 100) / 100; }
+  /* barra de vidro. modo: 'up' (padrão, cresce para cima), 'down' (pendurada abaixo do zero) ou 'right' (deitada) */
   function vidro(x, y, w, h, fill, modo) {
     var r = function (v) { return Math.round(v * 100) / 100; }; x = r(x); y = r(y); w = r(Math.max(0, w)); h = r(Math.max(0, h));
-    var d, rr, br = '';
+    var e, d, tampa, br = '', sombra = '';
     if (modo === 'right') {
-      rr = r(Math.min(h / 2, 9, w));
-      d = 'M' + x + ',' + y + 'H' + r(x + w - rr) + 'Q' + r(x + w) + ',' + y + ' ' + r(x + w) + ',' + r(y + rr) + 'V' + r(y + h - rr) + 'Q' + r(x + w) + ',' + r(y + h) + ' ' + r(x + w - rr) + ',' + r(y + h) + 'H' + x + 'Z';
-      if (w > 14 && h > 9) br = '<rect class="x3" x="' + r(x + 3) + '" y="' + r(y + h * .14) + '" width="' + r(w - 9) + '" height="' + r(h * .26) + '" rx="' + r(h * .13) + '" fill="url(#vzB)"/>';
-    } else {
-      rr = r(Math.min(w / 2, 8, h));
-      d = modo === 'down' ? 'M' + x + ',' + y + 'V' + r(y + h - rr) + 'Q' + x + ',' + r(y + h) + ' ' + r(x + rr) + ',' + r(y + h) + 'H' + r(x + w - rr) + 'Q' + r(x + w) + ',' + r(y + h) + ' ' + r(x + w) + ',' + r(y + h - rr) + 'V' + y + 'Z' : topRound(x, y, w, h, rr);
-      if (h > 12 && w > 9) br = '<rect class="x3" x="' + r(x + w * .17) + '" y="' + r(y + 3) + '" width="' + r(Math.max(2, w * .17)) + '" height="' + r(Math.min(h - 6, h * .72)) + '" rx="' + r(Math.max(1, w * .085)) + '" fill="url(#vzB)"/>';
+      e = prof(h); var cy = r(y + h / 2), ry = r(h / 2);
+      // corpo: do zero (borda esquerda curva) até a ponta; a tampa fica centrada na ponta (x + w)
+      d = 'M' + x + ',' + y + 'H' + r(x + w) + 'V' + r(y + h) + 'H' + x + 'A' + e + ',' + ry + ' 0 0 1 ' + x + ',' + y + 'Z';
+      tampa = '<ellipse cx="' + r(x + w) + '" cy="' + cy + '" rx="' + e + '" ry="' + ry + '" style="fill:' + fill + '"/><ellipse class="x3 vz-tampa" data-v="' + r(x + w) + '" cx="' + r(x + w) + '" cy="' + cy + '" rx="' + e + '" ry="' + ry + '" fill="url(#vzT)"/>';
+      if (w > 14 && h > 9) br = '<rect class="x3" x="' + r(x + 3) + '" y="' + r(y + h * .14) + '" width="' + r(Math.max(1, w - 9)) + '" height="' + r(h * .24) + '" rx="' + r(h * .12) + '" fill="url(#vzB)"/>';
+      return '<path d="' + d + '" style="fill:' + fill + '"/><path class="x3" d="' + d + '" fill="url(#vzH)"/>' + br + tampa;
     }
-    return '<path d="' + d + '" style="fill:' + fill + '"/><path class="x3" d="' + d + '" fill="url(#' + (modo === 'right' ? 'vzH' : 'vzV') + ')"/>' + br;
+    e = prof(w); var cx = r(x + w / 2), rx = r(w / 2);
+    if (modo === 'down') {
+      // pendurada: a face de cima fica no zero (y); o valor é o centro da tampa de baixo (y + h)
+      d = 'M' + x + ',' + y + 'V' + r(y + h) + 'A' + rx + ',' + e + ' 0 0 0 ' + r(x + w) + ',' + r(y + h) + 'V' + y + 'Z';
+      tampa = '<ellipse class="x3" cx="' + cx + '" cy="' + y + '" rx="' + rx + '" ry="' + e + '" style="fill:' + fill + '"/><ellipse class="x3 vz-face" cx="' + cx + '" cy="' + y + '" rx="' + rx + '" ry="' + e + '" fill="url(#vzT)"/>';
+      if (h > 12 && w > 9) br = '<rect class="x3" x="' + r(x + w * .17) + '" y="' + r(y + e + 2) + '" width="' + r(Math.max(2, w * .15)) + '" height="' + r(Math.max(1, h * .68 - e)) + '" rx="' + r(Math.max(1, w * .075)) + '" fill="url(#vzB)"/>';
+      return '<path class="vz-desce" data-cx="' + cx + '" data-cy="' + r(y + h) + '" d="' + d + '" style="fill:' + fill + '"/><path class="x3" d="' + d + '" fill="url(#vzC)"/>' + br + tampa;
+    }
+    // em pé: corpo do topo (y) até a base (y + h) com a borda de baixo curva; tampa centrada no topo
+    d = 'M' + x + ',' + y + 'V' + r(y + h) + 'A' + rx + ',' + e + ' 0 0 0 ' + r(x + w) + ',' + r(y + h) + 'V' + y + 'Z';
+    sombra = w >= 12 ? '<ellipse class="x3 vz-chao" cx="' + cx + '" cy="' + r(y + h + e * .6) + '" rx="' + r(w * .66) + '" ry="' + r(Math.max(1.4, e * .75)) + '"/>' : '';
+    tampa = '<ellipse cx="' + cx + '" cy="' + y + '" rx="' + rx + '" ry="' + e + '" style="fill:' + fill + '"/><ellipse class="x3 vz-tampa" data-v="' + y + '" cx="' + cx + '" cy="' + y + '" rx="' + rx + '" ry="' + e + '" fill="url(#vzT)"/>';
+    if (h > 12 && w > 9) br = '<rect class="x3" x="' + r(x + w * .17) + '" y="' + r(y + e + 2) + '" width="' + r(Math.max(2, w * .15)) + '" height="' + r(Math.max(1, Math.min(h - 6, h * .7) - e)) + '" rx="' + r(Math.max(1, w * .075)) + '" fill="url(#vzB)"/>';
+    return sombra + '<path d="' + d + '" style="fill:' + fill + '"/><path class="x3" d="' + d + '" fill="url(#vzC)"/>' + br + tampa;
   }
+  vidro.prof = prof;
   CA.vidro = vidro;
-  /* coluna de vidro envernizado: topo arredondado, reflexo vertical e brilho na ponta */
-  function capsula(x, y, w, h, url, id) {
-    var r = function (v) { return Math.round(v * 100) / 100; }, rr = Math.min(w / 2, 8, h);
-    var d = topRound(r(x), r(y), r(w), r(h), r(rr));
-    return '<path d="' + d + '" style="fill:' + url + '"/><path class="x3" d="' + d + '" style="fill:url(#' + id + 'v)"/>'
-      + (h > 12 && w > 9 ? '<rect class="x3" x="' + r(x + w * .17) + '" y="' + r(y + 3) + '" width="' + r(Math.max(2, w * .17)) + '" height="' + r(Math.min(h - 6, h * .72)) + '" rx="' + r(Math.max(1, w * .085)) + '" style="fill:url(#' + id + 'b)"/>' : '');
-  }
+  /* coluna de vidro envernizado (painel): o mesmo cilindro, com o degradê de cor do próprio gráfico */
+  function capsula(x, y, w, h, url) { return vidro(x, y, w, h, url); }
   function drawCols(box, cfg) {
     var W = Math.max(220, box.clientWidth), H = Math.max(80, box.clientHeight || 150), S = cfg.series, n = cfg.cats.length;
     var mx = 1; S.forEach(function (se) { se.values.forEach(function (v) { mx = Math.max(mx, v || 0); }); });
@@ -455,7 +471,7 @@
     if (cfg.legend) { var lx = W - R; S.slice().reverse().forEach(function (se) { var w = se.name.length * 5.6 + 16; lx -= w; s += '<rect x="' + lx + '" y="3" width="8" height="8" rx="2" style="fill:' + se.color + '"/><text class="lg" x="' + (lx + 11) + '" y="10.5">' + esc(se.name) + '</text>'; lx -= 8; }); }
     for (var i = 0; i < n; i++) {
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="5"/>';
-      S.forEach(function (se, k) { var vv = se.values[i] || 0; if (vv > 0) { var h = Math.max(2, y(0) - y(vv)), x = cx(i) - gw / 2 + bw * k + (S.length > 1 ? 1 : 0); var bwi = bw - (S.length > 1 ? 3 : 0); s += '<ellipse class="vz-sombra" cx="' + (x + bwi / 2) + '" cy="' + (y(0) + .5) + '" rx="' + (bwi * .62) + '" ry="2.2"/><g class="cb">' + capsula(x, y(0) - h, bwi, h, 'url(#' + id + k + ')', id) + '</g>'; } });
+      S.forEach(function (se, k) { var vv = se.values[i] || 0; if (vv > 0) { var h = Math.max(2, y(0) - y(vv)), x = cx(i) - gw / 2 + bw * k + (S.length > 1 ? 1 : 0); var bwi = bw - (S.length > 1 ? 3 : 0); s += '<g class="cb">' + capsula(x, y(0) - h, bwi, h, 'url(#' + id + k + ')') + '</g>'; } });
       var lbl = String(cfg.cats[i]), maxc = Math.max(4, Math.floor((st - 4) / 5.5));
       if (lines === 2 && lbl.length > maxc) { var w = lbl.split(' '), l1 = ''; while (w.length && (l1 + ' ' + w[0]).trim().length <= maxc) l1 = (l1 + ' ' + w.shift()).trim(); if (!l1) l1 = cut(w.shift(), (st - 4)); s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 13) + '" text-anchor="middle">' + esc(l1) + '</text><text class="xt" x="' + cx(i) + '" y="' + (H - B + 24) + '" text-anchor="middle">' + esc(cut(w.join(' '), st - 4)) + '</text>'; }
       else s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 13) + '" text-anchor="middle">' + esc(cut(lbl, st - 4)) + '</text>';
@@ -473,7 +489,7 @@
     R.forEach(function (r, i) {
       var yc = 3 + rh * i + rh / 2, w = Math.max(2, bwMax * r.v / mx);
       s += '<g class="hr" data-t="' + i + '"><rect class="hl" x="0" y="' + (yc - rh / 2) + '" width="' + W + '" height="' + rh + '" rx="5"/><text class="hn" x="' + nw + '" y="' + (yc + 3.5) + '" text-anchor="end">' + esc(cut(r.name, nw, 5.9)) + '</text>'
-        + '<rect class="vz-trilho" x="' + x0 + '" y="' + (yc - bh / 2) + '" width="' + bwMax + '" height="' + bh + '" rx="' + bh / 2 + '"/><g class="hb3"><rect x="' + x0 + '" y="' + (yc - bh / 2) + '" width="' + Math.max(bh, w) + '" height="' + bh + '" rx="' + bh / 2 + '" style="fill:url(#' + id + 'g)"/><rect class="x3" x="' + (x0 + bh / 3) + '" y="' + (yc - bh / 2 + 1.5) + '" width="' + Math.max(1, Math.max(bh, w) - bh / 1.5) + '" height="' + bh * .36 + '" rx="' + bh * .18 + '" style="fill:url(#' + id + 'b)"/></g><text class="hv" x="' + (x0 + Math.max(bh, w) + 6) + '" y="' + (yc + 3.5) + '">' + esc(CA.brl(r.v)) + '</text></g>';
+        + '<rect class="vz-trilho" x="' + x0 + '" y="' + (yc - bh / 2) + '" width="' + bwMax + '" height="' + bh + '" rx="' + bh / 2 + '"/><g class="hb3">' + vidro(x0, yc - bh / 2, w, bh, 'url(#' + id + 'g)', 'right') + '</g><text class="hv" x="' + (x0 + w + prof(bh) + 6) + '" y="' + (yc + 3.5) + '">' + esc(CA.brl(r.v)) + '</text></g>';
     });
     box.innerHTML = s + '</svg><div class="tip" hidden></div>'; tipOn(box, R.map(function (r) { return r.tip; }));
   }
@@ -607,9 +623,13 @@
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i) + '" y="' + (T - 6) + '" width="' + st + '" height="' + (plotH + 6) + '"/>';
       segs.forEach(function (q, k) {
         var ya = yP(base), yb = yP(base + q[1]); base += q[1];
-        s += k === segs.length - 1 ? '<path class="sg ' + q[0] + (p.parcial ? ' part' : '') + '" d="' + topRound(x, yb, bw, ya - yb, Math.min(4, bw / 2)) + '"/>' : '<rect class="sg ' + q[0] + (p.parcial ? ' part' : '') + '" x="' + x + '" y="' + yb + '" width="' + bw + '" height="' + (ya - yb) + '"/>';
+        s += '<rect class="sg ' + q[0] + (p.parcial ? ' part' : '') + '" x="' + x + '" y="' + yb + '" width="' + bw + '" height="' + (ya - yb) + '"/>';
       });
-      if (labels && p.fim) s += '<text class="tv" x="' + cx(i) + '" y="' + (yP(p.fim) - 6) + '" text-anchor="middle">' + p.fim + '</text>';
+      // volume de cilindro sobre a pilha inteira e tampa no total (o valor é o centro da tampa)
+      if (segs.length) { var yt = yP(base), q3 = segs[segs.length - 1][0], e3 = prof(bw);
+        s += '<rect class="x3" x="' + x + '" y="' + yt + '" width="' + bw + '" height="' + (y0 - yt) + '" fill="url(#vzC)"/>'
+          + '<ellipse class="sg ' + q3 + (p.parcial ? ' part' : '') + '" cx="' + cx(i) + '" cy="' + yt + '" rx="' + bw / 2 + '" ry="' + e3 + '"/><ellipse class="x3 vz-tampa" data-v="' + yt + '" cx="' + cx(i) + '" cy="' + yt + '" rx="' + bw / 2 + '" ry="' + e3 + '" fill="url(#vzT)"/>'; }
+      if (labels && p.fim) s += '<text class="tv" x="' + cx(i) + '" y="' + (yP(p.fim) - 6 - prof(bw)) + '" text-anchor="middle">' + p.fim + '</text>';
       if (p.sai) {
         var yb2 = yN(p.sai), r = Math.min(3, bw / 2);
         s += '<path class="sg out" d="M' + x + ',' + (y0 + 1) + 'H' + (x + bw) + 'V' + (yb2 - r) + 'Q' + (x + bw) + ',' + yb2 + ' ' + (x + bw - r) + ',' + yb2 + 'H' + (x + r) + 'Q' + x + ',' + yb2 + ' ' + x + ',' + (yb2 - r) + 'Z"/>';
@@ -746,8 +766,8 @@
         if (h > 0) { s += pj || val < 0 ? '<path class="gb" d="' + topRound(x0, y0, bw, h, Math.min(4, bw / 2)) + '" style="' + st + '"/>' : '<g class="gb gb3"' + (dim ? ' style="opacity:.55"' : '') + '>' + vidro(x0, y0, bw, h, sr.color) + '</g>'; }
         if (!val || !(vmode === 'all' || vmode === 'sel' && i === cfg.sel)) return;
         var t = cfg.vfmt ? cfg.vfmt(val) : short(val), tw = t.length * 6.1;
-        if (tw <= bw + gap + 2) labs += '<text class="vlab pv on" x="' + (x0 + bw / 2) + '" y="' + (y0 - 6) + '" text-anchor="middle">' + esc(t) + '</text>';
-        else if (k === 0 && tw <= step - 4 + (i === cfg.sel ? 16 : 0)) { var top = y0; ser.forEach(function (o) { var w = o.values[i]; if (w != null && w > 0) top = Math.min(top, y(w)); }); labs += '<text class="vlab pv on" x="' + cx(i) + '" y="' + (top - 6) + '" text-anchor="middle">' + esc(t) + '</text>'; }
+        if (tw <= bw + gap + 2) labs += '<text class="vlab pv on" x="' + (x0 + bw / 2) + '" y="' + (y0 - 6 - (val > 0 && !pj ? prof(bw) : 0)) + '" text-anchor="middle">' + esc(t) + '</text>';
+        else if (k === 0 && tw <= step - 4 + (i === cfg.sel ? 16 : 0)) { var top = y0; ser.forEach(function (o) { var w = o.values[i]; if (w != null && w > 0) top = Math.min(top, y(w)); }); labs += '<text class="vlab pv on" x="' + cx(i) + '" y="' + (top - 6 - prof(bw)) + '" text-anchor="middle">' + esc(t) + '</text>'; }
       });
     }
     s += labs;
@@ -792,10 +812,13 @@
   CA.anel = function (cx, cy, R, lw) {
     var r = R - lw, id = 'an' + (++anelN), f = r / R, st = function (o, c, a) { return '<stop offset="' + (f + (1 - f) * o).toFixed(4) + '" stop-color="' + c + '" stop-opacity="' + a + '"/>'; };
     var cr = lw * .32, vao = Math.max(2.5, lw * .16);
-    var peca = function (d, cor) { return '<path class="an-sl" fill-rule="evenodd" d="' + d + '" style="fill:' + cor + '"/><path class="an-vol" fill-rule="evenodd" d="' + d + '" fill="url(#' + id + ')"/>'; };
+    /* espessura 3D (v4.25.0): a mesma peça repetida alguns pixels abaixo, escurecida, forma a lateral do anel.
+       A face fica exatamente no lugar de antes: ângulos e proporções das fatias não mudam. */
+    var dz = CA.anel.esp(lw), lado = function (d, cor) { return '<g class="an-ld" transform="translate(0 ' + dz + ')"><path fill-rule="evenodd" d="' + d + '" style="fill:' + cor + '"/><path class="x3 an-ldx" fill-rule="evenodd" d="' + d + '"/></g>'; };
+    var peca = function (d, cor) { return lado(d, cor) + '<path class="an-sl" fill-rule="evenodd" d="' + d + '" style="fill:' + cor + '"/><path class="an-vol" fill-rule="evenodd" d="' + d + '" fill="url(#' + id + ')"/>'; };
     return {
       defs: '<defs><radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="' + cx + '" cy="' + cy + '" r="' + R + '">' + st(0, '#0B1030', .16) + st(.2, '#0B1030', 0) + st(.62, '#fff', .26) + st(.86, '#fff', .06) + st(1, '#0B1030', .08) + '</radialGradient></defs>',
-      trilho: function (a0, a1) { return '<path class="an-tr" fill-rule="evenodd" d="' + setor(cx, cy, R, r, a0 || 0, a1 == null ? 2 * Math.PI : a1, cr, 0) + '"/>'; },
+      trilho: function (a0, a1) { var d = setor(cx, cy, R, r, a0 || 0, a1 == null ? 2 * Math.PI : a1, cr, 0); return '<path class="an-tr an-trl" fill-rule="evenodd" transform="translate(0 ' + dz + ')" d="' + d + '"/><path class="an-tr" fill-rule="evenodd" d="' + d + '"/>'; },
       arco: function (a0, a1, cor) { return peca(setor(cx, cy, R, r, a0, a1, cr, 0), cor); },
       // fatias proporcionais; as muito pequenas ganham um mínimo visível (o valor exato fica na legenda)
       fatias: function (vals, cores) {
@@ -809,13 +832,15 @@
     };
   };
 
+  CA.anel.esp = function (lw) { return Math.round(Math.max(2, Math.min(6, lw * .2)) * 10) / 10; };
+
   /* ===== Rosca com fatias separadas por um vão e detalhe ao passar o mouse =====
      cfg = { kind:'donut', slices:[{label,value,color}], center:{v,l}, size } */
   function drawDonut(box, cfg) {
     var sl = (cfg.slices || []).filter(function (x) { return x.value > 0; }), tot = sl.reduce(function (t, x) { return t + x.value; }, 0);
     var S = Math.min(cfg.size || 200, Math.max(140, box.clientWidth)), c = S / 2;
     if (!tot) { box.innerHTML = '<div class="empty">' + esc(cfg.emptyText || 'Sem valores neste mês') + '</div>'; return; }
-    var an = CA.anel(c, c, c - 6, Math.round(S * .115));
+    var lwD = Math.round(S * .115), an = CA.anel(c, c - CA.anel.esp(lwD) / 2, c - 6, lwD);
     var s = '<svg width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="' + esc(cfg.aria || 'Gráfico de rosca') + '">' + an.defs + an.trilho()
       + an.fatias(sl.map(function (x) { return x.value; }), sl.map(function (x) { return x.color; })).map(function (p, k) { return '<g class="dn" data-k="' + k + '">' + p + '</g>'; }).join('') + '</svg>';
     var ctr = cfg.center ? '<div class="dn-c"><b class="num pv">' + esc(cfg.center.v) + '</b><span>' + esc(cfg.center.l) + '</span></div>' : '';
