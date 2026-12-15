@@ -181,6 +181,7 @@
     try { if (CA.hideTip) CA.hideTip(); } catch (e) {}
     closeMenu();
     ['view', 'areas', 'subtabs', 'bottomnav', 'sideTasks', 'menu'].forEach(function (id) { var el = $(id); if (el) { el.innerHTML = ''; el._h = null; } });
+    document.body.classList.remove('tem-erp');
     // Ao entrar de novo, até um aviso idêntico precisa ser montado na tela vazia.
     ['notifPanel', 'notifAlert'].forEach(function (id) {
       var el = $(id);

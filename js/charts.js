@@ -87,26 +87,63 @@
     CA.fitTimeline(root);
     CA.fitLists(root); // síncrono: evita itens aparecerem e sumirem (piscada)
     var boxes = [].slice.call((root || document).querySelectorAll('.chart-box[data-chart]'));
+    var resto = null, adiado = false;
     // durante a troca de tela no celular: desenha agora só o que aparece; o resto logo depois do movimento
     if (CA.mov && CA.mov.emCurso && CA.mov.depois) {
       var lim = innerHeight + 160, agora = [], depois = [];
       // posição na página nova (ela abre do topo)
       boxes.forEach(function (b) { (b.closest('#view') && b.getBoundingClientRect().top + window.scrollY > lim ? depois : agora).push(b); });
       if (depois.length) {
-        boxes = agora;
+        boxes = agora; adiado = true; // o passo final já alinha tudo (CA.snapCharts)
         CA.mov.depois(function () {
-          var i = 0;
+          var i = 0, medD = null;
           (function passo() {
-            var b = depois[i++]; if (!b) { CA.snapCharts(root); return; }
-            if (b.isConnected) desenhar(b);
+            if (!medD) medD = depois.map(function (b) { return [b.clientWidth, b.clientHeight]; }); // v4.27: uma medição só
+            var b = depois[i], m = medD[i++]; if (!b) { CA.snapCharts(root); return; }
+            if (b.isConnected) comMedida(b, m, desenhar);
             requestAnimationFrame(passo);
           })();
         });
       }
     }
-    boxes.forEach(desenhar);
-    CA.snapCharts(root);
+    // v4.27: fora da troca animada também, os gráficos que estão fora da tela são desenhados logo em seguida,
+    // aos poucos (alguns por quadro de animação), em vez de todos no mesmo instante do toque. A tela responde na
+    // hora e o resto fica pronto em poucos décimos de segundo; os quadros já têm altura fixa, então nada se mexe.
+    else if (boxes.length > 2 && root !== undefined && (root === document || (root.id === 'view' || (root.querySelector && root.querySelector('#view'))))) {
+      var limite = innerHeight + 120, ja = []; resto = [];
+      var tops = boxes.map(function (b) { return b.closest('#view') ? b.getBoundingClientRect().top : 0; });
+      boxes.forEach(function (b, i) { (tops[i] > limite ? resto : ja).push(b); });
+      if (resto.length) boxes = ja; else resto = null;
+    }
+    // v4.27: mede todos os quadros de uma vez antes de desenhar. Antes, cada gráfico lia o próprio tamanho logo
+    // depois de o anterior ser desenhado, e o navegador recalculava o layout da página inteira a cada gráfico.
+    var med = boxes.map(function (b) { return [b.clientWidth, b.clientHeight]; });
+    boxes.forEach(function (b, i) { comMedida(b, med[i], desenhar); });
+    // conferência no quadro seguinte, quando o layout já foi calculado pela própria pintura (ler agora forçaria
+    // um recálculo extra no meio do toque): se algum quadro mudou de tamanho por causa de outro, redesenha só ele
+    var feitos = boxes;
+    requestAnimationFrame(function () {
+      feitos.forEach(function (b, i) { if (b.isConnected && (b.clientWidth !== med[i][0] || b.clientHeight !== med[i][1])) desenhar(b); });
+    });
+    if (resto) {
+      // os de fora da tela: alguns por quadro, depois da conferência; o alinhamento fino vem ao final de tudo
+      var j = 0, medR = null, token = (CA._lotes = (CA._lotes || 0) + 1);
+      requestAnimationFrame(function lote() {
+        if (token !== CA._lotes) return; // outra tela já foi desenhada por cima: este lote perdeu a vez
+        var t0 = performance.now();
+        if (!medR) medR = resto.map(function (b) { return [b.clientWidth, b.clientHeight]; }); // uma medição para o lote todo
+        while (j < resto.length && performance.now() - t0 < 8) { var b = resto[j], m = medR[j++]; if (b.isConnected) comMedida(b, m, desenhar); }
+        if (j < resto.length) requestAnimationFrame(lote); else CA.snapCharts(root);
+      });
+    } else if (!adiado) CA.snapCharts(root);
   };
+  function comMedida(box, wh, fn) {
+    try {
+      Object.defineProperty(box, 'clientWidth', { value: wh[0], configurable: true });
+      Object.defineProperty(box, 'clientHeight', { value: wh[1], configurable: true });
+    } catch (e) { return fn(box); }
+    try { fn(box); } finally { delete box.clientWidth; delete box.clientHeight; }
+  }
   function desenhar(box) { var cfg = REG[box.getAttribute('data-chart')]; if (cfg && CA.KINDS[cfg.kind]) { try { CA.KINDS[cfg.kind](box, cfg); } catch (e) { box.innerHTML = '<div class="empty">Não foi possível desenhar este gráfico.</div>'; if (window.console) console.error(e); } return; } if (cfg) (cfg.kind === 'gbars' ? drawGBars : cfg.kind === 'donut' ? drawDonut : cfg.kind === 'basemov' ? drawBaseMov : cfg.kind === 'pieq' ? drawPieQ : cfg.kind === 'cols' ? drawCols : cfg.kind === 'hbars' ? drawHBars : draw)(box, cfg); }
   // redimensionamento: tratado em views.js (um só ouvinte, ignora mudanças só de altura no celular)
 
@@ -525,9 +562,9 @@
 /* Acabamento de vidro nas demais colunas e barras do sistema: um reflexo por cima de cada barra (a forma não muda) */
 CA.extrude = function (root) {
   var SKIP = /(^|\s)(hl|hit|selbox|proj|bg|tr|track|gl|z|x3|dn)(\s|$)/;
+  var alvos = []; // v4.27: um só passo de leitura para todos os gráficos, depois um só passo de escrita
   (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.apq):not(.ahb):not(.acl):not(.evx)').forEach(function (sv) {
-    if (sv.getAttribute('data-x3')) return; sv.setAttribute('data-x3', '1');
-    var alvos = [];
+    if (sv.getAttribute('data-x3')) return;
     sv.querySelectorAll('path, rect').forEach(function (el) {
       if (el.closest('g.cb, g.gb3, g.hb3, defs, pattern, clipPath, mask, .dn-w')) return;
       if (SKIP.test(el.getAttribute('class') || '')) return;
@@ -537,20 +574,25 @@ CA.extrude = function (root) {
       if (!(el.closest('g.col, g.hr, g.bar, g.grp') || b.height >= b.width * .6)) return;
       alvos.push(el);
     });
-    // primeiro mede tudo, depois escreve: evita o navegador recalcular o desenho a cada barra
-    alvos.forEach(function (el) {
-      var g = el.cloneNode(false); g.removeAttribute('style'); g.setAttribute('class', 'x3'); g.setAttribute('fill', 'url(#vzV)');
-      el.parentNode.insertBefore(g, el.nextSibling);
-    });
+  });
+  // primeiro mede tudo, depois escreve: evita o navegador recalcular o desenho a cada barra
+  (root || document).querySelectorAll('.chart-box svg:not(.a3d):not(.apq):not(.ahb):not(.acl):not(.evx):not([data-x3])').forEach(function (sv) { sv.setAttribute('data-x3', '1'); });
+  alvos.forEach(function (el) {
+    var g = el.cloneNode(false); g.removeAttribute('style'); g.setAttribute('class', 'x3'); g.setAttribute('fill', 'url(#vzV)');
+    el.parentNode.insertBefore(g, el.nextSibling);
   });
 };
 CA.snapCharts = function (root) {
   try { CA.extrude(root); } catch (e) { }
   requestAnimationFrame(function () {
     var dpr = window.devicePixelRatio || 1;
-    (root || document).querySelectorAll('.chart-box svg').forEach(function (sv) {
-      sv.style.transform = '';
-      var r = sv.getBoundingClientRect(), dx = Math.round(r.left * dpr) / dpr - r.left, dy = Math.round(r.top * dpr) / dpr - r.top;
+    // v4.27: limpa tudo, mede tudo e só então escreve (antes alternava escrita e leitura a cada gráfico,
+    // forçando um recálculo de layout por gráfico)
+    var svs = [].slice.call((root || document).querySelectorAll('.chart-box svg'));
+    svs.forEach(function (sv) { if (sv.style.transform) sv.style.transform = ''; });
+    var rs = svs.map(function (sv) { return sv.getBoundingClientRect(); });
+    svs.forEach(function (sv, i) {
+      var r = rs[i], dx = Math.round(r.left * dpr) / dpr - r.left, dy = Math.round(r.top * dpr) / dpr - r.top;
       if (Math.abs(dx) > .01 || Math.abs(dy) > .01) sv.style.transform = 'translate(' + dx.toFixed(3) + 'px,' + dy.toFixed(3) + 'px)';
     });
   });
