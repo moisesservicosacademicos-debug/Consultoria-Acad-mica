@@ -74,13 +74,16 @@
     }
     if (CA.hideTip) CA.hideTip(!nova); // mesma tela redesenhada: o card aberto pelo toque continua
     vw.innerHTML = html; vw._h = html;
+    var erp = !!vw.querySelector('.erp'); if (document.body.classList.contains('tem-erp') !== erp) document.body.classList.toggle('tem-erp', erp); // v4.27: substitui body:has(.erp)
     var sob = $('splash') && !$('splash').hidden; // ainda coberta pela abertura: entrar animada não tem função
     if (nova && !sob && !(CA.mov && CA.mov.emCurso)) { var vw0 = $('view'); vw0.classList.remove('vin'); void vw0.offsetWidth; vw0.classList.add('vin'); }
     document.querySelectorAll('#view details.grp[data-k]').forEach(function (dt) { if (keepOpen[dt.getAttribute('data-k')]) dt.open = true; });
     bindView();
+    // v4.27: a rolagem volta ao lugar ANTES de desenhar os gráficos, para que eles saibam quais estão na tela
+    // (os de fora da tela são desenhados logo em seguida, aos poucos). Os quadros têm altura fixa: a posição é a mesma.
+    if (scrollTop) window.scrollTo(0, 0); else if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
     CA.mountCharts($('view'));
     if (CA.bindRt) CA.bindRt($('view'));
-    if (scrollTop) window.scrollTo(0, 0); else if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
     if (foco && !nova) {
       var nf = $(foco.id);
       if (nf && nf !== document.activeElement) {
@@ -193,13 +196,21 @@
   function eh(title, more, extra, exp) { return '<div class="eh"><h2>' + title + '</h2>' + (extra || '') + (exp ? '<button type="button" class="eh-x" data-act="painelExp" data-k="' + exp + '" title="Expandir" aria-label="Expandir ' + title + '" data-al="Expandir ' + title + '"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><span class="eh-n" hidden></span></button>' : '') + (more ? '<a class="eh-m" href="#/' + more + '" aria-label="Abrir a página completa" title="Abrir a página completa">' + ic('chev') + '</a>' : '') + '</div>'; }
   /* listas do painel: mostra só as linhas inteiras que cabem; as demais ficam no "expandir" (+N) */
   CA.fitLists = function (root) {
-    (root || document).querySelectorAll('.erp .el-list').forEach(function (L) {
-      var kids = [].slice.call(L.children), btn = L.parentNode.querySelector('.eh-n'), n = 0, cut = false, lb = L.getBoundingClientRect().bottom;
-      kids.forEach(function (k) { k.style.display = ''; });
+    // v4.27: em três passos para todas as listas de uma vez (mostrar tudo, medir tudo, esconder o que não cabe).
+    // Antes cada lista alternava escrita e leitura, e o navegador recalculava o layout da página a cada lista.
+    var Ls = [].slice.call((root || document).querySelectorAll('.erp .el-list'));
+    Ls.forEach(function (L) { [].forEach.call(L.children, function (k) { if (k.style.display) k.style.display = ''; }); });
+    var planos = Ls.map(function (L) {
+      var kids = [].slice.call(L.children), lb = L.getBoundingClientRect().bottom, cut = false, n = 0, esconder = [];
       kids.forEach(function (k) {
         if (getComputedStyle(k).display === 'none') { n++; return; }
-        if (cut || k.getBoundingClientRect().bottom > lb + 0.5) { cut = true; k.style.display = 'none'; n++; }
+        if (cut || k.getBoundingClientRect().bottom > lb + 0.5) { cut = true; esconder.push(k); n++; }
       });
+      return { L: L, n: n, esconder: esconder };
+    });
+    planos.forEach(function (pl) {
+      pl.esconder.forEach(function (k) { k.style.display = 'none'; });
+      var btn = pl.L.parentNode.querySelector('.eh-n'), n = pl.n;
       if (btn) {
         btn.hidden = !n; btn.textContent = n ? '+' + n : '';
         var x = btn.parentNode, al = (n ? '+' + n + ' ' : '') + x.getAttribute('data-al'); // o nome lido inclui o "+6" que aparece

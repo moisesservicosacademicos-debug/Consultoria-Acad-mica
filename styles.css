@@ -2284,8 +2284,8 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 /* painel sem barra de rolagem no computador (v3.8.6) */
 @media (min-width: 1280px) and (min-height: 600px) {
   .erp { height: calc(100dvh - var(--hdr-h) - 52px) !important; }
-  body:has(.erp) { overflow: hidden; }
-  body:has(.erp) .main, body:has(.erp) main { overflow: hidden; }
+  body.tem-erp { overflow: hidden; } /* v4.27: classe posta pelo render, no lugar de body:has(.erp), que varria a página inteira a cada mudança */
+  body.tem-erp .main, body.tem-erp main { overflow: hidden; }
 }
 /* receita total: número grande + comparação em barras (v3.8.7) */
 .rt { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 0 6px; }
@@ -2856,7 +2856,7 @@ html { overflow-x: hidden; }
 .drawer-b::-webkit-scrollbar-thumb, .modal-b::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 28%, transparent); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 .drawer-b::-webkit-scrollbar-track, .modal-b::-webkit-scrollbar-track { background: transparent; }
 /* Com uma janela aberta, o aviso de atrasos sai da frente (volta ao fechar) para não cobrir a lista */
-body:has(#overlay:not([hidden])) .nt-alert { visibility: hidden; }
+body:has(> #overlay:not([hidden])) .nt-alert { visibility: hidden; }
 
 /* ================= Ponto e horas (v4.10.0) ================= */
 :root { --pnt: #5B6CF0; --pnt-on: #16A34A; --pnt-pausa: #D97706; --pnt-alerta: #DC2626; }
@@ -3022,7 +3022,7 @@ body:has(#overlay:not([hidden])) .nt-alert { visibility: hidden; }
   .pnt-dock .pnt-st small { font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pnt-dock .pnt-b { min-height: 46px; }
   .pnt-dock .pnt-more { display: none; }
-  .pnt-dock:has(.pnt-fab) { left: auto; background: none; }
+  .pnt-dock.so-fab { left: auto; background: none; }
   body.pnt-on .view { padding-bottom: 190px; }
   .pnt-tela { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } /* a barra inferior não cobre o fim das telas do ponto */
   body.pnt-on .toasts { bottom: calc(200px + env(safe-area-inset-bottom)); }
@@ -3592,7 +3592,7 @@ dd .chip { white-space: normal; max-width: 100%; }
 .pnt-tab tbody th { background: none; color: var(--ink); font-size: var(--fs-s); text-transform: none; letter-spacing: 0; position: static; }
 .pnt-tab thead th { background: none; }
 .pnt-tab .pnt-link { font-size: var(--fs-s); }
-body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-dock { visibility: hidden; }
+body:has(> #overlay:not([hidden])) > .pnt-dock, body:has(> #modal:not([hidden])) > .pnt-dock { visibility: hidden; }
 #view .pnt-tab th { background: transparent !important; }
 #view .pnt-tab tbody th { font-size: var(--fs-s); font-weight: 650; }
 #view .pnt-tab tbody th small { font-size: var(--fs-xs); font-weight: 500; }
@@ -3611,7 +3611,7 @@ body:has(#overlay:not([hidden])) .pnt-dock, body:has(#modal:not([hidden])) .pnt-
 .ix-b, .ix-i.on .ix-b, .ix-i:focus-visible .ix-b, .cf-tr { height: 14px; }
 .ix-f, .cf-tr i { background-image: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .06) 48%, rgba(11, 16, 48, .10)) !important; }
 @media (max-width: 600px) { .evk { padding: 12px 12px 0; } .evk-s { width: calc(100% + 24px); margin-left: -12px; margin-right: -12px; height: 30px; } .evk-i { width: 26px; height: 26px; border-radius: 8px; } }
-@media (max-width: 900px) { body:has(.pnt-dock:not([hidden]) .pnt-fab) #view { padding-bottom: 88px; } }
+@media (max-width: 900px) { body.pnt-fab-on #view { padding-bottom: 88px; } } /* v4.27: classe posta por ponto.js, no lugar de body:has() */
 #view .pnt-tab .pnt-sem { font-size: var(--fs-s); font-weight: 650; }
 
 /* ===== Acabamento dos anéis e das miniaturas (v4.15.1) ===== */

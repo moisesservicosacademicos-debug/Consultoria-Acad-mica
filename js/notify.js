@@ -9,9 +9,16 @@
   var REAVISO_MS = 60 * 60 * 1000; // reaviso enquanto o sistema fica aberto
   var fechadoAssin = null, fechadoEm = 0, ultimaAssin = '';
 
+  /* v4.27: a lista só muda quando a base muda (CA.M é recalculado) ou o dia vira; antes era refeita a cada troca
+     de tela. Os chamadores só leem a lista. */
+  var memoItens = { m: null, v: null };
   function itens() {
     if (!CA.S || !CA.S.data) return [];
-    var M = CA.M(), hoje = CA.today(), out = [];
+    var M0 = CA.M(); if (memoItens.m === M0 && memoItens.v) return memoItens.v;
+    var v = calcItens(M0); memoItens.m = M0; memoItens.v = v; return v;
+  }
+  function calcItens(M) {
+    var hoje = CA.today(), out = [];
     M.prazos.forEach(function (p) {
       if (!CA.isISO(p.prazo)) return;
       var d = CA.days(hoje, p.prazo); if (d == null || d > JANELA) return;
@@ -315,7 +322,7 @@
     var b = $('btnNotif'); if (!b || !CA.S.data) return;
     if (CA.push && !CA.push.synced) CA.push.sync();
     var T = itens(); contar(T);
-    var p = $('notifPanel'); pintar(p, painelHTML(T));
+    var p = $('notifPanel'); if (p && !p.hidden) pintar(p, painelHTML(T)); // painel fechado: não monta o HTML à toa
     // o alerta automático só aparece para o que já venceu; prazos a vencer ficam apenas na central
     var L = atrasados(T);
     ultimaAssin = L.map(function (n) { return n.k + '@' + n.dias; }).join('|');

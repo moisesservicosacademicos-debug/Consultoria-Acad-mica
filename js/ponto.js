@@ -31,7 +31,7 @@
     PT.dados = null; PT.erro = ''; PT.em = 0; PT.pend = null; PT.enviando = false; PT.falhou = false; PT.aberto = false; PT.carregando = false;
     var d = $('ptDock'); if (d) { d.hidden = true; d.innerHTML = ''; d._h = null; }
     var p = $('ptPill'); if (p) { p.hidden = true; p.innerHTML = ''; p._h = null; } // esquece o último texto: ao entrar de novo o botão é reescrito
-    document.body.classList.remove('pnt-on');
+    document.body.classList.remove('pnt-on', 'pnt-fab-on');
   };
 
   /* ---------- Servidor ---------- */
@@ -184,7 +184,9 @@
     if (dock._h !== h || (h && !dock.firstChild)) { dock.innerHTML = h; dock._h = h; }
     dock.hidden = !h;
     dock.classList.toggle('desk', desk);
-    dock.classList.toggle('so-fab', /^<button[^>]*class="pnt-fab"/.test(h)); // só o botão redondo: a área fixa encolhe junto
+    var soFab = /^<button[^>]*class="pnt-fab"/.test(h);
+    dock.classList.toggle('so-fab', soFab); // só o botão redondo: a área fixa encolhe junto
+    document.body.classList.toggle('pnt-fab-on', soFab); // v4.27: o espaço embaixo da tela sai desta classe, não de body:has()
     document.body.classList.toggle('pnt-on', !!h && mq.matches);
     if (pill) {
       var ph = CA.S.data && CA.S.user && !PT.semModulo ? htmlPill() : '';
