@@ -3,7 +3,7 @@
    Tudo é calculado por regras fixas a partir do que foi gravado; nada depende da memória do navegador. */
 'use strict';
 (function (CA) {
-  var esc = CA.esc, ic = CA.icon, dbr = CA.dbr, $ = CA.$;
+  var esc = CA.esc, ic = CA.icon, dbr = CA.dbr;
   var DS = 'portals';
   var ANTEC_PADRAO = 7;       // dias de antecedência do aviso de cada portal
   var HIST_MAX = 120;          // conferências guardadas por portal

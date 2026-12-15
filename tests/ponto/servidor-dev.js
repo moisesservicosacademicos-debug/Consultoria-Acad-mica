@@ -100,8 +100,16 @@ http.createServer(async function (req, res) {
       }
       if (p === '/__teste/mutate') {
         if (mutacoes[b.mid]) return json(res, 200, mutacoes[b.mid]);
-        var w2 = await workspace(), d = w2.data, conf = aplicarOps(d, b.ops || []);
-        var u = await pool.query("update public.app_workspace set data = $1, revision = revision + 1, updated_at = now() where id = 'nova_empresa_main' returning revision, updated_at", [JSON.stringify(d)]);
+        // como o motor oficial (v500): a linha da base fica travada durante a gravação, então duas gravações
+        // simultâneas (dois aparelhos) entram uma depois da outra e nenhuma perde a outra
+        var cx = await pool.connect(), u, conf;
+        try {
+          await cx.query('begin');
+          var w2 = (await cx.query("select data from public.app_workspace where id = 'nova_empresa_main' for update")).rows[0], d = w2.data;
+          conf = aplicarOps(d, b.ops || []);
+          u = await cx.query("update public.app_workspace set data = $1, revision = revision + 1, updated_at = now() where id = 'nova_empresa_main' returning revision, updated_at", [JSON.stringify(d)]);
+          await cx.query('commit');
+        } catch (e) { await cx.query('rollback').catch(function () {}); throw e; } finally { cx.release(); }
         mutacoes[b.mid] = { ok: true, confirmed: true, checks_ok: true, revision: Number(u.rows[0].revision), updated_at: u.rows[0].updated_at, confirmations: conf };
         return json(res, 200, mutacoes[b.mid]);
       }

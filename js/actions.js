@@ -1,7 +1,7 @@
 /* Ações: fichas, formulários e montagem das gravações pelo motor oficial */
 'use strict';
 (function (CA) {
-  var esc = CA.esc, brl = CA.brl, dbr = CA.dbr, ic = CA.icon, num = CA.num, r2 = CA.r2, $ = CA.$;
+  var esc = CA.esc, brl = CA.brl, dbr = CA.dbr, ic = CA.icon, num = CA.num, r2 = CA.r2;
   var MES = CA.MES, MES3 = CA.MES3;
 
   function opts(list, sel) { return list.map(function (v) { var val = Array.isArray(v) ? v[0] : v, lab = Array.isArray(v) ? v[1] : v; return '<option value="' + esc(val) + '"' + (val === sel ? ' selected' : '') + '>' + esc(lab) + '</option>'; }).join(''); }
