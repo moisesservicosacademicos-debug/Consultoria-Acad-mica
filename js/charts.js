@@ -218,7 +218,10 @@
     S.forEach(function (o) { s += '<g class="sl3" data-t="' + o.i + '"><path d="' + sec(o.a0, o.a1) + '" style="fill:url(#' + id + o.i + ')"/></g>'; });
     s += '<path class="x3" fill-rule="evenodd" fill="url(#' + id + 'g)" d="M' + f(cx - rx + 2) + ',' + cy + 'a' + f(rx - 2) + ',' + f(ry - 2) + ' 0 1 0 ' + f(2 * rx - 4) + ',0a' + f(rx - 2) + ',' + f(ry - 2) + ' 0 1 0 ' + f(4 - 2 * rx) + ',0ZM' + f(cx - ix - 2) + ',' + cy + 'a' + f(ix + 2) + ',' + f(iy + 2) + ' 0 1 0 ' + f(2 * ix + 4) + ',0a' + f(ix + 2) + ',' + f(iy + 2) + ' 0 1 0 ' + f(-2 * ix - 4) + ',0Z"/>';
     var best = S.slice().sort(function (a, b) { return b.p.v - a.p.v; })[0], pc = function (v) { return (Math.round(v / tot * 1000) / 10).toString().replace('.', ',') + '%'; };
-    if (ix >= 21) s += '<text class="vz-c" x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle" style="font-size:' + f(Math.max(11, Math.min(17, ix * .46))) + 'px">' + esc(pc(best.p.v)) + '</text><text class="vz-s" x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle">' + esc(best.p.label) + '</text>';
+    // centro: percentual e, logo abaixo, o rótulo (11 px), sem encostar um no outro; o rótulo só aparece se couber no furo
+    if (ix >= 21) { var fsc = f(Math.max(11, Math.min(17, ix * .46))), cabe = iy >= fsc * .45 + 13;
+      s += '<text class="vz-c" x="' + cx + '" y="' + f(cabe ? cy - 1 : cy + fsc * .35) + '" text-anchor="middle" style="font-size:' + fsc + 'px">' + esc(pc(best.p.v)) + '</text>'
+        + (cabe ? '<text class="vz-s" x="' + cx + '" y="' + f(cy + 12) + '" text-anchor="middle">' + esc(best.p.label) + '</text>' : ''); }
     var n = S.length, rh = Math.min(30, (H - 4) / n), y0 = (H - rh * n) / 2, x0 = W - lw;
     S.forEach(function (o, k) {
       var y = y0 + rh * k, mid = f(y + rh / 2);
@@ -285,7 +288,7 @@
   function drawCols(box, cfg) {
     var W = Math.max(220, box.clientWidth), H = Math.max(80, box.clientHeight || 150), S = cfg.series, n = cfg.cats.length;
     var mx = 1; S.forEach(function (se) { se.values.forEach(function (v) { mx = Math.max(mx, v || 0); }); });
-    var nk = niceTight(mx * 1.05, 0), lines = cfg.wrap ? 2 : 1, B = 8 + 11 * lines, T = cfg.legend ? 18 : 8, L = axisW(nk, false) - 2, R = 6;
+    var nk = niceTight(mx * 1.05, 0), lines = cfg.wrap ? 2 : 1, B = 12 + 11 * lines, T = cfg.legend ? 18 : 8, L = axisW(nk, false) - 2, R = 6;
     var ph = H - T - B; while (nk.hi / nk.step * 15 > ph && nk.step < nk.hi) { nk = { step: nk.step * 2, lo: 0, hi: Math.ceil(mx * 1.05 / (nk.step * 2)) * nk.step * 2 }; }
     var y = function (v) { return T + (H - T - B) * (1 - v / (nk.hi || 1)); }, st = (W - L - R) / n, cx = function (i) { return L + st * i + st / 2; };
     var gw = Math.min(st * .62, S.length > 1 ? 56 : 38), bw = gw / S.length;
@@ -298,8 +301,8 @@
       s += '<g class="col" data-i="' + i + '"><rect class="hl" x="' + (L + st * i + 1) + '" y="' + T + '" width="' + (st - 2) + '" height="' + (H - T - B) + '" rx="5"/>';
       S.forEach(function (se, k) { var vv = se.values[i] || 0; if (vv > 0) { var h = Math.max(2, y(0) - y(vv)), x = cx(i) - gw / 2 + bw * k + (S.length > 1 ? 1 : 0); var bwi = bw - (S.length > 1 ? 3 : 0); s += '<g class="cb">' + capsula(x, y(0) - h, bwi, h, 'url(#' + id + k + ')') + '</g>'; } });
       var lbl = String(cfg.cats[i]), maxc = Math.max(4, Math.floor((st - 4) / 5.5));
-      if (lines === 2 && lbl.length > maxc) { var w = lbl.split(' '), l1 = ''; while (w.length && (l1 + ' ' + w[0]).trim().length <= maxc) l1 = (l1 + ' ' + w.shift()).trim(); if (!l1) l1 = cut(w.shift(), (st - 4)); s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 13) + '" text-anchor="middle">' + esc(l1) + '</text><text class="xt" x="' + cx(i) + '" y="' + (H - B + 24) + '" text-anchor="middle">' + esc(cut(w.join(' '), st - 4)) + '</text>'; }
-      else s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 13) + '" text-anchor="middle">' + esc(cut(lbl, st - 4)) + '</text>';
+      if (lines === 2 && lbl.length > maxc) { var w = lbl.split(' '), l1 = ''; while (w.length && (l1 + ' ' + w[0]).trim().length <= maxc) l1 = (l1 + ' ' + w.shift()).trim(); if (!l1) l1 = cut(w.shift(), (st - 4)); s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 17) + '" text-anchor="middle">' + esc(l1) + '</text><text class="xt" x="' + cx(i) + '" y="' + (H - B + 28) + '" text-anchor="middle">' + esc(cut(w.join(' '), st - 4)) + '</text>'; }
+      else s += '<text class="xt" x="' + cx(i) + '" y="' + (H - B + 17) + '" text-anchor="middle">' + esc(cut(lbl, st - 4)) + '</text>';
       s += '</g>';
     }
     s += '<rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';

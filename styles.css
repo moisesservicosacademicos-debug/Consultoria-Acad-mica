@@ -2545,7 +2545,7 @@ button, .btn, .seg button { font-weight: 550; }
 .ev-leg i.ds { height: 0; width: 18px; background: none !important; border-top: 2px dashed var(--ev-avg); border-radius: 0; }
 .ev-leg i.pj { background: repeating-linear-gradient(135deg, var(--line-2, #cbd5e1) 0 3px, transparent 3px 6px) !important; border: 1px dashed var(--muted); }
 .ev-cap { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 6px; }
-.ev-note { color: var(--muted); font-size: 11.5px; margin-top: 8px; line-height: 1.4; }
+.ev-note { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
 .ev-dl { display: grid; grid-template-columns: 10px 1fr auto; gap: 5px 8px; align-items: center; font-size: 12.5px; margin-top: 8px; }
 .ev-dl .sw { width: 10px; height: 10px; border-radius: 3px; }
 .ev-dl .num { font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
@@ -2792,9 +2792,9 @@ body { letter-spacing: .01em; }
 .pr-ring-c b { line-height: 1.15; }
 /* tamanho mínimo legível para textos pequenos */
 .pr-ob-d small, .seg button, button small, .fn-fu, .tbl th, .ap-h small, .when span, .pr-dm, .pr-dg h3, .fn-st-h i, .fn-st-p, .fn-lv,
-.rt-l, .eh-n, .eh-c, .el-ch, .pr-cap, .r small, strong small, .pr-d small, .pr-ring-c span, .el-t small { font-size: 11.5px; }
+.rt-l, .eh-n, .eh-c, .el-ch, .pr-cap, .r small, strong small, .pr-d small, .pr-ring-c span, .el-t small { font-size: 12px; }
 .tbl td .sub { margin-top: 3px; }
-#view th, #view button small, #view .rt2 .rt-l, #view .rt-l, #view .r small, #view strong small { font-size: 11.5px !important; }
+#view th, #view button small, #view .rt2 .rt-l, #view .rt-l, #view .r small, #view strong small { font-size: 12px !important; } /* 12 px na escala única da v4.26.0 */
 #view th { line-height: 1.35; } .evp-h h2 { line-height: 1.3; }
 /* textos dentro dos gráficos: mínimo legível */
 .chart-box .acl .yt { font-size: 11px; }
@@ -3315,7 +3315,7 @@ dd .chip { white-space: normal; max-width: 100%; }
 [data-theme="dark"] .chart-box .vz-sombra { fill: rgba(0, 0, 0, .45); }
 .chart-box .vz-trilho { fill: color-mix(in srgb, var(--ranking-cor) 10%, transparent); }
 .chart-box .a3d .vz-c { fill: var(--ink); font-weight: 700; }
-.chart-box .a3d .vz-s { fill: var(--muted); font-size: 9.5px; }
+.chart-box .a3d .vz-s { fill: var(--muted); font-size: 11px; }
 .chart-box .a3d .cl-b { fill: transparent; stroke: none; }
 .chart-box .a3d .cl:hover .cl-b, .chart-box .a3d .cl.on .cl-b { fill: color-mix(in srgb, var(--c-blue) 11%, transparent); }
 .chart-box .a3d .cl-t { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; letter-spacing: 0; }
@@ -4155,3 +4155,48 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 /* App instalado: a tela do Android já mostra o monograma (o Android 12+ sempre desenha o ícone na abertura),
    então a página continua com ele aceso desde o primeiro quadro, sem acender de novo (evita um piscar na troca). */
 html.app .splash .sp-m { animation: none; }
+
+/* ===== Escala tipográfica única (v4.26.0). A auditoria encontrou ~40 tamanhos diferentes (muitos fracionados,
+   como 11,52, 12,48, 13,44, 21,6 e 27,36 px), herdados de versões sucessivas. Agora cada papel tem um tamanho:
+     10  números em bolhas (contadores)        11  rótulos mínimos (atalhos, barra inferior, selos)
+     12  apoio: cabeçalhos de tabela, legendas, botões de segmento, notas
+     13  texto secundário      14  texto e células      15  destaques de linha
+     16/17  título de seção (celular/computador)      21  título da página
+     números de destaque: 18, 20, 22, 26 e 32 (do menor indicador ao número principal)
+   Só tamanho de letra: cores, pesos, espaçamentos e comportamento seguem iguais. Reversível retirando este bloco. ===== */
+html .nb-c, html .bottomnav a > .badge, html .el .av { font-size: 10px !important; }
+html .tsearch kbd, html .nt-k b, html .snav .badge, html .bottomnav a > span:not(.badge), html .userpill .av { font-size: 11px !important; }
+html thead th, html .pr-ob .m small, html .fn-ri .m small, html .pr-ppi .m small, html .pr-row .m small, html .el-t small,
+html .pr-ob-d small, html .seg > button, html .seg.es > button, html .when.out > span, html .fn-lv, html .fn-fu, html .brand-t > span,
+html .fn-col > header small, html .rt-foot b, html .fn-k small, html .goal small, html .rt-var, html .na-f .btn.sm,
+html .fn-st small, html .fn-card-s, html .pr-in em, html th small, html td small, html .cf-rh small, html .cf-st small, html .na-h > div > span,
+html .na-f > span { font-size: 12px !important; }
+html .ap-h b, html .ix-s span, html .cf-g span, html .cf-nota span, html .rt-r b, html .pnt-none small, html .ev-cap { font-size: 13px !important; }
+html .nt-n, html .na-h > div > b, html .ix-n { font-size: 14px !important; }
+html .brand-t > b, html .when > b { font-size: 15px !important; }
+/* títulos */
+html .pr-head h1 { font-size: 21px !important; }
+html .ec > .eh h2, html .panel-h h2, html .evp-h h2, html .evr-h h2, html .pr-sec > .eh h2 { font-size: 17px !important; }
+/* números de destaque */
+html .kpi .vl, html .ledger .vl.sm, html .mnav .btn-ghost.sm { font-size: 18px !important; }
+html .ek .ek-t > b.num { font-size: 20px !important; }
+html .rt-big, html .pt-kpi > b.num, html .ledger .vl:not(.sm), html .fn-st > b.num { font-size: 22px !important; }
+html .pnt-k-v, html .fn-k > b.num, html .cf-st > div > b.num, html .pz-res > button > b.num, html .evk-v { font-size: 26px !important; }
+html .pz-num small { font-size: 22px !important; }
+@media (max-width: 600px) {
+  html .ec > .eh h2, html .panel-h h2, html .evp-h h2, html .evr-h h2, html .pr-sec > .eh h2 { font-size: 16px !important; }
+  html .rt-big, html .evk-v { font-size: 18px !important; }
+  html .pnt-k-v, html .fn-k > b.num, html .cf-st > div > b.num { font-size: 22px !important; }
+  html .pz-num small { font-size: 20px !important; }
+  html .cf-big { font-size: 28px !important; }
+}
+/* textos dos gráficos */
+.chart-box svg.bmov text.tv { font-size: 11px !important; }
+.chart-box svg.evcols text.xt.yr { font-size: 12px !important; }
+html .ev-note, html .rt-list .rt-r b { font-size: 13px !important; }
+html .fn-st-h i, html .eh-x .eh-n { font-size: 12px !important; }
+@media (max-width: 520px) { html .cli-ya th, html .cli-ya td { font-size: 12px !important; } }
+html .ar-tabs button { font-size: 12px !important; }
+/* Receita total no celular: o quadro herdava a altura fixa dos gráficos (190 px) e o conteúdo, mais baixo,
+   ficava com um vão vazio em cima e embaixo. Agora a altura acompanha o conteúdo. */
+@media (max-width: 760px) { .ag > .ap.ap-total .ap-b { height: 150px; } }
