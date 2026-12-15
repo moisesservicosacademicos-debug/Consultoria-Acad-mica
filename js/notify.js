@@ -93,7 +93,7 @@
   function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   var ondeTxt = function () { return P.movel() ? 'celular' : 'computador'; };
 
-  var swReg = null, swErro = null, esperaTeste = null;
+  var swReg = null, esperaTeste = null;
   /* Nenhuma etapa pode travar o botão: tudo tem tempo-limite e mensagem clara. */
   function limite(pr, ms, msg) {
     return new Promise(function (res, rej) {
@@ -104,8 +104,8 @@
   function registrarSW() {
     // caminho relativo: funciona no endereço principal e em cópias publicadas numa subpasta
     return navigator.serviceWorker.register(new URL('sw.js', location.href).href, { scope: './', updateViaCache: 'none' }).then(function (r) {
-      swReg = r; swErro = null; try { r.update(); } catch (e) {} return r;
-    }, function (e) { swErro = e; throw e; });
+      swReg = r; try { r.update(); } catch (e) {} return r;
+    });
   }
   if ('serviceWorker' in navigator) {
     registrarSW().then(function (r) { return r.pushManager && r.pushManager.getSubscription(); })

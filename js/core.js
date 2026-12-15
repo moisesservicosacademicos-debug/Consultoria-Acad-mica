@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.25.1',
+    version: '4.25.2',
     poll: 30000
   };
 
@@ -22,7 +22,7 @@ window.CA = window.CA || {};
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
-  var num = CA.num = function (v) {
+  CA.num = function (v) {
     if (typeof v === 'number') return isFinite(v) ? v : 0;
     var s = String(v == null ? '' : v).trim().replace(/[R$\s]/g, '');
     if (!s) return 0;
@@ -37,7 +37,7 @@ window.CA = window.CA || {};
     var n = Number(s);
     return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
   };
-  var r2 = CA.r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
+  CA.r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
   var fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   CA.brl = function (n) { return fmtBRL.format(Number(n) || 0); };
   CA.brl0 = function (n) { return fmtBRL.format(Number(n) || 0); }; // padrão único: sempre com centavos
