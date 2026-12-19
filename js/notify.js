@@ -14,8 +14,9 @@
   var memoItens = { m: null, v: null };
   function itens() {
     if (!CA.S || !CA.S.data) return [];
-    var M0 = CA.M(); if (memoItens.m === M0 && memoItens.v) return memoItens.v;
-    var v = calcItens(M0); memoItens.m = M0; memoItens.v = v; return v;
+    // v4.28: também refaz quando o dia de Brasília vira (os portais contam os dias por ele, não pelo relógio do aparelho)
+    var M0 = CA.M(), dia = CA.hojeBA ? CA.hojeBA() : ''; if (memoItens.m === M0 && memoItens.dia === dia && memoItens.v) return memoItens.v;
+    var v = calcItens(M0); memoItens.m = M0; memoItens.dia = dia; memoItens.v = v; return v;
   }
   function calcItens(M) {
     var hoje = CA.today(), out = [];
@@ -45,8 +46,9 @@
     if (n.dias === 1) return 'vence amanhã' + (n.hora ? ' às ' + esc(n.hora) : '');
     return 'vence em ' + n.dias + ' dias';
   }
-  /* Entregas, provas e agendamentos: aparecem a partir de 2 dias antes em amarelo (no dia, amarelo forte);
-     depois que o dia passa sem resolver, ficam vermelhos. Portais seguem a escala própria de portais.js. */
+  /* Entregas, provas e agendamentos (e eventos acadêmicos dos portais): aparecem a partir de 2 dias antes em amarelo
+     (no dia, amarelo forte); a conferência de portal aparece só no dia marcado (v4.28).
+     Depois que o dia passa sem resolver, ficam vermelhos. Portais seguem a escala própria de portais.js. */
   function sev(n) {
     if (n.semProg) return 'late';
     return n.dias < 0 ? 'late' : n.dias === 0 ? 'dhoje' : 'mid';
@@ -287,7 +289,7 @@
     return '<div class="nt-h"><div><b>Notificações</b><small>' + (L.length ? L.length + (L.length === 1 ? ' pendência' : ' pendências') + ' para acompanhar' : 'Tudo em dia') + '</small></div><span class="nt-pills">' + pills + '</span></div>'
       + pushBox()
       + (L.length ? '<div class="nt-l">' + sec('Em atraso', A) + sec('A vencer', prox) + '</div>'
-        : '<div class="nt-e"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b>Nenhuma notificação no momento</b><span>Você será avisado 2 dias antes de cada entrega, prova, agendamento e conferência de portal.</span></div>')
+        : '<div class="nt-e"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b>Nenhuma notificação no momento</b><span>Você será avisado 2 dias antes de cada entrega, prova e agendamento, e no próprio dia de cada conferência de portal.</span></div>')
       + '<div class="nt-f"><span>O sino conta só os atrasados</span><a href="#/agenda/prazos" data-nclose>Ver agenda <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>';
   }
   function abrirPainel() {
