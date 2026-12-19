@@ -3,6 +3,7 @@
 //   agendamentos que vencem em até 2 dias ou estão atrasados, enquanto não forem resolvidos.
 //   v3 (portais): inclui conferências de portais acadêmicos e eventos previstos nos portais
 //   (liberação de disciplina, prova, prazo de atividade, retorno do recesso) na mesma janela.
+//   v6: a conferência do portal só avisa no próprio dia marcado (sem aviso antecipado).
 // mode "test": chamado pelo app (usuário logado) para enviar uma notificação de teste.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -108,7 +109,10 @@ function pendencias(d: any, hoje: string): Item[] {
     const ret = normDate(p?.Recesso?.retorno); if (isISO(ret)) add(ret, "Retorno das aulas");
     for (const dt of Object.keys(g)) {
       const di = days(hoje, dt); if (di > JANELA) continue;
-      const conf = g[dt].includes("__conf"), evs = g[dt].filter((t) => t !== "__conf");
+      // v6: a conferência só avisa no dia marcado (e segue avisando se passar sem registro);
+      // antes disso, o aviso da data fica só com os eventos acadêmicos dela, se houver
+      const conf = di <= 0 && g[dt].includes("__conf"), evs = g[dt].filter((t) => t !== "__conf");
+      if (!conf && !evs.length) continue;
       const titulo = conf ? "Conferir portal " + inst + (evs.length ? " · " + evs.join(", ") : "") : evs.join(", ") + " · " + inst;
       out.push({ k: "pt:" + p._uid + ":" + dt, tipo: "portal", titulo, nome, data: dt, hora: "", dias: di, cod: inst });
     }

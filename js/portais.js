@@ -150,7 +150,10 @@
       p.itens.forEach(function (x) { (g[x.d] = g[x.d] || []).push(x); });
       Object.keys(g).forEach(function (d) {
         var L = g[d], dias = L[0].dias;
-        if (dias > (CA.JANELA_NOTIF || 2)) return; // mesma regra de toda a central: só a partir de 2 dias antes
+        if (dias > (CA.JANELA_NOTIF || 2)) return; // eventos do portal: mesma regra de toda a central, a partir de 2 dias antes
+        /* v4.28: a conferência do portal só entra no dia marcado (e continua avisando se passar sem registro);
+           nos dias anteriores o grupo fica só com os eventos acadêmicos da mesma data, se houver. */
+        if (dias > 0) { L = L.filter(function (x) { return x.k !== 'conf'; }); if (!L.length) return; }
         var conf = L.some(function (x) { return x.k === 'conf'; }), evs = L.filter(function (x) { return x.k !== 'conf'; });
         var titulo;
         if (conf) titulo = dias < 0 ? 'Conferência atrasada há ' + (-dias) + (dias === -1 ? ' dia' : ' dias') : dias === 0 ? 'Conferência programada para hoje' : 'Conferência do portal em ' + dbr(d);
@@ -580,7 +583,7 @@
       ['Mais adiante', 'in', function (p) { return p.diasConf > 7; }]
     ];
     var n = function (f) { return A.filter(f).length; };
-    var out = '<div class="page-head"><div><h1>Portais acadêmicos</h1><p>' + A.length + (A.length === 1 ? ' portal acompanhado' : ' portais acompanhados') + '. Confira só na data programada; o sistema avisa na central 2 dias antes.</p></div><div class="page-actions">'
+    var out = '<div class="page-head"><div><h1>Portais acadêmicos</h1><p>' + A.length + (A.length === 1 ? ' portal acompanhado' : ' portais acompanhados') + '. Confira só na data programada; a central avisa a conferência no próprio dia e os eventos acadêmicos 2 dias antes.</p></div><div class="page-actions">'
       + '<button type="button" class="btn primary" data-act="ptNew">' + ic('plus') + 'Adicionar portal</button></div></div>';
     out += '<div class="pt-kpis">'
       + kpi('Atrasadas', n(grupos[0][2]) + n(grupos[1][2]), 'out') + kpi('Hoje', n(grupos[2][2]), 'today') + kpi('Próximos 7 dias', n(grupos[3][2]), 'mid')
