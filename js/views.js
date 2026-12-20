@@ -524,13 +524,16 @@
   }
   VIEWS['clientes/acessos'] = function (M) {
     var out = head('Acessos de portal', 'Logins e senhas dos portais das faculdades. As senhas ficam ocultas até você pedir para ver.', btn(ic('plus') + 'Novo acesso', 'newAccess', 'primary'));
-    if (!M.access.length) return out + '<div class="panel">' + empty('Nenhum acesso cadastrado') + '</div>';
-    var rows = M.access.map(function (a) {
+    var L = M.accessVisiveis, nOc = M.access.length - L.length;
+    // acessos de mensalistas arquivados ou desativados continuam guardados; só a contagem aparece, sem nomes nem dados
+    var nota = nOc ? '<p class="muted acc-oc">' + nOc + (nOc === 1 ? ' acesso de mensalista arquivado ou desativado fica guardado' : ' acessos de mensalistas arquivados ou desativados ficam guardados') + ' fora desta lista e volta' + (nOc === 1 ? '' : 'm') + ' a aparecer quando o mensalista ficar ativo de novo.</p>' : '';
+    if (!L.length) return out + '<div class="panel">' + empty(M.access.length ? 'Nenhum acesso de mensalista ativo' : 'Nenhum acesso cadastrado') + '</div>' + nota;
+    var rows = L.map(function (a) {
       return '<tr><td><span class="strong">' + esc(a.nome) + '</span><span class="sub">' + esc(a.fac || '—') + '</span></td><td class="num">' + esc(a.login || '—') + (a.login ? ' ' + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.login) + '" aria-label="Copiar login"') : '') + '</td>'
         + '<td class="num"><span data-pw="' + esc(a.uid) + '">' + (a.senha ? '••••••••' : '—') + '</span>' + (a.senha ? ' ' + lbtn(ic('eye'), 'showPw', ' data-uid="' + esc(a.uid) + '" aria-label="Mostrar senha"') + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.senha) + '" aria-label="Copiar senha"') : '') + '</td>'
         + '<td class="act">' + lbtn(ic('edit') + 'Editar', 'editAccess', ' data-uid="' + esc(a.uid) + '"') + '</td></tr>';
     }).join('');
-    return out + '<div class="groups">' + grp('acessos', 'Acessos cadastrados', '', M.access.length, 'act', '', '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Aluno</th><th>Login</th><th>Senha</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') + '</div>';
+    return out + '<div class="groups">' + grp('acessos', 'Acessos cadastrados', '', L.length, 'act', '', '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Aluno</th><th>Login</th><th>Senha</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') + '</div>' + nota;
   };
 
   /* ---------- Mensalidades ---------- */
