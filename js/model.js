@@ -166,6 +166,16 @@
     M.access = arr(d, 'access').map(function (a) {
       return { r: a, uid: a._uid, nome: a['Nome do Aluno'] || '', fac: a.Faculdade || '', login: a['Login do Portal'] || '', senha: a['Senha do Portal'] || '', tel: a.WhatsApp || '', cid: a._clientId || '' };
     }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+    /* v4.29: a seção Acessos de portal mostra só os acessos de quem está ativo. Saem da lista (sem apagar nada) os acessos
+       de mensalista arquivado (cadastro "Recorrente arquivado") ou desativado (mensalidade pausada ou cancelada); voltam
+       sozinhos quando o cadastro é desarquivado e a mensalidade reativada. Acesso de quem não é mensalista segue visível. */
+    var rcSit = {}; // aluno com mais de um registro de mensalidade: basta um ativo para contar como ativo
+    M.rcl.forEach(function (x) { if (x.cid) rcSit[x.cid] = rcSit[x.cid] === 'Ativo' || x.status === 'Ativo' ? 'Ativo' : x.status; });
+    M.access.forEach(function (a) {
+      var c = a.cid ? M.cById[a.cid] : null, st = a.cid ? rcSit[a.cid] : null;
+      a.oculto = !!((c && c.tipo === 'Recorrente arquivado') || (st && st !== 'Ativo'));
+    });
+    M.accessVisiveis = M.access.filter(function (a) { return !a.oculto; });
     M.serviceNames = (function () {
       var set = {};
       M.catalog.forEach(function (c) { if (c.status === 'Ativo' && c.nome) set[c.nome] = 1; });

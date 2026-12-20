@@ -4200,3 +4200,6 @@ html .ar-tabs button { font-size: 12px !important; }
 /* Receita total no celular: o quadro herdava a altura fixa dos gráficos (190 px) e o conteúdo, mais baixo,
    ficava com um vão vazio em cima e embaixo. Agora a altura acompanha o conteúdo. */
 @media (max-width: 760px) { .ag > .ap.ap-total .ap-b { height: 150px; } }
+
+/* v4.29: aviso de acessos guardados fora da lista (mensalistas arquivados ou desativados) */
+.acc-oc { margin: 10px 4px 0; font-size: var(--fs-s); }
