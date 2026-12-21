@@ -4232,6 +4232,24 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 
 /* v4.31: Acessos de portal agrupados por instituição */
 .acc-res { margin: 0 4px 12px; font-size: var(--fs-s); }
-.acc-tbl td:first-child { width: 36%; }
-@media (max-width: 760px) { .acc-tbl td:first-child { width: auto; } }
+/* colunas com a mesma largura em todas as instituições (o tamanho do login não muda o desenho da tabela) */
+@media (min-width: 761px) {
+  .acc-tbl { table-layout: fixed; width: 100%; }
+  .acc-tbl th:nth-child(1) { width: 24%; } .acc-tbl th:nth-child(2) { width: 36%; } .acc-tbl th:nth-child(3) { width: 28%; } .acc-tbl th:nth-child(4) { width: 12%; }
+}
+/* v4.31.1: valor + botões numa linha que quebra no próprio valor; nada alarga a tabela */
+.acc-tbl .acc-c { white-space: normal; }
+.acc-tbl .acc-w { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.acc-tbl .acc-v { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.acc-tbl .acc-b { flex: none; display: inline-flex; gap: 2px; white-space: nowrap; }
+.acc-tbl .acc-n .strong { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  /* cartão: nome e Editar na 1ª linha; login e senha em linhas inteiras, com rótulo, abaixo */
+  .tbl.stack.acc-tbl tr { grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 6px; }
+  .tbl.stack.acc-tbl td.acc-n { grid-column: 1; grid-row: 1; min-width: 0; }
+  .tbl.stack.acc-tbl td.act { grid-column: 2; grid-row: 1; }
+  .tbl.stack.acc-tbl td.acc-c { grid-column: 1 / -1; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 0 8px; text-align: left; min-width: 0; }
+  .tbl.stack.acc-tbl td.acc-c::before { content: attr(data-l); font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+  .tbl.stack.acc-tbl .acc-v { flex: 1 1 auto; }
+}
 

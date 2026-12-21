@@ -550,9 +550,15 @@
       g.itens.sort(function (x, y) { return cmp(x.nome, y.nome) || cmp(x.login, y.login) || cmp(x.uid, y.uid); });
       return g;
     }).sort(function (x, y) { return (x.k ? 0 : 1) - (y.k ? 0 : 1) || cmp(x.nome, y.nome); }); // sem instituição vai por último
+    // e-mail longo quebra de preferência logo depois do @ (só no desenho; o valor copiado é o original);
+    // se ainda não couber, quebra onde precisar, sem alargar a tabela
+    var quebraLogin = function (t) { return t ? esc(t).replace(/@/g, '@<wbr>') : '—'; };
     var linhaAcc = function (a) {
-      return '<tr data-acc="' + esc(a.uid) + '"><td><span class="strong">' + esc(a.nome || '(sem nome)') + '</span></td><td class="num">' + esc(a.login || '—') + (a.login ? ' ' + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.login) + '" aria-label="Copiar login"') : '') + '</td>'
-        + '<td class="num"><span data-pw="' + esc(a.uid) + '">' + (a.senha ? '••••••••' : '—') + '</span>' + (a.senha ? ' ' + lbtn(ic('eye'), 'showPw', ' data-uid="' + esc(a.uid) + '" aria-label="Mostrar senha"') + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.senha) + '" aria-label="Copiar senha"') : '') + '</td>'
+      /* v4.31.1: login e senha quebram linha quando não cabem (e-mails longos de algumas faculdades), em vez de
+         alargar a tabela e exigir rolagem lateral; os botões ficam sempre ao lado do valor */
+      return '<tr data-acc="' + esc(a.uid) + '"><td class="acc-n"><span class="strong">' + esc(a.nome || '(sem nome)') + '</span></td>'
+        + '<td class="num acc-c" data-l="Login"><span class="acc-w"><span class="acc-v">' + quebraLogin(a.login) + '</span>' + (a.login ? '<span class="acc-b">' + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.login) + '" aria-label="Copiar login"') + '</span>' : '') + '</span></td>'
+        + '<td class="num acc-c" data-l="Senha"><span class="acc-w"><span class="acc-v" data-pw="' + esc(a.uid) + '">' + (a.senha ? '••••••••' : '—') + '</span>' + (a.senha ? '<span class="acc-b">' + lbtn(ic('eye'), 'showPw', ' data-uid="' + esc(a.uid) + '" aria-label="Mostrar senha"') + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.senha) + '" aria-label="Copiar senha"') + '</span>' : '') + '</span></td>'
         + '<td class="act">' + lbtn(ic('edit') + 'Editar', 'editAccess', ' data-uid="' + esc(a.uid) + '"') + '</td></tr>';
     };
     var secoes = grupos.map(function (g) {

@@ -97,6 +97,27 @@ with sync_playwright() as p:
     chk('390 px: botões de copiar/mostrar visíveis', cel.is_visible('#view [data-act="showPw"][data-uid="acc_tai_2"]'))
     cel.screenshot(path='/tmp/acc_inst_390.png'); pc.click('#view details.grp[data-k="acc:estacio"] summary'); pc.wait_for_timeout(200); pc.screenshot(path='/tmp/acc_inst_1440.png', full_page=False)
 
+    # v4.31.1: e-mail longo (como os da Cruzeiro do Sul) não pode gerar rolagem lateral em nenhuma largura;
+    # o texto mostrado e o valor copiado continuam iguais ao gravado; login com código HTML não vira HTML
+    LONGO = 'aluna.exemplo.sobrenome.comprido@cruzeirodosul.edu.br'
+    pc.evaluate(GRAVAR, [acc('acc_tai_l', 'TA1', 'Bruno Teste', 'Cruzeiro do Sul', LONGO, 'Senha#Comprida-2026'),
+                         acc('acc_tai_x', 'TA2', 'Álvaro Teste', 'Cruzeiro do Sul', '<img src=x onerror=alert(1)>@x.br', 'abc')])
+    for w, mob in ((320, True), (390, True), (768, True), (1024, False), (1440, False)):
+        pg = abrir(w, mob); ver(pg)
+        pg.evaluate("document.querySelectorAll('#view details.grp').forEach(d => d.open = true); document.querySelectorAll('[data-act=showPw]').forEach(b => b.click())")
+        pg.wait_for_timeout(200)
+        r = pg.evaluate("""() => ({ rol: [...document.querySelectorAll('#view .acc-insts .tbl-wrap')].filter(t => t.scrollWidth > t.clientWidth + 1).length,
+            pag: document.documentElement.scrollWidth - innerWidth,
+            fora: [...document.querySelectorAll('#view .acc-tbl td *')].filter(e => { const a = e.getBoundingClientRect(), q = e.closest('details').getBoundingClientRect(); return a.width && (a.right > q.right + .5 || a.left < q.left - .5); }).length,
+            cols: [...document.querySelectorAll('#view .acc-tbl thead')].map(h => [...h.querySelectorAll('th')].map(t => Math.round(t.getBoundingClientRect().left)).join(',')) })""")
+        chk(f'{w}px: login longo sem rolagem lateral e nada para fora do cartão', r['rol'] == 0 and r['pag'] <= 0 and r['fora'] == 0, str(r))
+        if not mob or w >= 761: chk(f'{w}px: colunas alinhadas igual em todas as instituições', len(set(r['cols'])) == 1, str(set(r['cols'])))
+        if w == 390:
+            chk('texto do login igual ao gravado (quebra só no desenho)', pg.evaluate("document.querySelector('[data-acc=\"acc_tai_l\"] .acc-c .acc-v').textContent") == LONGO)
+            chk('botão copiar leva o login original', pg.evaluate("document.querySelector('[data-acc=\"acc_tai_l\"] [aria-label=\"Copiar login\"]').getAttribute('data-v')") == LONGO)
+            chk('login com código HTML aparece como texto', pg.evaluate("!document.querySelector('#view img[src=x]') && document.querySelector('[data-acc=\"acc_tai_x\"] .acc-v').textContent.startsWith('<img')"))
+        pg.context.close()
+
     # integridade: registros de acesso intactos (só o que o teste mudou)
     r = pc.evaluate("() => CA.S.data.access.find(a => a._uid === 'acc_tai_2')")
     chk('registro do acesso intacto (faculdade com a grafia original, login, senha, vínculo)', r['Faculdade'] == 'UniCesumar ' and r['Senha do Portal'] == 's3nha-ficticia' and r['_clientId'] == 'TA2')
