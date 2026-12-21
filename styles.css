@@ -4205,3 +4205,28 @@ html .ar-tabs button { font-size: 12px !important; }
 
 /* v4.29: aviso de acessos guardados fora da lista (mensalistas arquivados ou desativados) */
 .acc-oc { margin: 10px 4px 0; font-size: var(--fs-s); }
+
+/* v4.30: indicador do sino. Círculo vermelho no canto superior direito do sino, número branco centralizado.
+   1 ou 2 algarismos: círculo de 18 px; "99+": cápsula da mesma altura. Contorno da cor da barra para destacar do fundo. */
+.nbell .nb-c {
+  position: absolute; top: -7px; right: -7px; left: auto; box-sizing: border-box;
+  min-width: 18px; height: 18px; padding: 0; border-radius: 9px;
+  display: grid; place-items: center; background: var(--selo); color: #fff;
+  font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; text-align: center;
+  box-shadow: 0 0 0 2px #2557B5; pointer-events: none;
+}
+.nbell .nb-c.mx { padding: 0 4px; }
+.nbell .nb-c[hidden] { display: none; }
+html .nbell .nb-c { font-size: 10.5px !important; }
+html .nbell .nb-c.mx { font-size: 9.5px !important; }
+/* cartão não lido: ponto azul que marca como lida ao tocar (área de toque de 32 px) */
+.nc-top .nc-lida { margin-left: auto; } /* o ponto fica junto do selo de prazo, à direita */
+.nc-lida { flex: none; width: 32px; height: 32px; margin: -8px -4px -8px 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.nc-lida i { width: 9px; height: 9px; border-radius: 50%; background: var(--info); box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 18%, transparent); transition: transform .15s; }
+.nc-lida:hover i, .nc-lida:focus-visible i { transform: scale(1.25); }
+.nc-lida:focus-visible { outline: 2px solid var(--info); outline-offset: -4px; }
+.nc.nova .nc-title { font-weight: 700; }
+.nt-rd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px 10px; font-size: var(--fs-xs); color: var(--muted); }
+.nt-rd-b { border: 0; background: transparent; padding: 6px 0; font: inherit; font-size: var(--fs-xs); font-weight: 650; color: var(--info); cursor: pointer; }
+.nt-rd-b:hover { text-decoration: underline; }
+

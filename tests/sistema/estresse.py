@@ -129,7 +129,7 @@ with sync_playwright() as p:
     pg.evaluate("CA.action('newSv', { getAttribute: () => null })"); pg.wait_for_selector('#modal #sC_q')
     cli = pg.evaluate("CA.M().clients[5].id")
     pg.fill('#sC_q', cli); pg.wait_for_timeout(150); pg.keyboard.press('Enter'); pg.fill('#sS', 'Artigo científico'); pg.fill('#sT', '500,00')
-    pg.fill('#sPz', '2026-12-20')
+    pg.fill('#sPz', (__import__('datetime').date.today() + __import__('datetime').timedelta(days=30)).isoformat())  # prazo sempre no futuro (a data fixa venceu em 20/12/2026)
     if pg.locator('#sPg').count():
         opcoes = pg.eval_on_selector('#sPg', "s => [...s.options].map(o => o.value)")
         alvo = [o for o in opcoes if o and o not in ('nao', 'não', 'none', '0')]

@@ -1,6 +1,6 @@
 /* Central de notificações: avisa entregas, provas e trabalhos agendados
    que vencem em até 2 dias (ou já venceram) enquanto não forem resolvidos.
-   O número vermelho do sino e o alerta automático contam só os atrasados. */
+   O número vermelho do sino conta as notificações não lidas (v4.30); o alerta automático continua só com os atrasados. */
 'use strict';
 (function (CA) {
   var esc = CA.esc, $ = CA.$;
@@ -75,8 +75,11 @@
     }
     var acao = n.tipo === 'entrega' && n.abrir[0] === 'sv' ? 'Concluir' : 'Resolver';
     var ini = (String(n.nome || '?').trim().charAt(0) || '?').toUpperCase();
-    return '<article class="nc ' + sev(n) + '">'
-      + '<div class="nc-top"><span class="nc-type"><span class="nc-ic">' + ICO[n.tipo] + '</span>' + rotulo(n) + '</span><span class="nc-badge">' + quandoCurto(n) + '</span></div>'
+    var ch = chaveLida(n), nova = !lidasSet()[ch];
+    return '<article class="nc ' + sev(n) + (nova ? ' nova' : '') + '" data-nkey="' + esc(ch) + '">'
+      + '<div class="nc-top"><span class="nc-type"><span class="nc-ic">' + ICO[n.tipo] + '</span>' + rotulo(n) + '</span>'
+      + (nova ? '<button type="button" class="nc-lida" data-nlida="' + esc(ch) + '" aria-label="Marcar como lida" title="Marcar como lida"><i aria-hidden="true"></i></button>' : '')
+      + '<span class="nc-badge">' + quandoCurto(n) + '</span></div>'
       + '<b class="nc-title">' + esc(n.titulo) + '</b>'
       + '<div class="nc-meta"><span class="nc-av">' + esc(ini) + '</span><span class="nc-who" title="' + esc(n.nome || '') + '">' + esc(n.nome || 'Sem cliente') + '</span></div>'
       + '<div class="nc-foot">' + (n.data ? '<span class="nc-date">' + CA.dbr(n.data) + '</span>' : '<span></span>') + (n.cod && n.cod.toLowerCase() !== rotulo(n).toLowerCase() ? '<span class="nc-code">' + esc(n.cod) + '</span>' : '')
@@ -234,21 +237,81 @@
     return '<div class="np"><span class="np-st"><i></i>Avisos desativados neste ' + onde + '</span><div class="np-b"><button type="button" class="btn sm primary" data-np="on">Ativar</button></div></div>';
   }
 
-  /* O número vermelho do sino conta só o que já venceu sem resolver (atrasados).
-     O que ainda vai vencer aparece na central, em amarelo, mas não entra na contagem. */
   function atrasados(L) { return L.filter(function (n) { return n.dias < 0; }); }
   CA.notificacoesAtrasadas = function () { return atrasados(itens()); };
+
+  /* ---------- Lidas e não lidas (v4.30) ----------
+     Cada notificação é lida por etapa: "a vencer", "vence hoje" e "em atraso". Ler um aviso de prazo próximo não
+     esconde o aviso de quando ele vencer hoje ou atrasar: cada etapa volta como não lida. Abrir a central não marca
+     nada; marca o botão de cada cartão, o "Marcar todas como lidas" e o Abrir/Resolver do próprio cartão.
+     As marcações ficam na base (conjunto notificationReads) e valem em todos os aparelhos; enquanto a gravação não
+     é confirmada, ficam guardadas neste aparelho e já contam no sino. */
+  var DS_LIDAS = 'notificationReads', LS_LIDAS = 'ca_notif_lidas_pend';
+  function fase(n) { return n.dias < 0 ? 'atraso' : n.dias === 0 ? 'hoje' : 'prox'; }
+  function chaveLida(n) { return n.k + '@' + fase(n); }
+  CA.chaveNotificacao = chaveLida;
+  var pend = (function () { try { var o = JSON.parse(localStorage.getItem(LS_LIDAS) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+  function salvarPend() { try { localStorage.setItem(LS_LIDAS, JSON.stringify(pend)); } catch (e) {} }
+  function regsLidas() { var d = CA.S && CA.S.data; return d && Array.isArray(d[DS_LIDAS]) ? d[DS_LIDAS] : []; }
+  function lidasSet() {
+    var s = {}; regsLidas().forEach(function (r) { if (r && r.chave) s[r.chave] = 1; });
+    Object.keys(pend).forEach(function (k) { s[k] = 1; });
+    return s;
+  }
+  function naoLidas(L) { var s = lidasSet(); return L.filter(function (n) { return !s[chaveLida(n)]; }); }
+  CA.notificacoesNaoLidas = function () { return naoLidas(itens()); };
+  function uidLida(k) { var h = 5381; for (var i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; return 'nr_' + h.toString(36) + '_' + k.length; }
+  var gravando = false, tentar = null;
+  function marcarLidas(chaves) {
+    var s = lidasSet(), novo = false;
+    chaves.forEach(function (k) { if (!s[k]) { pend[k] = 1; novo = true; } });
+    if (!novo) return;
+    salvarPend(); CA.atualizarNotificacoes(); gravarLidas();
+  }
+  /* grava as marcações pendentes; se outra gravação estiver em andamento ou a conexão cair, tenta de novo depois */
+  async function gravarLidas() {
+    clearTimeout(tentar); tentar = null;
+    if (gravando || !CA.S || !CA.S.data || !Object.keys(pend).length) return;
+    if (CA.S.busy) { tentar = setTimeout(gravarLidas, 700); return; }
+    gravando = true;
+    try {
+      await CA.fresh();
+      var srv = {}; regsLidas().forEach(function (r) { if (r && r.chave) srv[r.chave] = r; });
+      var atuais = {}; itens().forEach(function (n) { atuais[chaveLida(n)] = 1; });
+      var ts = CA.ts(), ops = [];
+      Object.keys(pend).forEach(function (k) { if (!atuais[k]) delete pend[k]; }); // aviso que já saiu da central: nada a gravar
+      Object.keys(pend).forEach(function (k) {
+        if (srv[k]) return;
+        ops.push({ type: 'upsert', dataset: DS_LIDAS, uid: uidLida(k), record: Object.assign({ _uid: uidLida(k), chave: k, lidaEm: ts }, CA.editor(ts)) });
+      });
+      // limpeza: marcações de avisos que já saíram da central (resolvidos ou que mudaram de etapa)
+      regsLidas().forEach(function (r) { if (r && r._uid && r.chave && !atuais[r.chave]) ops.push({ type: 'delete', dataset: DS_LIDAS, uid: r._uid }); });
+      if (ops.length) {
+        if (CA.S.busy) { gravando = false; tentar = setTimeout(gravarLidas, 700); return; }
+        await CA.commit(ops, 'notificacao-lida');
+      }
+      var s2 = {}; regsLidas().forEach(function (r) { if (r && r.chave) s2[r.chave] = 1; });
+      Object.keys(pend).forEach(function (k) { if (s2[k]) delete pend[k]; });
+      salvarPend();
+    } catch (e) {
+      tentar = setTimeout(gravarLidas, 30000); // continua valendo neste aparelho; grava quando der
+    } finally { gravando = false; CA.atualizarNotificacoes(); }
+  }
+  CA.gravarNotificacoesLidas = gravarLidas;
+
   function contar(L) {
     var b = $('btnNotif'), c = $('notifCount'); if (!b || !c) return;
-    var n = atrasados(L).length, prox = L.length - n;
-    var tx = String(n > 99 ? '99+' : n); if (c.textContent !== tx) c.textContent = tx; if (c.hidden !== !n) c.hidden = !n;
+    var n = naoLidas(L).length, atr = atrasados(L).length;
+    var tx = n > 99 ? '99+' : String(n); if (c.textContent !== tx) c.textContent = tx; if (c.hidden !== !n) c.hidden = !n;
+    c.classList.toggle('mx', n > 99); c.classList.toggle('dd', n > 9 && n <= 99);
     b.classList.toggle('has', !!n);
-    var bt = (n ? n + (n === 1 ? ' item em atraso' : ' itens em atraso') : 'Nada em atraso')
-      + (prox ? ' · ' + prox + (prox === 1 ? ' próximo do prazo' : ' próximos do prazo') : '');
+    var bt = (n ? n + (n === 1 ? ' notificação não lida' : ' notificações não lidas') : 'Nenhuma notificação não lida')
+      + (atr ? ' · ' + atr + (atr === 1 ? ' em atraso' : ' em atraso') : '');
     if (b.title !== bt) b.title = bt;
     // o nome lido pelo leitor de tela contém o número que aparece no sino
-    var al = n ? tx + ' Notificações em atraso' : 'Notificações'; if (b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al);
-    var dt = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\+?\)\s*/, '');
+    // começa pelo texto visível ("22 Notificações"), como pede a regra de acessibilidade, e diz o que o número é
+    var al = n ? tx + ' Notificações ' + (n === 1 ? 'não lida' : 'não lidas') : 'Notificações'; if (b.getAttribute('aria-label') !== al) b.setAttribute('aria-label', al);
+    var dt = (n ? '(' + tx + ') ' : '') + document.title.replace(/^\(\d+\+?\)\s*/, '');
     if (document.title !== dt) document.title = dt;
   }
   /* redesenha o painel sem perder a posição da rolagem (e não redesenha se nada mudou) */
@@ -282,15 +345,16 @@
 
   /* ---------- Sino no cabeçalho + painel ---------- */
   function painelHTML(L) {
-    var A = atrasados(L), prox = L.filter(function (n) { return n.dias >= 0; });
+    var A = atrasados(L), prox = L.filter(function (n) { return n.dias >= 0; }), nl = naoLidas(L).length;
     var pills = (A.length ? '<span class="nt-pill late">' + A.length + ' em atraso</span>' : '<span class="nt-pill ok">Nada em atraso</span>')
       + (prox.length ? '<span class="nt-pill">' + prox.length + ' a vencer' + '</span>' : '');
     var sec = function (t, lista) { return lista.length ? '<div class="nt-sec"><span>' + t + '</span><em>' + lista.length + '</em></div>' + lista.map(function (n) { return linha(n); }).join('') : ''; };
     return '<div class="nt-h"><div><b>Notificações</b><small>' + (L.length ? L.length + (L.length === 1 ? ' pendência' : ' pendências') + ' para acompanhar' : 'Tudo em dia') + '</small></div><span class="nt-pills">' + pills + '</span></div>'
+      + (nl ? '<div class="nt-rd"><span>' + nl + (nl === 1 ? ' não lida' : ' não lidas') + '</span><button type="button" class="nt-rd-b" data-nlidas>Marcar todas como lidas</button></div>' : '')
       + pushBox()
       + (L.length ? '<div class="nt-l">' + sec('Em atraso', A) + sec('A vencer', prox) + '</div>'
         : '<div class="nt-e"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b>Nenhuma notificação no momento</b><span>Você será avisado 2 dias antes de cada entrega, prova e agendamento, e no próprio dia de cada conferência de portal.</span></div>')
-      + '<div class="nt-f"><span>O sino conta só os atrasados</span><a href="#/agenda/prazos" data-nclose>Ver agenda <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>';
+      + '<div class="nt-f"><span>O número no sino mostra as não lidas</span><a href="#/agenda/prazos" data-nclose>Ver agenda <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>';
   }
   function abrirPainel() {
     var p = $('notifPanel'), b = $('btnNotif');
@@ -322,6 +386,7 @@
 
   CA.atualizarNotificacoes = function () {
     var b = $('btnNotif'); if (!b || !CA.S.data) return;
+    if (!gravando && !tentar && Object.keys(pend).length) tentar = setTimeout(gravarLidas, 1500); // marcações que ficaram só neste aparelho
     if (CA.push && !CA.push.synced) CA.push.sync();
     var T = itens(); contar(T);
     var p = $('notifPanel'); if (p && !p.hidden) pintar(p, painelHTML(T)); // painel fechado: não monta o HTML à toa
@@ -350,6 +415,7 @@
   /* Eventos */
   function acao(el) {
     var act = el.getAttribute('data-nact'); if (!act) return;
+    var card = el.closest('[data-nkey]'); if (card) marcarLidas([card.getAttribute('data-nkey')]); // abrir ou resolver conta como lida
     fecharPainel(); fecharAlerta(true);
     CA.action(act, el);
   }
@@ -359,6 +425,8 @@
     var inP = t.closest('#notifPanel'), inA = t.closest('#notifAlert');
     if (inP || inA) {
       var el = t.closest('[data-nact]'); if (el) return acao(el);
+      var lb = t.closest('[data-nlida]'); if (lb) return marcarLidas([lb.getAttribute('data-nlida')]);
+      if (t.closest('[data-nlidas]')) return marcarLidas(itens().map(chaveLida));
       if (t.closest('[data-nx]')) return fecharAlerta(true);
       if (t.closest('[data-nall]')) return abrirPainel();
       if (t.closest('[data-nclose]')) return fecharPainel();
