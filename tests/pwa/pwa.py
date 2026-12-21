@@ -124,7 +124,10 @@ with sync_playwright() as p:
     ok(pg4.evaluate("getComputedStyle(document.getElementById('splash')).backgroundColor") == 'rgb(31, 78, 158)', 'abertura do sistema no mesmo azul da abertura do Android')
     pg4.fill('#lgEmail', 'teste@exemplo.dev'); pg4.fill('#lgPass', 'senha-teste'); pg4.click('#lgBtn')
     pg4.wait_for_function("CA.S.data && !document.getElementById('app').hidden")
-    pg4.wait_for_timeout(900)  # a abertura esmaece em ~0,45 s depois que a tela é montada
+    # desde a v4.25.1 a animação da abertura no celular termina a passada inteira antes de sair (até ~3,5 s);
+    # o tempo fixo de 0,9 s só passava quando a base carregava antes de a animação começar
+    try: pg4.wait_for_function("document.getElementById('splash').hidden", timeout=6000)
+    except Exception: pass
     ok(pg4.is_hidden('#splash'), 'abertura some depois que a base carrega')
     pg4.goto(DEV + '/#/clientes'); pg4.wait_for_timeout(500)
     hash0 = pg4.evaluate('location.hash')
