@@ -65,9 +65,9 @@ async function rpc(uid, fn, args) {
 async function workspace() { var r = await pool.query("select data, revision, updated_at from public.app_workspace where id = 'nova_empresa_main'"); return r.rows[0]; }
 
 /* Mesma lista de conjuntos aceitos pelo motor oficial (public.consultoria_workspace_mutate_v496,
-   com 'resources' da migração 20261213180000_central_recursos.sql). Conjunto fora da lista: o banco
+   com 'resources' da migração 20261213180000_central_recursos.sql e 'notificationReads' da 20261221100000_notificacoes_lidas.sql). Conjunto fora da lista: o banco
    ignora a operação e a conferência final falha; aqui a gravação é recusada do mesmo jeito. */
-var CONJUNTOS = ['clients', 'serviceCatalog', 'crm', 'access', 'schedules', 'deadlines', 'recurringClients', 'recurringPayments', 'services', 'servicePayments', 'financeEntries', 'whatsappManualHistory', 'portals', 'resources'];
+var CONJUNTOS = ['clients', 'serviceCatalog', 'crm', 'access', 'schedules', 'deadlines', 'recurringClients', 'recurringPayments', 'services', 'servicePayments', 'financeEntries', 'whatsappManualHistory', 'portals', 'resources', 'notificationReads'];
 function aplicarOps(d, ops) {
   var conf = [];
   ops.forEach(function (o) {
