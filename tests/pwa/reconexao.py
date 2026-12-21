@@ -57,7 +57,7 @@ with sync_playwright() as p:
         # 2) rede lenta: indicador de carregamento durante a verificação
         c.set_offline(False)
         def lento(route):
-            time.sleep(1.2); route.continue_()
+            time.sleep(2.5); route.continue_()  # tempo folgado: com a máquina ocupada, 1,2 s às vezes acabava antes da conferência dos cliques
         c.route('**/manifest.webmanifest?conexao=*', lento)
         # a volta da rede dispara a conferência automática; espera ela terminar para testar o clique isolado
         pg.wait_for_selector('#loginForm', timeout=15000)
