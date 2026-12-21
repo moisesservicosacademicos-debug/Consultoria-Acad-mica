@@ -4230,3 +4230,8 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 .nt-rd-b { border: 0; background: transparent; padding: 6px 0; font: inherit; font-size: var(--fs-xs); font-weight: 650; color: var(--info); cursor: pointer; }
 .nt-rd-b:hover { text-decoration: underline; }
 
+/* v4.31: Acessos de portal agrupados por instituição */
+.acc-res { margin: 0 4px 12px; font-size: var(--fs-s); }
+.acc-tbl td:first-child { width: 36%; }
+@media (max-width: 760px) { .acc-tbl td:first-child { width: auto; } }
+

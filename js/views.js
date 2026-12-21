@@ -528,12 +528,39 @@
     // acessos de mensalistas arquivados ou desativados continuam guardados; só a contagem aparece, sem nomes nem dados
     var nota = nOc ? '<p class="muted acc-oc">' + nOc + (nOc === 1 ? ' acesso de mensalista arquivado ou desativado fica guardado' : ' acessos de mensalistas arquivados ou desativados ficam guardados') + ' fora desta lista e volta' + (nOc === 1 ? '' : 'm') + ' a aparecer quando o mensalista ficar ativo de novo.</p>' : '';
     if (!L.length) return out + '<div class="panel">' + empty(M.access.length ? 'Nenhum acesso de mensalista ativo' : 'Nenhum acesso cadastrado') + '</div>' + nota;
-    var rows = L.map(function (a) {
-      return '<tr><td><span class="strong">' + esc(a.nome) + '</span><span class="sub">' + esc(a.fac || '—') + '</span></td><td class="num">' + esc(a.login || '—') + (a.login ? ' ' + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.login) + '" aria-label="Copiar login"') : '') + '</td>'
+    /* v4.31: uma seção por instituição (ordem alfabética), alunos em ordem alfabética dentro de cada uma.
+       A instituição vem do próprio acesso: quem tem acesso em duas faculdades aparece nas duas seções.
+       Grafias diferentes da mesma faculdade (maiúsculas, acentos, espaços) caem na mesma seção. */
+    var cmp = function (x, y) { return String(x).localeCompare(String(y), 'pt-BR', { sensitivity: 'base', numeric: true }); };
+    var porInst = {};
+    L.forEach(function (a) {
+      var fac = String(a.fac || '').replace(/\s+/g, ' ').trim(), k = fac ? CA.normKey(fac) : '';
+      var g = porInst[k] || (porInst[k] = { k: k, nomes: {}, itens: [] });
+      g.itens.push(a); if (fac) g.nomes[fac] = (g.nomes[fac] || 0) + 1;
+    });
+    var grupos = Object.keys(porInst).map(function (k) {
+      var g = porInst[k];
+      // nome exibido: a grafia mais usada; no empate, a com acento ("Estácio" e não "Estacio") e com só a inicial
+      // maiúscula ("Unicesumar" e não "unicesumar" ou "UniCesumar"); por fim, ordem fixa
+      var acentos = function (t) { return (t.normalize('NFD').match(/[\u0300-\u036f]/g) || []).length; };
+      var inicial = function (t) { return t.charAt(0) === t.charAt(0).toUpperCase() && t.slice(1) === t.slice(1).toLowerCase() ? 1 : 0; };
+      g.nome = Object.keys(g.nomes).sort(function (x, y) {
+        return g.nomes[y] - g.nomes[x] || acentos(y) - acentos(x) || inicial(y) - inicial(x) || (x < y ? -1 : x > y ? 1 : 0);
+      })[0] || 'Instituição não informada';
+      g.itens.sort(function (x, y) { return cmp(x.nome, y.nome) || cmp(x.login, y.login) || cmp(x.uid, y.uid); });
+      return g;
+    }).sort(function (x, y) { return (x.k ? 0 : 1) - (y.k ? 0 : 1) || cmp(x.nome, y.nome); }); // sem instituição vai por último
+    var linhaAcc = function (a) {
+      return '<tr data-acc="' + esc(a.uid) + '"><td><span class="strong">' + esc(a.nome || '(sem nome)') + '</span></td><td class="num">' + esc(a.login || '—') + (a.login ? ' ' + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.login) + '" aria-label="Copiar login"') : '') + '</td>'
         + '<td class="num"><span data-pw="' + esc(a.uid) + '">' + (a.senha ? '••••••••' : '—') + '</span>' + (a.senha ? ' ' + lbtn(ic('eye'), 'showPw', ' data-uid="' + esc(a.uid) + '" aria-label="Mostrar senha"') + lbtn(ic('copy'), 'copy', ' data-v="' + esc(a.senha) + '" aria-label="Copiar senha"') : '') + '</td>'
         + '<td class="act">' + lbtn(ic('edit') + 'Editar', 'editAccess', ' data-uid="' + esc(a.uid) + '"') + '</td></tr>';
+    };
+    var secoes = grupos.map(function (g) {
+      var html = grp('acc:' + (g.k || '-'), g.nome, '', g.itens.length, 'act', '', '<div class="tbl-wrap"><table class="tbl stack acc-tbl"><thead><tr><th>Aluno</th><th>Login</th><th>Senha</th><th></th></tr></thead><tbody>' + g.itens.map(linhaAcc).join('') + '</tbody></table></div>');
+      return grupos.length === 1 ? html.replace('<details class="grp"', '<details class="grp" open') : html; // uma só instituição: já aberta
     }).join('');
-    return out + '<div class="groups">' + grp('acessos', 'Acessos cadastrados', '', L.length, 'act', '', '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Aluno</th><th>Login</th><th>Senha</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') + '</div>' + nota;
+    var resumo = '<p class="muted acc-res">' + L.length + (L.length === 1 ? ' acesso' : ' acessos') + ' em ' + grupos.length + (grupos.length === 1 ? ' instituição' : ' instituições') + '. Abra uma instituição para ver os logins.</p>';
+    return out + resumo + '<div class="groups acc-insts">' + secoes + '</div>' + nota;
   };
 
   /* ---------- Mensalidades ---------- */
