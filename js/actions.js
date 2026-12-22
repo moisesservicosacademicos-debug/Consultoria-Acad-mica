@@ -925,10 +925,22 @@
             Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': encerrado() ? '' : val(m, 'lF'), 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
             await CA.commit([{ type: 'upsert', dataset: 'crm', uid: rec._uid, record: rec }], 'crm', c ? 'Contato atualizado.' : 'Contato adicionado.');
             CA.closeLayers();
+            if (st === 'Convertido/Fechado') await avisarCliente(rec._uid);
           });
         };
       }
     });
+  }
+
+  /* O banco cria ou vincula o cadastro na própria gravação do contato; aqui só se busca a base nova e se avisa.
+     Falha nesta conferência não desfaz nem repete o que já foi gravado. */
+  async function avisarCliente(uid) {
+    try {
+      var data = await CA.fresh(), lead = recordOf(data, 'crm', uid), cli = lead && lead._clientId && findBy(data.clients, 'ID Cliente', lead._clientId);
+      if (!cli) return;
+      CA.render();
+      CA.toast(cli.Nome + ' (' + cli['ID Cliente'] + ') já está disponível em Novo serviço.');
+    } catch (e) {}
   }
 
   /* ================= CATÁLOGO E ACESSOS ================= */
