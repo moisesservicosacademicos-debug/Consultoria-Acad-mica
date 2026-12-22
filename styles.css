@@ -4253,3 +4253,16 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
   .tbl.stack.acc-tbl .acc-v { flex: 1 1 auto; }
 }
 
+
+/* ---------- Segundo fator (tela de login) ---------- */
+.login-card[hidden] { display: none; }
+.mfa .mfa-cod { min-height: 54px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: .28em; text-indent: .28em; font-variant-numeric: tabular-nums; }
+.mfa .mfa-qr { align-self: center; max-width: 100%; height: auto; border-radius: 8px; background: #fff; } /* tamanho nativo: módulos nítidos para a câmera; a margem branca já vem na imagem */
+.mfa .mfa-chave { display: flex; gap: 8px; align-items: center; }
+.mfa .mfa-chave code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-s); padding: 8px 10px; border-radius: 6px; border: 1px dashed var(--line-strong); }
+.mfa .mfa-chave .btn { margin: 0; min-height: 44px; }
+.mfa .mfa-sec { min-height: 44px; border: 0; background: transparent; color: var(--action); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; display: grid; place-items: center; border-radius: 6px; }
+.mfa .mfa-sec:hover { background: color-mix(in srgb, var(--action) 8%, transparent); }
+.mfa .mfa-sec:focus-visible { outline: none; box-shadow: var(--focus); }
+.mfa .mfa-sec:disabled { opacity: .55; cursor: default; }
+.mfa ol { margin: 0 0 8px; padding-left: 20px; font-size: var(--fs-s); color: var(--ink-2); display: grid; gap: 4px; }

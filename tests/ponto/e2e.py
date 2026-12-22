@@ -148,7 +148,7 @@ with sync_playwright() as p:
     pg.click('#ptPill'); pg.click('#ptDock [data-pt=retomar]'); esperar_salvo(pg)
 
     # 7. Bloqueio por inatividade não encerra o ponto; fechar a aba e retomar pelo celular
-    pg.evaluate("(() => { const real = Date.now; Date.now = () => real() + 31 * 60 * 1000; })()")  # 31 minutos parado
+    pg.evaluate("(() => { const real = Date.now; Date.now = () => real() + 121 * 60 * 1000; })()")  # 121 minutos parado
     pg.wait_for_selector('#login:not([hidden])', timeout=5000)
     ok(pg.is_visible('#login') and not pg.is_visible('#ptPill'), '7. inatividade bloqueia a tela e esconde o ponto')
     ok(len(abertas()) == 1 and abertas()[0]['id'] == jid, '7. o ponto continua aberto no servidor')
