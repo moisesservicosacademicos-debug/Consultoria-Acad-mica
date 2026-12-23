@@ -7,7 +7,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(s):
         p = s.path.split('?')[0]
         for r in cfg.get('headers', []):
-            pat = '^' + r['source'].replace('(.*)', '.*') + '$'
+            pat = '^' + r['source'].replace('(.*)', '.*').replace(')?', ')') + '$'
             if re.match(pat, p):
                 for h in r['headers']:
                     if h['key'] == 'Strict-Transport-Security': continue

@@ -19,7 +19,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(s):
         p = s.path.split('?')[0]; cc = 'public, max-age=0, must-revalidate'
         for r in CFG['headers']:
-            if re.match('^' + r['source'].replace('(.*)', '.*') + '$', p):
+            if re.match('^' + r['source'].replace('(.*)', '.*').replace(')?', ')') + '$', p):
                 for h in r['headers']:
                     if h['key'] == 'Cache-Control': cc = h['value']
                     elif h['key'] not in ('Strict-Transport-Security', 'Content-Type'): s.send_header(h['key'], h['value'])
