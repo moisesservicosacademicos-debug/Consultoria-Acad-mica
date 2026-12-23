@@ -3484,3 +3484,8 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 .mfa .mfa-sec:focus-visible { outline: none; box-shadow: var(--focus); }
 .mfa .mfa-sec:disabled { opacity: .55; cursor: default; }
 .mfa ol { margin: 0 0 8px; padding-left: 20px; font-size: var(--fs-s); color: var(--ink-2); display: grid; gap: 4px; }
+
+/* Taxa de manutenção (v4.36): dois botões por mensalista. Em tela estreita ocupam a própria linha e quebram em vez de alargar a tabela. */
+.tbl td.act.tx .btn-ghost { white-space: nowrap; }
+@media (max-width: 1000px) { .tbl td.act.tx { white-space: normal; } }
+@media (max-width: 760px) { .tbl.stack td.act.tx { grid-column: 1 / -1; } .tbl.stack tr:has(> td.act.tx) { grid-template-columns: minmax(0, 1fr) auto; } }

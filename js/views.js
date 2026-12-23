@@ -145,6 +145,8 @@
     return { atraso: '<span class="chip out">Em atraso</span>', breve: '<span class="chip warn">Vence em breve</span>', emdia: '<span class="chip in">Em dia</span>', pausado: '<span class="chip mute">Pausado</span>', inativo: '<span class="chip mute">' + esc(x.status) + '</span>', semdata: '<span class="chip info">Sem vencimento</span>' }[x.faixa];
   }
   CA.chipFaixa = chipFaixa;
+  var chipTaxa = CA.chipTaxa = function () { return '<span class="chip info">Taxa de manutenção</span>'; };
+  function btnTaxa(cid, comp, taxa) { return lbtn(ic(taxa ? 'undo' : 'half') + (taxa ? 'Reverter taxa' : 'Converter em taxa'), 'taxaMens', ' data-cid="' + esc(cid) + '"' + (comp ? ' data-comp="' + comp + '"' : '') + ' title="' + (taxa ? 'Voltar à mensalidade regular' : 'Converter em taxa de manutenção') + '"'); }
   function monthNav(key, ym) {
     return '<div class="month-nav"><button type="button" data-act="mes" data-k="' + key + '" data-d="-1" aria-label="Mês anterior">' + ic('left') + '</button><span>' + esc(CA.ymLabel(ym)) + '</span><button type="button" data-act="mes" data-k="' + key + '" data-d="1" aria-label="Próximo mês">' + ic('chev') + '</button></div>';
   }
@@ -182,7 +184,7 @@
     var isOut = f.tipo === 'desp';
     var t = isOut ? f.desc : (f.cliente || f.desc), s = isOut ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (TIPO[f.tipo] ? TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : '');
     if (!isOut && f.tipo !== 'mens') { var parts = f.desc.split(' · '); if (parts.length > 1) s += ' · ' + parts[parts.length - 1]; }
-    if (!isOut && f.tipo === 'mens') { var pp = f.desc.split(' · '); if (pp.length > 1) s = 'Mensalidade · ' + pp[pp.length - 1]; }
+    if (!isOut && f.tipo === 'mens') { var pp = f.desc.split(' · '); if (pp.length > 1) s = (f.taxa ? 'Taxa de manutenção · ' : 'Mensalidade · ') + pp[pp.length - 1]; }
     return '<div class="row">' + when(f.data, 0).replace(' warn', '')
       + '<div class="main"><b>' + esc(t) + '</b><span>' + esc(s) + (f.forma ? ' · ' + esc(f.forma) : '') + '</span></div>'
       + '<div class="val num ' + (isOut ? 'out' : 'in') + '">' + (isOut ? '− ' + brl(f.desp) : brl(f.rec)) + '</div></div>';
@@ -333,7 +335,7 @@
     out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', ysel, 'an') + anIn('') + '</section>';
     // Últimos lançamentos
     var lanRow = function (f) {
-      var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
+      var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : f.taxa ? 'Taxa de manutenção' : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
       return '<div class="el"><span class="av" style="--c:' + (out_ ? 'var(--c-red)' : avColor(nome)) + '">' + esc(ini(nome)) + '</span><span class="el-t"><b>' + esc(nome) + '</b><small>' + esc(sub) + ' · ' + CA.dshort(f.data).replace(' ', '/') + '</small></span><span class="ok' + (out_ ? ' o' : '') + '">' + (out_ ? '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' : '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>') + '</span><span class="el-v num pv' + (out_ ? ' out' : '') + '">' + (out_ ? '− ' + brl(f.desp) : brl(f.rec)) + '</span></div>';
     };
     var lan = M.fin.slice(0, 12).map(lanRow).join('');
@@ -343,7 +345,7 @@
     var ord = { atraso: 0, breve: 1, semdata: 2, emdia: 3 };
     var mens = M.rcl.filter(function (x) { return x.status === 'Ativo'; }).sort(function (a, b) { return (ord[a.faixa] - ord[b.faixa]) || String(a.prox).localeCompare(String(b.prox)); }).map(function (x) {
       var c = x.faixa === 'atraso' ? 'var(--c-red)' : x.faixa === 'breve' ? 'var(--c-yellow)' : 'var(--c-green)';
-      var sub = (x.faixa === 'atraso' ? 'venceu ' + CA.dshort(x.prox).replace(' ', '/') : x.prox ? 'vence ' + CA.dshort(x.prox).replace(' ', '/') : 'sem vencimento') + (x.pagoAberto > 0 ? ' · ' + brl(x.pagoAberto) + ' adiantado' : '');
+      var sub = (x.faixa === 'atraso' ? 'venceu ' + CA.dshort(x.prox).replace(' ', '/') : x.prox ? 'vence ' + CA.dshort(x.prox).replace(' ', '/') : 'sem vencimento') + (x.pagoAberto > 0 ? ' · ' + brl(x.pagoAberto) + ' adiantado' : '') + (x.taxaAberta ? ' · taxa de manutenção' : '');
       return '<button type="button" class="el" data-act="cli" data-cid="' + esc(x.cid) + '"><span class="st" style="--c:' + c + '"><svg viewBox="0 0 24 24">' + (x.faixa === 'atraso' ? '<path d="M12 6v7M12 17.5v.5"/>' : x.faixa === 'breve' ? '<path d="M12 7v5l3 2"/>' : '<path d="m6 12 4 4 8-8"/>') + '</svg></span><span class="el-t"><b>' + esc(x.nome) + '</b><small>' + sub + '</small></span><span class="el-v num pv">' + brl(x.cobrar) + '</span></button>';
     }).join('');
     PX.me = mens || '<p class="e-empty">Nenhum mensalista ativo.</p>'; PX.meSub = M.ativos.length + ' mensalistas ativos';
@@ -571,7 +573,7 @@
 
   /* ---------- Mensalidades ---------- */
   VIEWS['mensalidades/situacao'] = function (M) {
-    var out = head('Situação dos mensalistas', M.ativos.length + ' ativos · ' + brl(M.mrr) + ' previstos por mês', btn(ic('plus') + 'Novo mensalista', 'newMensalista') + btn(ic('coin') + 'Registrar mensalidade', 'payMens', 'primary'));
+    var out = head('Situação dos mensalistas', M.ativos.length + ' ativos · ' + brl(M.mrr) + ' previstos por mês' + (M.taxasMes ? ' · ' + brl(M.previstoMes) + ' em ' + esc(CA.ymShort(M.hoje.slice(0, 7)).toLowerCase()) + ', com ' + M.taxasMes + ' em taxa de manutenção' : ''), btn(ic('plus') + 'Novo mensalista', 'newMensalista') + btn(ic('coin') + 'Registrar mensalidade', 'payMens', 'primary'));
     var defs = [['atraso', 'Em atraso', 'out'], ['breve', 'Vencem nos próximos 7 dias', 'warn'], ['emdia', 'Em dia', 'in'], ['semdata', 'Sem vencimento definido', 'info'], ['pausado', 'Pausados', 'mute'], ['inativo', 'Cancelados', 'mute']];
     out += '<div class="groups">';
     defs.forEach(function (d) {
@@ -579,9 +581,9 @@
       if (!items.length) return;
       var tot = items.reduce(function (t, x) { return t + (x.status === 'Ativo' ? x.cobrar : x.valor); }, 0);
       var rows = items.map(function (x) {
-        var act = x.status === 'Ativo' ? lbtn(ic('coin') + 'Registrar', 'payMens', ' data-cid="' + esc(x.cid) + '"') : lbtn(ic('play') + 'Reativar', 'reactivate', ' data-uid="' + esc(x.uid) + '"');
-        return '<tr class="click" data-act="cli" data-cid="' + esc(x.cid) + '" tabindex="0"><td><span class="strong">' + esc(x.nome) + '</span><span class="sub">' + esc(x.cid) + (x.dia ? ' · vence todo dia ' + x.dia : '') + '</span></td>'
-          + '<td class="r num">' + (x.status === 'Ativo' && x.pagoAberto > 0 ? brl(x.cobrar) + '<span class="sub">falta · ' + brl(x.pagoAberto) + ' já adiantado de ' + brl(x.valor) + '</span>' : brl(x.valor)) + '</td><td class="hide-m num">' + (x.prox ? dbr(x.prox) : '—') + (x.status === 'Ativo' && x.dias !== null ? '<span class="sub">' + prazoTxt(x.dias) + '</span>' : '') + '</td><td class="hide-m num">' + (x.ult ? dbr(x.ult) : '—') + '</td><td class="act">' + act + '</td></tr>';
+        var act = x.status === 'Ativo' ? btnTaxa(x.cid, x.compAberta, x.taxaAberta) + lbtn(ic('coin') + 'Registrar', 'payMens', ' data-cid="' + esc(x.cid) + '"') : lbtn(ic('play') + 'Reativar', 'reactivate', ' data-uid="' + esc(x.uid) + '"');
+        return '<tr class="click" data-act="cli" data-cid="' + esc(x.cid) + '" tabindex="0"><td><span class="strong">' + esc(x.nome) + '</span><span class="sub">' + esc(x.cid) + (x.dia ? ' · vence todo dia ' + x.dia : '') + '</span>' + (x.status === 'Ativo' && x.taxaAberta ? chipTaxa() : '') + '</td>'
+          + '<td class="r num">' + (x.status === 'Ativo' && x.pagoAberto > 0 ? brl(x.cobrar) + '<span class="sub">falta · ' + brl(x.pagoAberto) + ' já adiantado de ' + brl(x.valorAberto) + '</span>' : x.status === 'Ativo' && x.taxaAberta ? brl(x.cobrar) + '<span class="sub">50% de ' + brl(x.valor) + '</span>' : brl(x.valor)) + '</td><td class="hide-m num">' + (x.prox ? dbr(x.prox) : '—') + (x.status === 'Ativo' && x.dias !== null ? '<span class="sub">' + prazoTxt(x.dias) + '</span>' : '') + '</td><td class="hide-m num">' + (x.ult ? dbr(x.ult) : '—') + '</td><td class="act' + (x.status === 'Ativo' ? ' tx' : '') + '">' + act + '</td></tr>';
       }).join('');
       out += grp('rc-' + d[0], d[1], '', items.length, d[2], brl(tot), '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Mensalista</th><th class="r">Valor</th><th>Próximo vencimento</th><th>Último pagamento</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>');
     });
@@ -596,16 +598,17 @@
     var falta = {}; ativos.forEach(function (x) { falta[x.cid] = M.restanteComp(x, ym); });
     var pend = ativos.filter(function (x) { return falta[x.cid] > 0; });
     var totPago = pagos.reduce(function (t, p) { return t + p.valor; }, 0), totPend = pend.reduce(function (t, x) { return t + falta[x.cid]; }, 0);
+    var txPg = pagos.filter(function (p) { return p.taxa; }).length, txPd = pend.filter(function (x) { return M.ehTaxa(x, ym); }).length;
     var out = head('Competência do mês', 'Quem já pagou e quem falta pagar a mensalidade de ' + esc(CA.ymLabel(ym).toLowerCase()) + '.', monthNav('mcomp', ym));
-    out += '<div class="grid" style="margin-bottom:16px"><div class="panel c4"><div class="kpi"><span class="lb">Pago nesta competência</span><span class="vl num pv in">' + brl(totPago) + '</span><span class="ft">' + pagos.length + ' pagamentos</span></div></div>'
-      + '<div class="panel c4"><div class="kpi"><span class="lb">Falta receber</span><span class="vl num pv ' + (totPend ? 'warn' : '') + '">' + brl(totPend) + '</span><span class="ft">' + pend.length + ' mensalistas</span></div></div>'
+    out += '<div class="grid" style="margin-bottom:16px"><div class="panel c4"><div class="kpi"><span class="lb">Pago nesta competência</span><span class="vl num pv in">' + brl(totPago) + '</span><span class="ft">' + pagos.length + ' pagamentos' + (txPg ? ', ' + txPg + ' em taxa de manutenção' : '') + '</span></div></div>'
+      + '<div class="panel c4"><div class="kpi"><span class="lb">Falta receber</span><span class="vl num pv ' + (totPend ? 'warn' : '') + '">' + brl(totPend) + '</span><span class="ft">' + pend.length + ' mensalistas' + (txPd ? ', ' + txPd + ' em taxa de manutenção' : '') + '</span></div></div>'
       + '<div class="panel c4"><div class="kpi"><span class="lb">Adimplência</span><span class="vl num">' + (ativos.length ? Math.round((ativos.length - pend.length) / ativos.length * 100) : 0) + '%</span><span class="ft">dos mensalistas ativos</span></div></div></div>';
     var rowsP = pend.map(function (x) {
       var due = x.dia ? CA.dueIn(ym, x.dia) : '';
-      return '<tr class="click" data-act="cli" data-cid="' + esc(x.cid) + '" tabindex="0"><td><span class="strong">' + esc(x.nome) + '</span><span class="sub">vence ' + (due ? dbr(due) : '—') + '</span></td><td class="r num">' + brl(falta[x.cid]) + (pagosCid[x.cid] ? '<span class="sub">' + brl(pagosCid[x.cid]) + ' já pago de ' + brl(x.valor) + '</span>' : '') + '</td><td class="act">' + lbtn(ic('coin') + 'Registrar', 'payMens', ' data-cid="' + esc(x.cid) + '" data-comp="' + ym + '"') + '</td></tr>';
+      return '<tr class="click" data-act="cli" data-cid="' + esc(x.cid) + '" tabindex="0"><td><span class="strong">' + esc(x.nome) + '</span><span class="sub">vence ' + (due ? dbr(due) : '—') + '</span>' + (M.ehTaxa(x, ym) ? chipTaxa() : '') + '</td><td class="r num">' + brl(falta[x.cid]) + (pagosCid[x.cid] ? '<span class="sub">' + brl(pagosCid[x.cid]) + ' já pago de ' + brl(M.valorComp(x, ym)) + '</span>' : M.ehTaxa(x, ym) ? '<span class="sub">50% de ' + brl(x.valor) + '</span>' : '') + '</td><td class="act tx">' + btnTaxa(x.cid, ym, M.ehTaxa(x, ym)) + lbtn(ic('coin') + 'Registrar', 'payMens', ' data-cid="' + esc(x.cid) + '" data-comp="' + ym + '"') + '</td></tr>';
     }).join('');
     var rowsOk = pagos.map(function (p) {
-      return '<tr><td><span class="strong">' + esc(CA.clientName(p.cid, p.nome)) + '</span><span class="sub">pago em ' + dbr(p.data) + ' · ' + esc(p.forma) + '</span></td><td class="r num">' + brl(p.valor) + '</td><td class="act">' + lbtn(ic('undo') + 'Estornar', 'undoMens', ' data-uid="' + esc(p.uid) + '"', 'danger') + '</td></tr>';
+      return '<tr><td><span class="strong">' + esc(CA.clientName(p.cid, p.nome)) + '</span><span class="sub">pago em ' + dbr(p.data) + ' · ' + esc(p.forma) + '</span>' + (p.taxa ? chipTaxa() : '') + '</td><td class="r num">' + brl(p.valor) + '</td><td class="act">' + lbtn(ic('undo') + 'Estornar', 'undoMens', ' data-uid="' + esc(p.uid) + '"', 'danger') + '</td></tr>';
     }).join('');
     var th = '<thead><tr><th>Mensalista</th><th class="r">Valor</th><th></th></tr></thead>';
     return out + '<div class="groups">'
@@ -617,9 +620,10 @@
     var ym = uiMonth('mpag');
     var list = M.rpay.filter(function (p) { return p.data.slice(0, 7) === ym; });
     var tot = list.reduce(function (t, p) { return t + p.valor; }, 0);
-    var out = head('Pagamentos recebidos', 'Mensalidades pelo dia em que o dinheiro entrou.', monthNav('mpag', ym) + btn(ic('coin') + 'Registrar mensalidade', 'payMens', 'primary'));
+    var tax = list.filter(function (p) { return p.taxa; });
+    var out = head('Pagamentos recebidos', 'Mensalidades pelo dia em que o dinheiro entrou.' + (tax.length ? ' Inclui ' + brl(tax.reduce(function (t, p) { return t + p.valor; }, 0)) + ' de ' + tax.length + (tax.length === 1 ? ' taxa' : ' taxas') + ' de manutenção.' : ''), monthNav('mpag', ym) + btn(ic('coin') + 'Registrar mensalidade', 'payMens', 'primary'));
     var rows = list.map(function (p) {
-      return '<tr><td class="num">' + dbr(p.data) + '</td><td><span class="strong">' + esc(CA.clientName(p.cid, p.nome)) + '</span><span class="sub">competência ' + (p.comp ? esc(CA.ymShort(p.comp).toLowerCase()) : '—') + '</span></td><td class="hide-m">' + esc(p.status) + '</td><td class="hide-m">' + esc(p.forma) + '</td><td class="r num strong">' + brl(p.valor) + '</td><td class="act">' + lbtn(ic('undo') + 'Estornar', 'undoMens', ' data-uid="' + esc(p.uid) + '"', 'danger') + '</td></tr>';
+      return '<tr><td class="num">' + dbr(p.data) + '</td><td><span class="strong">' + esc(CA.clientName(p.cid, p.nome)) + '</span><span class="sub">competência ' + (p.comp ? esc(CA.ymShort(p.comp).toLowerCase()) : '—') + '</span>' + (p.taxa ? chipTaxa() : '') + '</td><td class="hide-m">' + esc(p.status) + '</td><td class="hide-m">' + esc(p.forma) + '</td><td class="r num strong">' + brl(p.valor) + '</td><td class="act">' + lbtn(ic('undo') + 'Estornar', 'undoMens', ' data-uid="' + esc(p.uid) + '"', 'danger') + '</td></tr>';
     }).join('');
     return out + '<div class="groups">' + grp('mpag-' + ym, 'Mensalidades de ' + CA.ymLabel(ym).toLowerCase(), '', list.length, 'in', brl(tot), list.length ? '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Data</th><th>Mensalista</th><th>Situação</th><th>Forma</th><th class="r">Valor</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : empty('Nenhuma mensalidade recebida neste mês')) + '</div>';
   };
