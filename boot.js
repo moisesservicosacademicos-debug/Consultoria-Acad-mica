@@ -20,7 +20,6 @@
 (function () {
   try {
     if (!/Android/i.test(navigator.userAgent)) return;
-    document.documentElement.classList.add('droid');
     var l = document.querySelector('link[rel="manifest"]'); if (l) l.setAttribute('href', '/manifest-android.webmanifest');
   } catch (e) {}
 })();
