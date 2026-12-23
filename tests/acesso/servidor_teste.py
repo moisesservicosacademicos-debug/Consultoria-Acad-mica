@@ -30,6 +30,10 @@ def verificar(t, fid, seg):
     c = req('POST', f'/auth/v1/factors/{fid}/challenge', {}, t)[1]['id']
     return req('POST', f'/auth/v1/factors/{fid}/verify', {'challenge_id': c, 'code': req('GET', '/__totp?s=' + seg)[1]}, t)
 
+import re
+corpos = re.findall(r'as \$\$(.*?)\$\$;', open('supabase/migrations/20261223090000_autenticacao_2fa.sql').read(), re.S)
+sem = [c for b in corpos for c in b.split(';') if re.search(r'^\s*(update|delete)\b|\bthen\s+(update|delete)\b', c, re.I) and ' where ' not in c.lower().replace('\n', ' ')]
+chk('toda gravação das funções tem filtro (o Supabase recusa as que não têm)', not sem, sem)
 a = login()
 chk('antes da ativação, senha continua entrando (publicar não tranca ninguém)', pull(a)[0] == 200)
 chk('sem login: nada', pull(None)[0] == 404 or pull(None)[0] == 403, pull(None))

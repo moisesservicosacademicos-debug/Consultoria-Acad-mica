@@ -163,7 +163,7 @@ begin
   insert into private.mfa_fator (factor_id, user_id) values (f, u);
   delete from private.mfa_prova where user_id = u;
   insert into private.mfa_evento (user_id, tipo) values (u, 'ativado');
-  update private.mfa_config set exigido = true, ativado_em = coalesce(ativado_em, now());
+  update private.mfa_config set exigido = true, ativado_em = coalesce(ativado_em, now()) where unico; -- o Supabase recusa update sem filtro vindo do navegador
   return jsonb_build_object('ok', true);
 end $$;
 
