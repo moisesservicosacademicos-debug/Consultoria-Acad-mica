@@ -4105,55 +4105,30 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 .chart-box svg .ln3 { fill: none; opacity: .16; stroke-linejoin: round; stroke-linecap: round; }
 [data-theme="dark"] .chart-box svg .ln3 { opacity: .28; stroke: #000 !important; }
 
-/* ===== Abertura em duas etapas (v4.25.1). Causa da piscada da 4.25.0: a cena do notebook era desenhada desde o
-   primeiro quadro da página, sem saber se o sistema ia carregar a base ou ir direto para o login, e o monograma já
-   nascia pequeno na página do livro. Resultado: quando a tela do Android (monograma grande) dava lugar à página, a cena
-   aparecia por uma fração de segundo e sumia rumo ao login.
-   Agora a página começa idêntica à tela do Android (só o monograma grande). A cena só começa quando o sistema de fato
-   está carregando a base (classe "cena", posta pelo main.js depois que a tela do Android saiu): o monograma desce até a
-   página do livro, o notebook surge em volta e o lápis escreve. Uma vez iniciada, ela só sai ao fim de uma passada
-   completa. Sem sessão (login), sem rede, computador ou movimento reduzido: a cena nunca é mostrada.
-   Tudo em transformação e opacidade: a placa de vídeo anima sem disputar o processador. ===== */
-.splash .sp-cena { display: none; }
-@media not all and (hover: hover) and (pointer: fine) {
-  .splash { --sm: .5208; } /* 50 px do monograma na página / 96 px no navegador */
-  html.app .splash { --sm: .3333; } /* 50 / 150 no app instalado */
-  .splash .sp-cena { display: block; visibility: hidden; position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: 240px; height: 200px; margin: -100px 0 0 -120px; pointer-events: none; }
-  .splash.cena .sp-cena { visibility: visible; }
-  .splash .sp-cn { position: absolute; inset: 0; width: 240px; height: 200px; opacity: 0; }
-  .splash.cena .sp-cn { animation: spEntra .5s cubic-bezier(.2, .7, .2, 1) .1s both; }
-  .splash.cena .sp-o { display: none; }
-  /* o monograma grande (o mesmo da tela do Android) desce e encolhe até a página esquerda do livro */
-  .splash .sp-m { z-index: 1; }
-  .splash.cena .sp-m { animation: none; transform: translate(-34px, calc(-14px + var(--y0, 0px))) scale(var(--sm)); transition: transform .62s cubic-bezier(.65, 0, .25, 1); }
-  .splash.cena .sp-logo path { fill: #B88A3E; transition: fill .45s ease .2s; }
-  .splash .sp-ln { position: absolute; left: 128px; height: 3px; width: 56px; border-radius: 2px; background: rgba(15, 44, 99, .42); transform-origin: 0 50%; transform: scaleX(0); }
-  .splash.cena .sp-ln { will-change: transform, opacity; animation: 2.6s linear .62s infinite both; }
-  .splash .sp-ln1 { top: 60.5px; } .splash .sp-ln2 { top: 76.5px; } .splash .sp-ln3 { top: 92.5px; } .splash .sp-ln4 { top: 108.5px; width: 38px; }
-  .splash.cena .sp-ln1 { animation-name: spL1; } .splash.cena .sp-ln2 { animation-name: spL2; }
-  .splash.cena .sp-ln3 { animation-name: spL3; } .splash.cena .sp-ln4 { animation-name: spL4; }
-  /* lápis: a ponta é a origem; translate leva a ponta ao ponto da página e rotate inclina o lápis em torno dela */
-  .splash .sp-lp { position: absolute; left: -8px; top: -95px; width: 16px; height: 95px; z-index: 2; opacity: 0; transform-origin: 8px 95px; transform: translate(120px, 46px) rotate(180deg); }
-  .splash.cena .sp-lp { will-change: transform, opacity; animation: spLapis 2.6s cubic-bezier(.45, .05, .35, 1) .62s infinite both, spSurge .22s ease-out .62s both; }
-  .splash .sp-lp svg { display: block; width: 16px; height: 95px; }
-  .splash.sai .sp-cena { opacity: 0; transition: opacity .22s ease; }
-}
+/* ===== Logomarca animada na abertura (v4.34.0). A página começa idêntica à tela do Android (só o monograma grande).
+   Quando o sistema está de fato carregando a base, o main.js põe a classe "cena": o notebook surge, o monograma pousa
+   na capa do livro fechado e, a partir daí, o js/abertura-livro.js desenha tudo (abrir, folhear, escrever).
+   Sem sessão (login), sem rede ou com movimento reduzido, a cena não é mostrada.
+   --k: tamanho da cena; --mk: monograma na capa (42 unidades) em relação ao monograma da página (96 px, ou 150 no app). ===== */
+.splash { --k: 1; --mk: .4375; }
+html.app .splash { --mk: .28; }
+@media (min-width: 700px) and (min-height: 620px) { .splash { --k: 1.4; } }
+@media (min-width: 1100px) and (min-height: 760px) { .splash { --k: 1.6; } }
+.splash .sp-cena { visibility: hidden; position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: calc(240px * var(--k)); height: calc(200px * var(--k)); margin: calc(-100px * var(--k)) 0 0 calc(-120px * var(--k)); pointer-events: none; }
+.splash.cena .sp-cena { visibility: visible; }
+.splash .sp-cn { position: absolute; inset: 0; opacity: 0; }
+.splash .sp-cn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.splash .sp-cn canvas { position: absolute; left: -10%; top: -25%; width: calc(290px * var(--k)); height: calc(256px * var(--k)); }
+.splash.cena .sp-cn { animation: spEntra .5s cubic-bezier(.2, .7, .2, 1) .1s both; }
+.splash.cena .sp-o { display: none; }
+.splash .sp-m { z-index: 1; }
+/* pousa exatamente sobre o monograma da capa (mesmo tamanho e cor) e só então some: a troca não aparece */
+.splash.cena .sp-m { transform: translate(calc(2.75px * var(--k)), calc(-16px * var(--k) + var(--y0, 0px))) scale(calc(var(--mk) * var(--k))); transition: transform .56s cubic-bezier(.65, 0, .25, 1); animation: spPousa .06s linear .62s both !important; }
+.splash.sai .sp-cena { opacity: 0; transition: opacity .22s ease; }
+@keyframes spPousa { from { opacity: 1; } to { opacity: 0; } }
 @keyframes spEntra { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
-/* uma passada: o lápis fica de pé, deita, escreve as quatro linhas da página direita e volta a ficar de pé */
-@keyframes spLapis {
-  0% { transform: translate(120px, 46px) rotate(180deg); }
-  16% { transform: translate(128px, 62px) rotate(33deg); } 30% { transform: translate(184px, 62px) rotate(37deg); }
-  33% { transform: translate(128px, 78px) rotate(33deg); } 47% { transform: translate(184px, 78px) rotate(37deg); }
-  50% { transform: translate(128px, 94px) rotate(33deg); } 64% { transform: translate(184px, 94px) rotate(37deg); }
-  67% { transform: translate(128px, 110px) rotate(33deg); } 76% { transform: translate(166px, 110px) rotate(36deg); }
-  90%, 100% { transform: translate(120px, 46px) rotate(180deg); }
-}
-@keyframes spL1 { 0%, 16% { transform: scaleX(0); opacity: 1; } 30%, 84% { transform: scaleX(1); opacity: 1; } 94% { transform: scaleX(1); opacity: 0; } 100% { transform: scaleX(0); opacity: 0; } }
-@keyframes spL2 { 0%, 33% { transform: scaleX(0); opacity: 1; } 47%, 84% { transform: scaleX(1); opacity: 1; } 94% { transform: scaleX(1); opacity: 0; } 100% { transform: scaleX(0); opacity: 0; } }
-@keyframes spL3 { 0%, 50% { transform: scaleX(0); opacity: 1; } 64%, 84% { transform: scaleX(1); opacity: 1; } 94% { transform: scaleX(1); opacity: 0; } 100% { transform: scaleX(0); opacity: 0; } }
-@keyframes spL4 { 0%, 67% { transform: scaleX(0); opacity: 1; } 76%, 84% { transform: scaleX(1); opacity: 1; } 94% { transform: scaleX(1); opacity: 0; } 100% { transform: scaleX(0); opacity: 0; } }
 /* celular deitado ou janela baixa: a assinatura sai para não encostar na cena */
-@media (max-height: 540px) and (not ((hover: hover) and (pointer: fine))) { .splash.cena .sp-ass { display: none; } }
+@media (max-height: 540px) { .splash.cena .sp-ass { display: none; } }
 /* App instalado: a tela do Android já mostra o monograma (o Android 12+ sempre desenha o ícone na abertura),
    então a página continua com ele aceso desde o primeiro quadro, sem acender de novo (evita um piscar na troca). */
 html.app .splash .sp-m { animation: none; }
