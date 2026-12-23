@@ -78,6 +78,15 @@ with sync_playwright() as pw:
         velho.evaluate('CA.pull(true).catch(()=>{})'); velho.wait_for_selector('#login:visible', timeout=9000); chk('aparelho perdido foi desconectado', True)
         chk('sem erro de JavaScript nem de CSP', not velho.erros and not n.erros, velho.erros + n.erros)
 
+        # dois aparelhos na tela do código: confirmar em um encerra o login incompleto do outro (regra do Supabase)
+        x = novo(); senha(x); titulo(x, 'Código de verificação'); y = novo(); senha(y); titulo(y, 'Código de verificação')
+        z = lambda: g('/__totp?s=' + novo_seg)
+        y.fill('#mfaCod', z()); dentro(y)  # envia sozinho no sexto dígito
+        x.fill('#mfaCod', z()); x.wait_for_selector('#login:visible', timeout=9000); x.wait_for_selector('#lgErr:visible', timeout=3000)
+        chk('aparelho que ficou esperando volta ao login com explicação', 'outro aparelho' in x.inner_text('#lgErr'), x.inner_text('#lgErr'))
+        chk('e o e-mail continua preenchido', x.input_value('#lgEmail') == 'oficial@exemplo.dev', x.input_value('#lgEmail'))
+        senha(x); titulo(x, 'Código de verificação'); chk('e consegue recomeçar', True); chk('o outro aparelho segue dentro', y.is_visible('#app')); x.context.close(); y.context.close()
+
         # inatividade com relógio controlado
         seg = novo_seg; i = novo(True); senha(i); titulo(i, 'Código de verificação'); i.fill('#mfaCod', cod()); dentro(i); r0 = g('/__modo')['renovacoes']
         chk('padrão é 2 horas', i.evaluate('CA.idle.minutos()') == 120)

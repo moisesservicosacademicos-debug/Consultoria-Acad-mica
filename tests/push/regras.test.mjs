@@ -34,4 +34,36 @@ chk('D+1 sem registro: conferência atrasada continua avisando', L.some((n) => n
 const W2 = base([portal('a', dia(3))]);
 chk('reagendada para D+3: sem push em D, D+1, D+2', [0, 1, 2].every((k) => !pendencias(W2, dia(k)).some((n) => n.k.startsWith('pt:a:'))));
 chk('reagendada para D+3: push em D+3 com chave nova', pendencias(W2, dia(3)).some((n) => n.k === 'pt:a:' + dia(3)));
+// v7: rodar() com banco e envio simulados: uma ida só ao registro, sem repetir avisos, e sem perder o aviso se ninguém recebeu
+const r0 = src.findIndex((l) => l.startsWith('async function rodar')), r1 = src.findIndex((l, i) => i > r0 && l === '}');
+writeFileSync(join(dir, 'rodar.ts'), `import { pendencias, mensagem } from './regras.ts';
+type Item = any; const WS = 'w';
+export function monta(admin: any, enviar: any, agoraBR: any) {
+${src.slice(r0, r1 + 1).join('\n')}
+return rodar; }
+`);
+const { monta } = await import(join(dir, 'rodar.ts'));
+function banco(ws, subs) {
+  const log = new Map(), n = { ida: 0 };
+  const from = (t) => {
+    if (t === 'push_subscriptions') return { select: async () => ({ data: subs }) };
+    if (t === 'app_workspace') return { select: () => ({ eq: () => ({ single: async () => ({ data: { data: ws } }) }) }) };
+    return { upsert: (L) => { n.ida++; const ins = []; for (const x of [].concat(L)) { const c = [x.k, x.slot, x.day].join('|'); if (!log.has(c)) { log.set(c, x); ins.push({ k: x.k }); } } return { select: async () => ({ data: ins, error: null }) }; },
+      delete: () => { const f = []; const q = { eq: (c, v) => (f.push((x) => x[c] === v), q), in: (c, v) => (f.push((x) => v.includes(x[c])), q), lt: (c, v) => (f.push((x) => x[c] < v), q), then: (r) => { for (const [k, x] of log) if (f.every((g) => g(x))) log.delete(k); r({}); } }; return q; } };
+  };
+  return { from, log, n };
+}
+{
+  const Wn = base([portal('a', D), portal('b', D, prova)]); let modo = 'ok'; const mand = [];
+  const env = async (subs, ps) => { mand.push(ps.length); return modo === 'ok' ? { ok: ps.length, fail: 0, gone: 0 } : modo === 'caiu' ? { ok: 0, fail: ps.length, gone: 0 } : { ok: 0, fail: 1, gone: 1 }; };
+  const db = banco(Wn, [{ id: 1 }]); let rel = { hoje: D, hora: 9 }; const rodar = monta(db, env, () => rel);
+  const total = pendencias(Wn, D).length;
+  modo = 'caiu'; let r = await rodar(); chk('envio fora do ar: tentou e desfez a marca', r.ok === 0 && db.log.size === 0, JSON.stringify([...db.log.keys()]));
+  modo = 'ok'; r = await rodar(); chk('15 min depois avisa tudo o que estava pendente', r.novos === total && db.log.size === total, JSON.stringify(r));
+  const i0 = db.n.ida; r = await rodar(); chk('não repete o que já foi avisado', r.enviados === 0 && mand.length === 2); chk('uma ida só ao banco por conferência', db.n.ida - i0 === 1);
+  rel = { hoje: D, hora: 15 }; r = await rodar(); chk('à tarde reavisa só hoje e atrasados', r.novos === pendencias(Wn, D).filter((x) => x.dias <= 0).length, JSON.stringify(r));
+  rel = { hoje: dia(1), hora: 9 }; modo = 'gone'; r = await rodar(); chk('aparelho desinscrito não fica em repetição', db.log.size > 0);
+  rel = { hoje: D, hora: 23 }; r = await rodar(); chk('silêncio noturno mantido', !!r.skipped);
+  chk('sem pendências não grava nada', (await monta(banco(base([]).deadlines ? { portals: [], clients: [], services: [], deadlines: [], schedules: [] } : {}, [{ id: 1 }]), env, () => ({ hoje: D, hora: 9 }))()).pendentes === 0);
+}
 console.log(`${ok} de ${ok + falhas} verificações passaram.`); process.exit(falhas ? 1 : 0);
