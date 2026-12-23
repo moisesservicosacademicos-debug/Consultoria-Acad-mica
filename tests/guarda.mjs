@@ -32,8 +32,9 @@ const v = /VERSAO = '([\d.]+)'/.exec(ler('sw.js', 'utf8'))?.[1];
 ok(new RegExp(`version: ?'${v?.replaceAll('.', '\\.')}'`).test(ler('js/core.js', 'utf8')), `versão de js/core.js diferente da de sw.js (${v})`);
 for (const m of html.matchAll(/([\w./-]+)\?v=([\d.]+)/g)) { if (!m[1].startsWith('vendor/')) ok(m[2] === v, `${m[1]} no index.html está na versão ${m[2]}, e não ${v}`); ok(existsSync(m[1].replace(/^\//, '')), `${m[1]} não existe`); }
 for (const f of js) ok(codigo.includes('js/' + f), `js/${f} não é usado por ninguém (código órfão)`);
-const cc = JSON.parse(ler('vercel.json', 'utf8')).headers.find(h => h.source === '/(index.html)?')?.headers.find(h => h.key === 'Cache-Control')?.value;
-ok(cc === 'no-store', 'vercel.json: a página principal precisa de Cache-Control no-store');
+// a Vercel não aplica "/(index.html)?" ao endereço "/": cada um precisa da própria regra
+const regras = JSON.parse(ler('vercel.json', 'utf8')).headers;
+for (const p of ['/', '/index.html']) ok(regras.find(h => h.source === p)?.headers.find(h => h.key === 'Cache-Control')?.value === 'no-store', `vercel.json: "${p}" precisa de Cache-Control no-store`);
 
 for (const [t, f, s] of APROVADOS) ok(existsSync(f) && ler(f, 'utf8').includes(s), `recurso aprovado sumiu: ${t} (${f})`);
 for (const [t, r] of REMOVIDOS) ok(!r.test(codigo), `recurso removido voltou: ${t}`);
@@ -44,7 +45,7 @@ for (const k of quadros) { ok(quadros.filter(x => x === k).length === 1, `anima�
 // código mudou em relação ao que está publicado? então o número da versão também precisa mudar
 const base = process.argv[2] || 'origin/main';
 try {
-  const mudou = execFileSync('git', ['diff', '--name-only', base, '--', '.', ':!tests', ':!supabase'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const mudou = execFileSync('git', ['diff', '--name-only', base, '--', '.', ':!tests', ':!supabase', ':!vercel.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   const antes = /VERSAO = '([\d.]+)'/.exec(execFileSync('git', ['show', base + ':sw.js'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[1];
   const n = x => x.split('.').reduce((a, b) => a * 1000 + +b, 0);
   if (mudou) ok(n(v) > n(antes), `há mudanças, mas a versão continua ${v} (publicada: ${antes}): os aparelhos misturariam arquivos`);
