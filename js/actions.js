@@ -34,6 +34,7 @@
       case 'newClient': formClient(); break;
       case 'newMensalista': formClient(null, true); break;
       case 'payMens': formMensalidade(g('data-cid'), g('data-comp')); break;
+      case 'taxaMens': formTaxa(g('data-cid'), g('data-comp')); break;
       case 'undoMens': undoMensalidade(g('data-uid')); break;
       case 'reactivate': formReactivate(g('data-uid')); break;
       case 'newSv': formService(g('data-cid')); break;
@@ -89,11 +90,13 @@
       + '<div><dt>Saldo em aberto</dt><dd class="num pv ' + (saldo > 0 ? 'warn' : '') + '">' + brl(saldo) + '</dd></div></dl>';
     if (c && c.r['Observações']) body += '<div class="note info">' + esc(c.r['Observações']) + '</div>';
     if (rc) {
-      body += '<section class="panel"><div class="panel-h"><h2>Mensalidade</h2>' + CA.chipFaixa(rc) + '</div><div class="panel-b"><dl class="facts">'
+      body += '<section class="panel"><div class="panel-h"><h2>Mensalidade</h2>' + (rc.status === 'Ativo' && rc.taxaAberta ? CA.chipTaxa() : '') + CA.chipFaixa(rc) + '</div><div class="panel-b"><dl class="facts">'
         + '<div><dt>Valor do plano</dt><dd class="num pv">' + brl(rc.valor) + '</dd></div><div><dt>Vencimento</dt><dd>' + (rc.dia ? 'Todo dia ' + rc.dia : '—') + '</dd></div>'
         + '<div><dt>Próximo vencimento</dt><dd class="num">' + (rc.prox ? dbr(rc.prox) : '—') + '</dd></div><div><dt>Último pagamento</dt><dd class="num">' + (rc.ult ? dbr(rc.ult) : '—') + '</dd></div>'
+        + (rc.status === 'Ativo' && rc.taxaAberta ? '<div><dt>Cobrança de ' + esc(CA.ymShort(rc.compAberta).toLowerCase()) + '</dt><dd><span class="num pv">' + brl(rc.valorAberto) + '</span><br>Taxa de manutenção</dd></div>' : '')
         + (rc.status === 'Ativo' && rc.pagoAberto > 0 ? '<div><dt>Já adiantado de ' + esc(CA.ymShort(rc.compAberta).toLowerCase()) + '</dt><dd class="num pv in">' + brl(rc.pagoAberto) + '</dd></div><div><dt>Falta cobrar</dt><dd class="num pv warn">' + brl(rc.cobrar) + '</dd></div>' : '') + '</dl>'
         + '<div class="drawer-actions" style="margin-top:12px">' + '<button class="btn-ghost sm" data-a="plan">' + ic('edit') + 'Alterar plano</button>'
+        + (rc.status === 'Ativo' ? '<button class="btn-ghost sm" data-a="taxa">' + ic(rc.taxaAberta ? 'undo' : 'half') + (rc.taxaAberta ? 'Reverter taxa de manutenção' : 'Converter em taxa de manutenção') + '</button>' : '')
         + (rc.status === 'Ativo' ? '<button class="btn-ghost sm" data-a="pause">' + ic('pause') + 'Pausar cobrança</button>' : '<button class="btn-ghost sm" data-a="react">' + ic('play') + 'Reativar</button>') + '</div></div></section>';
     }
     if (svs.length) {
@@ -101,7 +104,7 @@
         return '<button type="button" class="row" data-sv="' + esc(s.uid) + '"><div class="main"><b>' + esc(s.servico) + '</b><span>' + esc(s.sid) + ' · ' + esc(s.ent) + (s.done && s.entregue ? ' em ' + CA.dshort(s.entregue) : s.prazo ? ' · prazo ' + CA.dshort(s.prazo) : '') + '</span></div><div class="val num">' + brl(s.total) + '<small>' + (s.saldo > 0 ? 'falta ' + brl(s.saldo) : 'quitado') + '</small></div></button>';
       }).join('') + '</div></div></section>';
     }
-    var hist = rps.map(function (p) { return { d: p.data, t: 'Mensalidade ' + (p.comp ? CA.ymShort(p.comp).toLowerCase() : ''), v: p.valor, f: p.forma, ds: 'rp', uid: p.uid }; })
+    var hist = rps.map(function (p) { return { d: p.data, t: (p.taxa ? 'Taxa de manutenção ' : 'Mensalidade ') + (p.comp ? CA.ymShort(p.comp).toLowerCase() : ''), v: p.valor, f: p.forma, ds: 'rp', uid: p.uid }; })
       .concat(sps.map(function (p) { return { d: p.data, t: p.servico + ' · ' + p.parcela.toLowerCase(), v: p.valor, f: p.forma, ds: 'sp', uid: p.uid }; }))
       .sort(function (a, b) { return b.d.localeCompare(a.d); });
     if (hist.length) {
@@ -130,6 +133,7 @@
           if (k === 'sv') formService(id);
           if (k === 'edit') formClient(c.uid);
           if (k === 'plan') formPlan(rc.uid);
+          if (k === 'taxa') formTaxa(id);
           if (k === 'pause') pauseMensalista(rc.uid);
           if (k === 'react') formReactivate(rc.uid);
         });
@@ -316,8 +320,8 @@
             var last = M.rpay.filter(function (p) { return p.cid === x.cid && p.comp; }).map(function (p) { return p.comp; }).sort().pop();
             m.querySelector('#mComp').value = x.compAberta && M.restanteComp(x, x.compAberta) > 0 ? x.compAberta : last ? CA.ymAdd(last, 1) : (x.prox ? x.prox.slice(0, 7) : CA.today().slice(0, 7));
           }
-          var cc = val(m, 'mComp'), rest0 = /^\d{4}-\d{2}$/.test(cc) ? M.restanteComp(x, cc) : x.valor;
-          if (!val(m, 'mV')) m.querySelector('#mV').value = String(rest0 > 0 ? rest0 : x.valor).replace('.', ',');
+          var cc = val(m, 'mComp'), ok0 = /^\d{4}-\d{2}$/.test(cc), rest0 = ok0 ? M.restanteComp(x, cc) : x.valor;
+          if (!val(m, 'mV')) m.querySelector('#mV').value = String(rest0 > 0 ? rest0 : ok0 ? M.valorComp(x, cc) : x.valor).replace('.', ',');
           m.querySelector('#mF').value = CA.FORMAS.indexOf(x.forma) >= 0 ? x.forma : 'Pix';
           info();
         };
@@ -328,6 +332,7 @@
           var plano = planoMens(M, x, c, CA.numOrNaN(val(m, 'mV')));
           box.hidden = false;
           box.innerHTML = '<span>Plano de <b>' + brl(x.valor) + '</b>, vence todo dia ' + (x.dia || '—') + '. Último pagamento: <b>' + (x.ult ? dbr(x.ult) : 'nenhum') + '</b>.</span>'
+            + (M.ehTaxa(x, c) ? '<span><b>' + esc(CA.ymShort(c)) + ' está em taxa de manutenção:</b> ' + brl(M.valorComp(x, c)) + ' (50% da mensalidade).</span>' : '')
             + (rest <= 0 ? '<span class="out"><b>' + esc(CA.ymShort(c)) + ' já está quitada.</b> Escolha outro mês ou estorne o pagamento anterior.</span>'
               : (pago > 0 ? '<span>Já pago de ' + esc(CA.ymShort(c).toLowerCase()) + ': <b>' + brl(pago) + '</b>. Falta <b>' + brl(rest) + '</b>.</span>' : '')
               + (plano.partes.length ? '<span>' + plano.partes.map(function (p) { return esc(CA.ymShort(p.comp)) + ': <b>' + brl(p.valor) + '</b> ' + (p.quita ? '(quita o mês)' : '(parcial, falta ' + brl(p.falta) + ')'); }).join(' · ') + '</span><span>Próximo vencimento depois deste: <b>' + (plano.prox ? dbr(plano.prox) : '—') + '</b>' + (plano.ultParcial ? ', cobrando só o restante de <b>' + brl(plano.ultParcial) + '</b>' : '') + '.</span>' : ''));
@@ -354,7 +359,7 @@
             if (plano.sobra > 0.005) fail('O valor cobre mais de 12 mensalidades. Confira o valor digitado.');
             var ops = [], xx = Object.assign({}, x);
             plano.partes.forEach(function (p, i) {
-              var o = buildMensalidade(data, rcRec, xx, { comp: p.comp, data: d, valor: p.valor, forma: forma, obs: obsX + (plano.partes.length > 1 ? (obsX ? ' ' : '') + 'Parte ' + (i + 1) + ' de ' + plano.partes.length + ' de um pagamento de ' + brl(v) + '.' : ''), pago: p.pagoAntes });
+              var o = buildMensalidade(data, rcRec, xx, { comp: p.comp, data: d, valor: p.valor, forma: forma, obs: obsX + (plano.partes.length > 1 ? (obsX ? ' ' : '') + 'Parte ' + (i + 1) + ' de ' + plano.partes.length + ' de um pagamento de ' + brl(v) + '.' : ''), pago: p.pagoAntes, previsto: M2.valorComp(x, p.comp), taxa: M2.ehTaxa(x, p.comp) });
               o.forEach(function (op) { if (op.dataset === 'recurringClients') { rcRec = op.record; xx.prox = CA.normDate(rcRec['Próximo Vencimento']); xx.ult = CA.normDate(rcRec['Último Pagamento']); } else ops.push(op); });
             });
             ops.push({ type: 'upsert', dataset: 'recurringClients', uid: rcRec._uid, record: rcRec });
@@ -365,7 +370,7 @@
               box.insertAdjacentHTML('beforeend', '<span class="warn"><b>' + (plano.partes.length > 1 ? 'O valor passa do que falta em ' + esc(CA.ymShort(c).toLowerCase()) + '.</b> O excedente fica como adiantamento ' + (plano.partes.length > 2 ? 'dos meses seguintes' : 'de ' + esc(CA.ymShort(plano.partes[1].comp).toLowerCase())) + ' e é abatido da cobrança.' : 'Pagamento parcial.</b> O vencimento continua em ' + dbr(plano.prox) + ' e a cobrança passa a ser só do restante (' + brl(plano.ultParcial) + ').') + ' Toque de novo para confirmar.</span>');
               b.disabled = false; b.textContent = 'Confirmar com este valor'; return;
             }
-            await CA.commit(ops, 'mensalidade', 'Mensalidade de ' + x.nome + ' registrada.');
+            await CA.commit(ops, 'mensalidade', (M2.ehTaxa(x, c) ? 'Taxa de manutenção de ' : 'Mensalidade de ') + x.nome + ' registrada.');
             CA.closeLayers();
           });
         };
@@ -380,7 +385,7 @@
     for (var i = 0; i < 12 && left > 0.005; i++) {
       var rest = M.restanteComp(x, c);
       if (rest > 0.005) {
-        var pagoAntes = r2(x.valor - rest), take = r2(Math.min(left, rest));
+        var pagoAntes = r2(M.valorComp(x, c) - rest), take = r2(Math.min(left, rest));
         out.partes.push({ comp: c, valor: take, pagoAntes: pagoAntes, quita: take >= rest - 0.005, falta: r2(rest - take) });
         left = r2(left - take);
       } else if (i === 0) return out;
@@ -391,23 +396,111 @@
     if (lp && x.dia) { out.prox = lp.quita ? CA.proxVenc(lp.comp, x.dia) : CA.dueIn(lp.comp, x.dia); if (x.prox && x.prox > out.prox) out.prox = x.prox; out.ultParcial = lp.quita ? 0 : lp.falta; }
     return out;
   }
+  function statusMens(taxa, parcial, ant) {
+    if (taxa) return parcial ? 'Taxa de manutenção parcial' : ant ? 'Taxa de manutenção antecipada quitada' : 'Taxa de manutenção quitada';
+    return parcial ? (ant ? 'Adiantamento parcial' : 'Mensalidade parcial') : ant ? 'Mensalidade antecipada quitada' : 'Mensalidade quitada';
+  }
+  function descMens(taxa, nome, comp) { return (taxa ? 'Taxa de manutenção ' : 'Pagamento recorrente ') + nome + ' · ' + CA.ymShort(comp); }
+
+  /* ================= TAXA DE MANUTENÇÃO (recesso) =================
+     Troca a cobrança de um único mês: a mensalidade dá lugar à taxa de 50%, e o caminho de volta é a mesma tela.
+     Só o mês muda; o valor contratado fica como está. Mês já pago não é alterado: primeiro se estorna o pagamento. */
+  function sitTaxa(M, x, comp) {
+    var taxa = M.ehTaxa(x, comp), ps = M.pagosComp(x.cid, comp), pago = r2(ps.reduce(function (t, p) { return t + p.valor; }, 0));
+    var o = { taxa: taxa, ps: ps, pago: pago, atual: M.valorComp(x, comp), novo: taxa ? x.valor : CA.valorTaxa(x.valor), quita: false, bloqueio: '' };
+    var mes = CA.ymShort(comp).toLowerCase();
+    if (!(x.valor > 0)) o.bloqueio = 'Este mensalista está sem valor mensal. Ajuste o plano primeiro.';
+    else if (ps.length && M.restanteComp(x, comp) <= 0) o.bloqueio = (taxa ? 'A taxa de manutenção de ' : 'A mensalidade de ') + mes + ' já está paga. Para mudar a cobrança, estorne o pagamento antes.';
+    else if (!taxa && pago > o.novo + 0.005) o.bloqueio = 'Já foram pagos ' + brl(pago) + ' de ' + mes + ', mais do que a taxa de ' + brl(o.novo) + '. Para converter, estorne o pagamento antes.';
+    o.quita = !o.bloqueio && pago > 0 && pago >= o.novo - 0.005;
+    return o;
+  }
+  function formTaxa(cid, comp) {
+    var M = CA.M(), x = M.rcByCid[cid];
+    if (!x) { CA.toast('Mensalista não encontrado na base.', true); return; }
+    if (x.status !== 'Ativo') { CA.toast('Este mensalista está ' + x.status.toLowerCase() + '. Reative antes de converter.', true); return; }
+    CA.modal({
+      title: 'Taxa de manutenção', sub: x.nome + ' · mensalidade de ' + brl(x.valor),
+      body: '<div class="form-grid">' + field('tM', 'Mês da cobrança', inp('tM', 'month', comp || x.compAberta || CA.today().slice(0, 7)), 'full', 'Só este mês muda. O valor contratado fica como está.') + '</div><div id="tInfo" class="review" style="margin-top:14px"></div>' + ERR,
+      foot: [{ label: 'Cancelar', id: 'bNo' }, { label: 'Converter em taxa de manutenção', cls: 'primary', id: 'bOk' }],
+      mount: function (m) {
+        m.querySelector('#bNo').onclick = CA.closeModal;
+        var b = m.querySelector('#bOk'), mostra = function (manterErro) {
+          var c = val(m, 'tM'), box = m.querySelector('#tInfo'), y = CA.M().rcByCid[cid], e = err(m); if (e && manterErro !== true) e.hidden = true;
+          if (!y || !/^\d{4}-\d{2}$/.test(c)) { box.innerHTML = '<span>Escolha o mês.</span>'; b.disabled = true; return; }
+          var s = sitTaxa(CA.M(), y, c), mes = esc(CA.ymShort(c).toLowerCase()), prox = esc(CA.ymShort(CA.ymAdd(c, 1)).toLowerCase()), proxT = CA.M().ehTaxa(y, CA.ymAdd(c, 1));
+          b.textContent = s.taxa ? 'Voltar à mensalidade regular' : 'Converter em taxa de manutenção'; b.disabled = !!s.bloqueio;
+          var outros = Object.keys(CA.taxaMeses(y.r)).filter(function (k) { return k !== c && k >= CA.today().slice(0, 7); }).sort();
+          box.innerHTML = '<span>Cobrança atual de ' + mes + ': <b>' + (s.taxa ? 'Taxa de manutenção' : 'Mensalidade') + ', ' + brl(s.atual) + '</b>.</span>'
+            + (s.bloqueio ? '<span class="out"><b>' + esc(s.bloqueio) + '</b></span>'
+              : '<span>Passa a ser: <b>' + (s.taxa ? 'Mensalidade, ' + brl(s.novo) : 'Taxa de manutenção, ' + brl(s.novo)) + '</b>' + (s.taxa ? '' : ' (50% de ' + brl(y.valor) + ')') + '.</span>'
+              + (s.pago > 0 ? '<span>Já pago de ' + mes + ': <b>' + brl(s.pago) + '</b>. ' + (s.quita ? 'O mês fica quitado.' : 'Falta <b>' + brl(r2(s.novo - s.pago)) + '</b>.') + '</span>' : '')
+              + (s.taxa ? '' : '<span>Em ' + prox + (proxT ? ', a taxa de manutenção também já está marcada.' : ', a cobrança volta sozinha para <b>' + brl(y.valor) + '</b>.') + '</span>'))
+            + (outros.length ? '<span>Também em taxa de manutenção: <b>' + outros.map(function (k) { return esc(CA.ymShort(k).toLowerCase()); }).join(', ') + '</b>.</span>' : '');
+        };
+        m.querySelector('#tM').onchange = m.querySelector('#tM').oninput = mostra; mostra();
+        b.onclick = function () {
+          var era = sitTaxa(CA.M(), CA.M().rcByCid[cid], val(m, 'tM')).taxa;
+          CA.run(b, err(m), async function () {
+            var c = val(m, 'tM'); if (!/^\d{4}-\d{2}$/.test(c)) fail('Escolha o mês.');
+            var data = await CA.fresh(), M2 = CA.M(), y = M2.rcByCid[cid];
+            if (!y || y.status !== 'Ativo') fail('O mensalista não está mais ativo. Atualize a tela.');
+            var s = sitTaxa(M2, y, c); if (s.bloqueio) fail(s.bloqueio);
+            if (s.taxa !== era) { setTimeout(function () { if (b.isConnected) mostra(true); }, 0); fail('A cobrança deste mês já tinha sido alterada em outro aparelho. Confira e toque de novo.'); }
+            await CA.commit(opsTaxa(data, y, c, s), 'taxa-manutencao', s.taxa ? CA.ymShort(c) + ' voltou à mensalidade de ' + brl(s.novo) + '.' : CA.ymShort(c) + ' convertida em taxa de manutenção de ' + brl(s.novo) + '.');
+            CA.closeLayers();
+          });
+        };
+      }
+    });
+  }
+  function opsTaxa(data, x, comp, s) {
+    var rec = recordOf(data, 'recurringClients', x.uid); if (!rec) fail('Mensalista não encontrado. Atualize a tela.');
+    var ts = CA.ts(), hoje = CA.today(), vira = !s.taxa, ops = [], mapa = Object.assign({}, CA.taxaMeses(rec)), soma = 0;
+    if (vira) mapa[comp] = { valor: s.novo, mensalidade: x.valor, em: ts }; else delete mapa[comp];
+    rec['Taxas de Manutenção'] = mapa;
+    // parcelas já recebidas do mês: o dinheiro não muda; só a identificação e o que falta acompanham a nova cobrança
+    s.ps.slice().sort(function (a, b) { return (a.data + (a.r._createdAt || '')).localeCompare(b.data + (b.r._createdAt || '')); }).forEach(function (p) {
+      var rp = recordOf(data, 'recurringPayments', p.uid); if (!rp) return;
+      soma = r2(soma + p.valor);
+      var falta = r2(s.novo - soma), nota = ' ' + (vira ? 'Cobrança convertida em taxa de manutenção em ' : 'Cobrança devolvida à mensalidade regular em ') + dbr(hoje) + '.';
+      Object.assign(rp, { 'Tipo de Cobrança': vira ? CA.TAXA : 'Mensalidade', 'Valor Mensal Previsto': s.novo, 'Valor Contratado': x.valor, 'Saldo da Mensalidade': falta > 0.005 ? -falta : 0, 'Diferença': r2(soma - s.novo), 'Status da Mensalidade': statusMens(vira, falta > 0.005, comp > p.data.slice(0, 7)), 'Observações': (rp['Observações'] || '') + nota }, CA.editor(ts));
+      ops.push({ type: 'upsert', dataset: 'recurringPayments', uid: p.uid, record: rp });
+      (data.financeEntries || []).forEach(function (f) {
+        if (f._uid !== rp._financeUid && !(f._linkDs === 'recurringPayments' && f._linkUid === p.uid)) return;
+        var fe = recordOf(data, 'financeEntries', f._uid), desc = vira ? descMens(true, rp.Cliente || x.nome, comp) : fe._descricaoMensal || descMens(false, rp.Cliente || x.nome, comp);
+        if (vira) fe._descricaoMensal = fe['Serviço'] || '';
+        Object.assign(fe, { 'Tipo de Cobrança': vira ? CA.TAXA : 'Mensalidade', 'Serviço': desc, 'Observações': (fe['Observações'] || '') + nota }, CA.editor(ts));
+        ops.push({ type: 'upsert', dataset: 'financeEntries', uid: f._uid, record: fe });
+      });
+    });
+    if (s.quita && x.compAberta === comp && x.dia) { // o que já tinha entrado cobre a taxa: o mês fecha e a próxima cobrança é a do mês seguinte
+      var np = CA.proxVenc(comp, x.dia), dd = CA.days(hoje, np);
+      Object.assign(rec, { 'Próximo Vencimento': np, 'Ajuste Próximo Vencimento': np, 'Dias p/ Próximo': dd, 'Situação': dd < 0 ? 'Mensalidade em atraso' : dd <= 7 ? 'Vence em até 7 dias' : 'Em dia' });
+    }
+    Object.assign(rec, CA.editor(ts));
+    ops.push({ type: 'upsert', dataset: 'recurringClients', uid: x.uid, record: rec });
+    return ops;
+  }
   function buildMensalidade(data, rcRec, x, l) {
     var ts = CA.ts(), hoje = CA.today(), dia = x.dia, rm = l.data.slice(0, 7), ant = l.comp > rm, nome = rcRec.Cliente || x.nome;
-    var pagoAntes = r2(l.pago || 0), falta = r2(x.valor - pagoAntes - l.valor), parcial = falta > 0.005;
+    // previsto: valor do mês pago (mensalidade integral ou, no recesso, a taxa de manutenção de 50%)
+    var pagoAntes = r2(l.pago || 0), falta = r2(l.previsto - pagoAntes - l.valor), parcial = falta > 0.005;
     var calc = parcial ? CA.dueIn(l.comp, dia) : CA.proxVenc(l.comp, dia), prox = x.prox && x.prox > calc ? x.prox : calc;
     var ult = x.ult && x.ult > l.data ? x.ult : l.data;
     var dd = l.data.split('-').reverse().join('/'), obs;
-    if (ant) obs = (parcial || pagoAntes > 0 ? 'Adiantamento de ' + brl(l.valor) + ' da mensalidade de ' : 'Mensalidade de ') + CA.ymShort(l.comp).toLowerCase() + (parcial || pagoAntes > 0 ? '' : ' paga antecipadamente') + ' em ' + dd + ' via ' + l.forma + '.' + (parcial ? ' Falta ' + brl(falta) + '.' : pagoAntes > 0 ? ' Mês quitado.' : '');
-    else if (parcial) obs = 'Pagamento parcial de ' + CA.ymShort(l.comp).toLowerCase() + ' via ' + l.forma + ' em ' + dd + '. Falta ' + brl(falta) + '.';
-    else if (l.comp === rm && +l.data.slice(8, 10) > dia) { var at = +l.data.slice(8, 10) - dia; obs = 'Pagamento via ' + l.forma + ' em ' + dd + ', ' + at + (at > 1 ? ' dias' : ' dia') + ' após o vencimento (' + CA.dbr(CA.dueIn(l.comp, dia)) + ').'; }
-    else obs = 'Pagamento de ' + CA.ymShort(l.comp).toLowerCase() + ' via ' + l.forma + ' em ' + dd + '.';
+    if (ant) obs = (parcial || pagoAntes > 0 ? 'Adiantamento de ' + brl(l.valor) + (l.taxa ? ' da taxa de manutenção de ' : ' da mensalidade de ') : l.taxa ? 'Taxa de manutenção de ' : 'Mensalidade de ') + CA.ymShort(l.comp).toLowerCase() + (parcial || pagoAntes > 0 ? '' : ' paga antecipadamente') + ' em ' + dd + ' via ' + l.forma + '.' + (parcial ? ' Falta ' + brl(falta) + '.' : pagoAntes > 0 ? ' Mês quitado.' : '');
+    else if (parcial) obs = 'Pagamento parcial ' + (l.taxa ? 'da taxa de manutenção ' : '') + 'de ' + CA.ymShort(l.comp).toLowerCase() + ' via ' + l.forma + ' em ' + dd + '. Falta ' + brl(falta) + '.';
+    else if (l.comp === rm && +l.data.slice(8, 10) > dia) { var at = +l.data.slice(8, 10) - dia; obs = 'Pagamento ' + (l.taxa ? 'da taxa de manutenção ' : '') + 'via ' + l.forma + ' em ' + dd + ', ' + at + (at > 1 ? ' dias' : ' dia') + ' após o vencimento (' + CA.dbr(CA.dueIn(l.comp, dia)) + ').'; }
+    else obs = 'Pagamento ' + (l.taxa ? 'da taxa de manutenção ' : '') + 'de ' + CA.ymShort(l.comp).toLowerCase() + ' via ' + l.forma + ' em ' + dd + '.';
     if (l.obs) obs += ' ' + l.obs;
-    var diff = r2(pagoAntes + l.valor - x.valor);
+    var diff = r2(pagoAntes + l.valor - l.previsto);
     var cm = +l.comp.slice(5) - 1, rmi = +rm.slice(5) - 1, base = CA.slug(nome) + '_' + CA.stamp8(l.data) + '_' + MES3[cm] + '_' + Math.round(l.valor) + '_' + CA.rnd(4);
     var rpU = 'recurringPayments_web_' + base, feU = 'financeEntries_web_' + base, key = rcRec._clientKey || x.key, tel = rcRec.WhatsApp || x.tel || '';
     var cr = CA.creator();
-    var rp = Object.assign({ _uid: rpU, Ano: +l.comp.slice(0, 4), 'Mês': MES[cm], 'Mês Nº': cm + 1, Cliente: nome, WhatsApp: tel, _clientId: x.cid, _clientKey: key, 'Competência': l.comp + '-01', 'Observações': obs, 'Valor Recebido': l.valor, 'Forma Pagamento': l.forma, 'Tipo de pagador': 'Pessoa física', 'Data Recebimento': l.data, 'Tipo de Lançamento': ant ? 'Pagamento antecipado' : 'Pagamento mensal', 'Saldo da Mensalidade': parcial ? -falta : 0, 'Diferença': diff, 'Status da Mensalidade': parcial ? (ant ? 'Adiantamento parcial' : 'Mensalidade parcial') : ant ? 'Mensalidade antecipada quitada' : 'Mensalidade quitada', 'Já pago antes': pagoAntes, 'Valor Mensal Previsto': x.valor, 'Data Prevista Próx. Pgto': prox, _financeUid: feU, _idempotencyKeyV470: 'recurringPayments::' + nome.toLowerCase() + '||' + l.comp + '::' + l.data + '::' + l.valor.toFixed(2) + '::pagamento mensal::' + l.forma.toLowerCase(), _createdAt: ts, _editedAt: ts }, cr);
-    var fe = Object.assign({ _uid: feU, ID: CA.maxNum(data.financeEntries, 'ID') + 1, Ano: +l.data.slice(0, 4), Data: l.data, 'Mês': MES[rmi], 'Mês Nº': rmi + 1, Status: 'Recebido', Cliente: nome, WhatsApp: tel, _linkDs: 'recurringPayments', _linkUid: rpU, _clientId: x.cid, _clientKey: key, 'Cliente vinculado': key, 'Serviço': 'Pagamento recorrente ' + nome + ' · ' + CA.ymShort(l.comp), 'Despesa/Custo': 0, 'Observações': obs, 'Valor Líquido': l.valor, 'Receita Recebida': l.valor, 'Taxas/Descontos': 0, 'Tipo de pagador': 'Pessoa física', 'Considerar no DRE?': 1, 'Forma de Pagamento': l.forma, 'Natureza do Movimento': 'Operacional', 'Classificação Financeira': 'receita operacional', _autoPaymentSig: 'recurringPayments|' + nome.toLowerCase() + '|' + l.data + '|' + l.comp + '||' + l.valor + '|pagamento mensal|' + l.forma.toLowerCase(), _createdAt: ts, _editedAt: ts }, cr);
+    var rp = Object.assign({ _uid: rpU, Ano: +l.comp.slice(0, 4), 'Mês': MES[cm], 'Mês Nº': cm + 1, Cliente: nome, WhatsApp: tel, _clientId: x.cid, _clientKey: key, 'Competência': l.comp + '-01', 'Observações': obs, 'Valor Recebido': l.valor, 'Forma Pagamento': l.forma, 'Tipo de pagador': 'Pessoa física', 'Data Recebimento': l.data, 'Tipo de Lançamento': ant ? 'Pagamento antecipado' : 'Pagamento mensal', 'Saldo da Mensalidade': parcial ? -falta : 0, 'Diferença': diff, 'Status da Mensalidade': statusMens(l.taxa, parcial, ant), 'Já pago antes': pagoAntes, 'Valor Mensal Previsto': l.previsto, 'Data Prevista Próx. Pgto': prox, _financeUid: feU, _idempotencyKeyV470: 'recurringPayments::' + nome.toLowerCase() + '||' + l.comp + '::' + l.data + '::' + l.valor.toFixed(2) + '::pagamento mensal::' + l.forma.toLowerCase(), _createdAt: ts, _editedAt: ts }, cr);
+    var fe = Object.assign({ _uid: feU, ID: CA.maxNum(data.financeEntries, 'ID') + 1, Ano: +l.data.slice(0, 4), Data: l.data, 'Mês': MES[rmi], 'Mês Nº': rmi + 1, Status: 'Recebido', Cliente: nome, WhatsApp: tel, _linkDs: 'recurringPayments', _linkUid: rpU, _clientId: x.cid, _clientKey: key, 'Cliente vinculado': key, 'Serviço': descMens(false, nome, l.comp), 'Despesa/Custo': 0, 'Observações': obs, 'Valor Líquido': l.valor, 'Receita Recebida': l.valor, 'Taxas/Descontos': 0, 'Tipo de pagador': 'Pessoa física', 'Considerar no DRE?': 1, 'Forma de Pagamento': l.forma, 'Natureza do Movimento': 'Operacional', 'Classificação Financeira': 'receita operacional', _autoPaymentSig: 'recurringPayments|' + nome.toLowerCase() + '|' + l.data + '|' + l.comp + '||' + l.valor + '|pagamento mensal|' + l.forma.toLowerCase(), _createdAt: ts, _editedAt: ts }, cr);
+    if (l.taxa) { rp['Tipo de Cobrança'] = fe['Tipo de Cobrança'] = CA.TAXA; rp['Valor Contratado'] = x.valor; fe['Serviço'] = descMens(true, nome, l.comp); }
     var em = prox < hoje, dias = CA.days(hoje, prox);
     var rc = Object.assign(rcRec, { 'Último Pagamento': ult, 'Próximo Vencimento': prox, 'Ajuste Próximo Vencimento': prox, 'Situação': em ? 'Mensalidade em atraso' : dias <= 7 ? 'Vence em até 7 dias' : 'Em dia', 'Dias p/ Próximo': dias }, CA.editor(ts));
     if (!em) rc['Rank Atraso'] = '';
@@ -420,7 +513,7 @@
   async function undoMensalidade(uid) {
     var M = CA.M(), p = findBy(M.rpay, 'uid', uid);
     if (!p) { CA.toast('Pagamento não encontrado. Atualize a tela.', true); return; }
-    var ok = await CA.confirm('Estornar mensalidade', 'Vou apagar o pagamento de <b>' + esc(CA.clientName(p.cid, p.nome)) + '</b> (' + brl(p.valor) + ', competência ' + esc(p.comp ? CA.ymShort(p.comp).toLowerCase() : '—') + ', pago em ' + dbr(p.data) + ') e o lançamento ligado a ele no financeiro. O vencimento do mensalista volta para antes deste pagamento. Depois você pode lançar de novo.', 'Estornar', true);
+    var ok = await CA.confirm(p.taxa ? 'Estornar taxa de manutenção' : 'Estornar mensalidade', 'Vou apagar o pagamento de <b>' + esc(CA.clientName(p.cid, p.nome)) + '</b> (' + brl(p.valor) + ', competência ' + esc(p.comp ? CA.ymShort(p.comp).toLowerCase() : '—') + ', pago em ' + dbr(p.data) + ') e o lançamento ligado a ele no financeiro. O vencimento do mensalista volta para antes deste pagamento. Depois você pode lançar de novo.', 'Estornar', true);
     if (!ok) return;
     try {
       var data = await CA.fresh(), rp = recordOf(data, 'recurringPayments', uid); if (!rp) fail('Este pagamento já não existe na base.');
@@ -439,7 +532,7 @@
           var np = CA.proxVenc(baseC, dia);
           // se a competência que sobrou ficou só com pagamentos parciais, a cobrança volta para o vencimento dela
           var doMes = rest.filter(function (x) { return CA.normDate(x['Competência']).slice(0, 7) === baseC; }), pagoMes = doMes.reduce(function (t, x) { return t + num(x['Valor Recebido']); }, 0);
-          if (doMes.length && doMes.every(function (x) { return /parcial/i.test(x['Status da Mensalidade'] || ''); }) && pagoMes < num(rcRec['Valor Mensal']) - 0.005) np = CA.dueIn(baseC, dia);
+          if (doMes.length && doMes.every(function (x) { return /parcial/i.test(x['Status da Mensalidade'] || ''); }) && pagoMes < CA.valorMes(rcRec, baseC) - 0.005) np = CA.dueIn(baseC, dia);
           if (!curProx || curProx >= np) {
             var dd = CA.days(CA.today(), np);
             Object.assign(rcRec, { 'Próximo Vencimento': np, 'Ajuste Próximo Vencimento': np, 'Dias p/ Próximo': dd, 'Situação': rcRec.Status === 'Ativo' ? (dd < 0 ? 'Mensalidade em atraso' : dd <= 7 ? 'Vence em até 7 dias' : 'Em dia') : rcRec['Situação'] });
@@ -452,7 +545,7 @@
       var meta = CA.businessMeta(data);
       meta.deletedRecurringCompetences = (Array.isArray(meta.deletedRecurringCompetences) ? meta.deletedRecurringCompetences : []).concat([{ key: CA.normS(rp.Cliente || '').trim() + '|' + comp, source: 'financeEntries', cliente: rp.Cliente || '', deletedAt: ts, competencia: comp }]);
       ops.push({ type: 'set_meta', value: meta });
-      await CA.commit(ops, 'estorno-mensalidade', 'Mensalidade estornada.');
+      await CA.commit(ops, 'estorno-mensalidade', p.taxa ? 'Taxa de manutenção estornada.' : 'Mensalidade estornada.');
       CA.closeLayers();
     } catch (e) { CA.toast(CA.errMsg(e), true); }
   }

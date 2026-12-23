@@ -47,6 +47,15 @@
     return { grupos: grupos, total: total / 100, primeiraData: primeiraData, ultimaData: ultimaData };
   };
 
+  /* Taxa de manutenção (recesso acadêmico): 50% da mensalidade contratada, só nos meses marcados no mensalista em
+     'Taxas de Manutenção' ({ 'AAAA-MM': {...} }). O 'Valor Mensal' nunca é alterado, e a conta parte sempre dele: por isso
+     o mês seguinte volta sozinho ao valor integral e converter vários meses não acumula desconto. */
+  CA.TAXA = 'Taxa de manutenção';
+  CA.taxaMeses = function (r) { var t = r && r['Taxas de Manutenção']; return t && typeof t === 'object' && !Array.isArray(t) ? t : {}; };
+  CA.valorTaxa = function (mensal) { return Math.round(Math.round(num(mensal) * 100) / 2) / 100; };
+  CA.valorMes = function (r, comp) { return CA.taxaMeses(r)[comp] ? CA.valorTaxa(r['Valor Mensal']) : num(r['Valor Mensal']); };
+  function ehTaxa(r) { return r['Tipo de Cobrança'] === CA.TAXA; }
+
   CA.M = function () {
     if (memo && memo.hoje === CA.today()) return memo; // recalcula sozinho na virada do dia
     var d = CA.S.data || {}, hoje = CA.today();
@@ -61,7 +70,7 @@
     /* Mensalistas */
     M.rpay = arr(d, 'recurringPayments').map(function (p) {
       var comp = CA.normDate(p['Competência']).slice(0, 7);
-      return { r: p, uid: p._uid, cid: p._clientId || '', nome: p.Cliente || '', comp: /^\d{4}-\d{2}$/.test(comp) ? comp : '', data: CA.normDate(p['Data Recebimento']), valor: num(p['Valor Recebido']), forma: p['Forma Pagamento'] || '', status: p['Status da Mensalidade'] || p['Tipo de Lançamento'] || '', tipo: p['Tipo de Lançamento'] || '', fin: p._financeUid || '' };
+      return { r: p, uid: p._uid, cid: p._clientId || '', nome: p.Cliente || '', comp: /^\d{4}-\d{2}$/.test(comp) ? comp : '', data: CA.normDate(p['Data Recebimento']), valor: num(p['Valor Recebido']), forma: p['Forma Pagamento'] || '', status: p['Status da Mensalidade'] || p['Tipo de Lançamento'] || '', tipo: p['Tipo de Lançamento'] || '', taxa: ehTaxa(p), fin: p._financeUid || '' };
     }).sort(function (a, b) { return (b.data + b.comp).localeCompare(a.data + a.comp); });
     M.rcl = arr(d, 'recurringClients').map(function (r) {
       var prox = CA.normDate(r['Próximo Vencimento'] || r['Ajuste Próximo Vencimento']);
@@ -76,16 +85,19 @@
     /* Quanto falta pagar de uma competência: abate pagamentos parciais e adiantamentos.
        Registros antigos sem a marca "parcial" contam como competência quitada (como foram lançados). */
     M.pagosComp = function (cid, comp) { return M.rpay.filter(function (p) { return p.cid === cid && p.comp === comp; }); };
+    M.ehTaxa = function (x, comp) { return !!CA.taxaMeses(x.r)[comp]; };
+    M.valorComp = function (x, comp) { return CA.valorMes(x.r, comp); };
     M.restanteComp = function (x, comp) {
-      var ps = M.pagosComp(x.cid, comp); if (!ps.length) return x.valor;
+      var ps = M.pagosComp(x.cid, comp), valor = M.valorComp(x, comp); if (!ps.length) return valor;
       var pago = ps.reduce(function (t, p) { return t + p.valor; }, 0);
-      if (pago >= x.valor - 0.005) return 0;
-      return ps.every(function (p) { return /parcial/i.test(p.status); }) ? r2(x.valor - pago) : 0;
+      if (pago >= valor - 0.005) return 0;
+      return ps.every(function (p) { return /parcial/i.test(p.status); }) ? r2(valor - pago) : 0;
     };
     M.rcl.forEach(function (x) {
       x.compAberta = CA.isISO(x.prox) ? x.prox.slice(0, 7) : '';
+      x.valorAberto = M.valorComp(x, x.compAberta); x.taxaAberta = M.ehTaxa(x, x.compAberta);
       var rest = x.compAberta ? M.restanteComp(x, x.compAberta) : x.valor;
-      x.cobrar = rest > 0 ? rest : x.valor; x.pagoAberto = r2(x.valor - x.cobrar);
+      x.cobrar = rest > 0 ? rest : x.valorAberto; x.pagoAberto = r2(x.valorAberto - x.cobrar);
     });
 
     /* Serviços */
@@ -107,7 +119,7 @@
     M.fin = arr(d, 'financeEntries').map(function (f) {
       var rec = num(f['Receita Recebida']), desp = num(f['Despesa/Custo']), ds = f._linkDs || '', raw = String(f['Serviço'] || '');
       var tipo = desp > 0 && !rec ? 'desp' : ds === 'recurringPayments' ? 'mens' : ds === 'servicePayments' ? (/extra de recorrente/i.test(raw) ? 'extra' : 'event') : (rec > 0 ? 'outro' : 'zero');
-      return { r: f, uid: f._uid, data: CA.normDate(f.Data), ym: CA.normDate(f.Data).slice(0, 7), rec: rec, desp: desp, tipo: tipo, desc: raw.replace(/\s*·\s*SV-\d+/g, ''), cliente: f.Cliente || '', forma: f['Forma de Pagamento'] || '', grupo: f['Grupo da Despesa'] || '', link: ds, linkUid: f._linkUid || '', id: f.ID };
+      return { r: f, uid: f._uid, data: CA.normDate(f.Data), ym: CA.normDate(f.Data).slice(0, 7), rec: rec, desp: desp, tipo: tipo, desc: raw.replace(/\s*·\s*SV-\d+/g, ''), cliente: f.Cliente || '', forma: f['Forma de Pagamento'] || '', grupo: f['Grupo da Despesa'] || '', link: ds, linkUid: f._linkUid || '', id: f.ID, taxa: ehTaxa(f) };
     }).filter(function (f) { return /^\d{4}-\d{2}$/.test(f.ym); })
       .sort(function (a, b) { return b.data.localeCompare(a.data) || String(b.r._createdAt || '').localeCompare(String(a.r._createdAt || '')); });
     var byM = {};
@@ -191,6 +203,8 @@
     M.atrasados = M.rcl.filter(function (x) { return x.faixa === 'atraso'; });
     M.ativos = M.rcl.filter(function (x) { return x.status === 'Ativo'; });
     M.mrr = r2(M.ativos.reduce(function (t, x) { return t + x.valor; }, 0));
+    M.taxasMes = M.ativos.filter(function (x) { return M.ehTaxa(x, ym); }).length;
+    M.previstoMes = r2(M.ativos.reduce(function (t, x) { return t + M.valorComp(x, ym); }, 0));
     M.prazosSemana = M.prazos.filter(function (p) { return p.dias !== null && p.dias <= 7; });
 
     memo = M;

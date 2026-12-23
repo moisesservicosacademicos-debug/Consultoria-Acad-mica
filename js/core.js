@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.35.1',
+    version: '4.36.0',
     poll: 30000
   };
 
@@ -103,6 +103,7 @@ window.CA = window.CA || {};
     down: '<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>',
     app: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18h3M12 6.5v6.5M9.2 10.4 12 13.2l2.8-2.8"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/>',
+    half: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 7h5.5M12 12h9M12 17h5.5"/>',
     pause: '<path d="M9 5v14M15 5v14"/>',
     play: '<path d="M7 5v14l12-7z"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
