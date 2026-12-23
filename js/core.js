@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.36.0',
+    version: '4.36.1',
     poll: 30000
   };
 
@@ -132,14 +132,17 @@ window.CA = window.CA || {};
     /* Sessão sempre válida antes de falar com o banco: quando o computador hiberna ou a aba fica parada,
        o acesso expira e o pedido saía como visitante ("permission denied"). Renova antes e tenta de novo uma vez. */
     var refreshing = null;
+    /* Sem rede não dá para renovar o acesso, mas a sessão continua valendo: isso é erro de conexão, não sessão expirada
+       (antes, voltar ao app sem internet com o acesso vencido encerrava a sessão e pedia senha e código de novo). */
+    function semRede(r) { if (r && r.error && r.error.name === 'AuthRetryableFetchError') throw new Error('Failed to fetch'); return r; }
     async function refresh() {
-      if (!refreshing) refreshing = sb.auth.refreshSession().then(function (r) { return r.data && r.data.session; }, function () { return null; }).finally(function () { refreshing = null; });
+      if (!refreshing) refreshing = sb.auth.refreshSession().catch(function (e) { return { error: e }; }).then(function (r) { return semRede(r).data && r.data.session; }).finally(function () { refreshing = null; });
       return refreshing;
     }
     async function ensure() {
-      var r = await sb.auth.getSession(), ses = r.data && r.data.session;
+      var r = semRede(await sb.auth.getSession()), ses = r.data && r.data.session;
       if (!ses) ses = await refresh();
-      else if (ses.expires_at && ses.expires_at * 1000 - Date.now() < 90000) ses = (await refresh()) || ses;
+      else if (ses.expires_at && ses.expires_at * 1000 - Date.now() < 90000) ses = (await refresh().catch(function () { return null; })) || ses;
       return ses;
     }
     var semAcesso = function (e) { var m = String((e && (e.message || e.code)) || ''); return (e && (e.code === '42501' || e.code === 'PGRST301' || e.code === 'PGRST303')) || /permission denied|jwt|token|not authenticated|sessão não autenticada/i.test(m); };
@@ -168,11 +171,12 @@ window.CA = window.CA || {};
       return r.data;
     }
     // ao voltar para a aba ou acordar o computador, renova a sessão antes de qualquer ação
-    var acordar = function () { if (document.visibilityState !== 'hidden') ensure().catch(function () { }); };
+    // (a biblioteca repete a última falha por 60 s sem tentar de novo; ao voltar, essa falha guardada já não vale)
+    var acordar = function () { if (document.visibilityState !== 'hidden') { if (sb.auth.lastRefreshFailure) sb.auth.lastRefreshFailure = null; ensure().catch(function () { }); } };
     document.addEventListener('visibilitychange', acordar); window.addEventListener('focus', acordar); window.addEventListener('online', acordar);
     return {
       sb: sb,
-      getSession: async function () { var r = await sb.auth.getSession(); return r.data.session; },
+      getSession: async function () { var r = semRede(await sb.auth.getSession()); return r.data.session; },
       signIn: async function (email, password) {
         var r = await sb.auth.signInWithPassword({ email: email, password: password });
         if (r.error) throw r.error; return r.data.session;

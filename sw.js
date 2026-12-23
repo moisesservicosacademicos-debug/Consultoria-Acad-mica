@@ -4,7 +4,7 @@
       Nunca guarda respostas do banco (Supabase), dados de clientes, financeiro, documentos ou credenciais:
       essas requisições vão para outro endereço e passam direto, sem tocar no cache.
    3) Sem internet, a abertura do app mostra uma tela própria de "Sem conexão" em vez do erro do navegador. */
-var VERSAO = '4.36.0';
+var VERSAO = '4.36.1';
 var CACHE = 'ca-estatico-' + VERSAO;
 var ESSENCIAIS = ['/offline.html', '/offline.js', '/assets/marca/monograma-ms.svg', '/assets/marca/assinatura.webp', '/assets/favicon-32.png'];
 // só estes caminhos podem ir para o cache (todos públicos e iguais para qualquer usuário)
@@ -28,12 +28,13 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return; // banco, autenticação e qualquer outro endereço: direto na rede
 
   if (req.mode === 'navigate') {
-    // página principal: sempre da rede (cada abertura pega a versão publicada mais recente)
+    // Página principal: sempre a que está publicada agora. Quando o Android restaura o app pelo histórico, o navegador
+    // aceita a página guardada (cache "force-cache") e a versão anterior voltava, com telas e animações já removidas.
     e.respondWith((async function () {
       try {
         var pre = await e.preloadResponse;
-        if (pre) return pre;
-        return await fetch(req);
+        if (pre && req.cache !== 'force-cache' && req.cache !== 'only-if-cached') return pre;
+        return await fetch(req, { cache: 'no-store' });
       } catch (x) {
         var off = await caches.match('/offline.html');
         return off || Response.error();

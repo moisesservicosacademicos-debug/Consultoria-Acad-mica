@@ -143,7 +143,7 @@
       if (!ses || entrando || S.data || !$('app').hidden) return;
       if (navigator.onLine === false) return; // o evento "online" chama de novo
       var lgErr = $('lgErr'); if (lgErr && !lgErr.hidden) lgErr.textContent = 'Reconectando…';
-      enter(ses, true);
+      if (typeof ses === 'function') ses(); else enter(ses, true);
     }
     return {
       agendar: function (s) { ses = s; clearTimeout(t); t = setTimeout(tentar, espera); espera = Math.min(30000, espera * 2); },
@@ -153,7 +153,7 @@
   })();
   window.addEventListener('online', function () { religar.agora(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') religar.agora(); });
-  var entrando = false;
+  var entrando = false, SEM_REDE = 'Sem conexão com a internet. O sistema entra sozinho assim que a conexão voltar.';
   async function enter(session, silencioso) {
     if (entrando) return; // login e sessão restaurada ao mesmo tempo: entra uma vez só
     entrando = true;
@@ -173,7 +173,7 @@
       S.user = null;
       /* Sem rede na abertura: a sessão continua salva no aparelho e o sistema entra sozinho quando a internet voltar
          (evento "online" e novas tentativas espaçadas). Antes ficava parado no login até a pessoa recarregar. */
-      if (/Sem conexão|demorou demais/i.test(m)) { religar.agendar(session); return showLogin('Sem conexão com a internet. O sistema entra sozinho assim que a conexão voltar.'); }
+      if (/Sem conexão|demorou demais/i.test(m)) { religar.agendar(session); return showLogin(SEM_REDE); }
       return showLogin('Não consegui carregar a base: ' + m);
     }
     religar.parar();
@@ -319,14 +319,22 @@
       if (ev === 'SIGNED_OUT' && S.data) setTimeout(function () { if (S.data) encerrarSessao('Sua sessão foi encerrada.'); }, 0);
     });
     CA.sessaoExpirada = function () { if (!S.data) return; encerrarSessao('Sua sessão expirou. Entre novamente para continuar.'); };
+    retomar(false);
+  }
+  /* Entra com a sessão guardada no aparelho. Se ela precisa ser renovada e não há rede, tenta de novo quando a conexão voltar. */
+  async function retomar(silencioso) {
     var s = null;
-    try { s = await CA.api.getSession(); } catch (e) {}
+    try { s = await CA.api.getSession(); } catch (e) {
+      if (S.data || entrando) return;
+      if (/Failed to fetch/.test((e && e.message) || '')) { religar.agendar(function () { retomar(true); }); return showLogin(SEM_REDE); }
+    }
+    if (S.data || entrando) return; // a pessoa entrou com a senha enquanto isso
     // sessão guardada de um uso antigo (navegador reaberto depois do limite de inatividade): pede o login de novo
     if (s && CA.idle && CA.idle.expirada()) {
       try { await CA.api.signOut(); } catch (e) {}
       return showLogin('Por segurança, entre novamente: o sistema ficou mais de ' + CA.idle.rotulo() + ' sem uso.');
     }
-    if (s) enter(s); else showLogin();
+    if (s) enter(s, silencioso); else { religar.parar(); showLogin(); }
   }
   boot();
 })(window.CA);
