@@ -7,6 +7,7 @@ process.chdir(new URL('..', import.meta.url).pathname);
 const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
   ['animação do livro na abertura', 'js/main.js', 'js/abertura-livro.js?v='],
   ['motor da animação do livro', 'js/abertura-livro.js', 'Livro'],
+  ['monograma em relevo na abertura', 'index.html', 'monograma-3d.webp'],
   ['ondas da abertura', 'index.html', 'sp-o1'],
   ['transições entre telas', 'js/transicoes.js', 'startViewTransition'],
   ['Acessos de portal agrupados por instituição', 'js/views.js', 'porInst'],

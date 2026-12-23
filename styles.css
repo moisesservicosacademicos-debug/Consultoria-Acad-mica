@@ -2936,7 +2936,7 @@ body:has(> #overlay:not([hidden])) > .pnt-dock, body:has(> #modal:not([hidden]))
 
 /* Aplicativo instalado (v4.16.5): a abertura começa idêntica à do Android (mesmo tamanho e posição do
    monograma), sem repetir a entrada; a troca entre as duas fica invisível. */
-html.app .splash { --y0: -9px; } /* centro abaixo da barra de status (-12) + o monograma fica 1,27% abaixo do centro do ícone (+3,2) */
+html.app .splash { --y0: -12px; } /* centro abaixo da barra de status, igual ao ícone da abertura do Android */
 html.app .splash .sp-m, html.app .splash .sp-m .sp-logo { width: 150px; height: 132px; }
 html.app .splash span { top: calc(50% + 88px); }
 /* fundo do login no celular: luz suave atrás da marca, sem manchas */
@@ -2945,7 +2945,7 @@ html.app .splash span { top: calc(50% + 88px); }
 }
 
 /* Tela cheia (v4.16.6): sem barra de status, a abertura do Android fica no centro exato da tela, e a nossa também */
-html.app.cheia .splash { --y0: 3px; } /* tela cheia: centro da tela + 1,27% do ícone */
+html.app.cheia .splash { --y0: 0px; } /* tela cheia: centro da tela */
 
 /* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
 html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }
@@ -3299,6 +3299,10 @@ html.app .splash { --mk: .28; }
 /* App instalado: a tela do Android já mostra o monograma (o Android 12+ sempre desenha o ícone na abertura),
    então a página continua com ele aceso desde o primeiro quadro, sem acender de novo (evita um piscar na troca). */
 html.app .splash .sp-m { animation: none; }
+/* Monograma em relevo dourado (v4.37.0): imagem pronta por cima do vetor, no mesmo contorno (a folga em volta é a sombra).
+   Se ela não carregar, fica o vetor de sempre. Ao pousar na capa do livro o relevo se desfaz na impressão plana da capa. */
+.splash .sp-m .sp-3d { position: absolute; left: -4.854%; top: -5.51%; width: 109.709%; height: 111.019%; max-width: none; }
+.splash.cena .sp-m .sp-3d { opacity: 0; transition: opacity .26s linear .28s; }
 
 /* ===== Escala tipográfica única (v4.26.0). A auditoria encontrou ~40 tamanhos diferentes (muitos fracionados,
    como 11,52, 12,48, 13,44, 21,6 e 27,36 px), herdados de versões sucessivas. Agora cada papel tem um tamanho:

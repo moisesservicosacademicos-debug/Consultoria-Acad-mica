@@ -38,10 +38,11 @@ for ic in man['icons']:
         ok(px[3] == 255 and px[:3] == (31, 78, 158), 'ícone adaptável %s sem cantos transparentes nem fundo branco' % ic['src'])
 ok(any(i['purpose'] == 'maskable' and i['sizes'] == '512x512' for i in man['icons']), 'ícone adaptável 512 px presente')
 # Android (4.17.2): manifesto próprio, igual ao geral exceto pelos ícones "any" (abertura nativa só azul, sem monograma
-# crescendo junto com a janela); o ícone da tela inicial (maskable) é o mesmo. O boot.js troca o manifesto só no Android.
+# crescendo junto com a janela); o ícone adaptável (maskable) é o monograma em relevo: o Android 12+ o desenha na abertura. O boot.js troca o manifesto só no Android.
 mand = json.load(open(os.path.join(RAIZ, 'manifest-android.webmanifest'), encoding='utf-8'))
 ok({k: v for k, v in mand.items() if k != 'icons'} == {k: v for k, v in man.items() if k != 'icons'}, 'manifesto do Android igual ao geral (id, início, modo, cores)')
-ok([i for i in mand['icons'] if i['purpose'] == 'maskable'] == [i for i in man['icons'] if i['purpose'] == 'maskable'], 'manifesto do Android: mesmo ícone da tela inicial')
+_ada = [i for i in mand['icons'] if i['purpose'] == 'maskable']
+ok(len(_ada) == 2 and all((lambda im: im.size == tuple(map(int, i['sizes'].split('x'))) and im.convert('RGBA').getpixel((2, 2)) == (31, 78, 158, 255))(Image.open(os.path.join(RAIZ, i['src'].lstrip('/')))) for i in _ada), 'manifesto do Android: ícone adaptável em relevo, no tamanho declarado e com o azul da marca')
 _vaz = [i for i in mand['icons'] if i['purpose'] == 'any']
 ok(len(_vaz) == 2 and all(Image.open(os.path.join(RAIZ, i['src'].lstrip('/'))).convert('RGBA').getextrema()[3] == (0, 0) and Image.open(os.path.join(RAIZ, i['src'].lstrip('/'))).size == tuple(map(int, i['sizes'].split('x'))) for i in _vaz), 'manifesto do Android: abertura nativa sem monograma (ícones da abertura transparentes)')
 _boot = open(os.path.join(RAIZ, 'boot.js'), encoding='utf-8').read()
