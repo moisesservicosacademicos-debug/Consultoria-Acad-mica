@@ -1,4 +1,5 @@
 /* Encerramento automático da sessão por inatividade.
+   - Limite padrão: 2 horas. Atualizações automáticas da base (a cada 30 s) e renovação do acesso não contam.
    - Conta como uso: clique, toque, tecla, rolagem e movimento real do mouse (tremidas pequenas não contam).
    - Um minuto antes do limite aparece um aviso com contagem regressiva e o botão "Continuar conectado".
    - Vale para todas as abas abertas no mesmo navegador: usar uma mantém as outras ativas, e sair de uma
@@ -8,12 +9,13 @@
      antes de qualquer dado aparecer. */
 'use strict';
 (function (CA) {
-  var K_LAST = 'ca2_idle_last', K_LOCK = 'ca2_idle_lock', K_MIN = 'ca2_idle_min';
-  var OPCOES = [15, 30, 60], PADRAO = 30, AVISO_MS = 60 * 1000, GRAVA_MS = 5000;
+  var K_LAST = 'ca2_idle_last', K_LOCK = 'ca2_idle_lock', K_MIN = 'ca2_idle_min2'; // chave nova: o limite de 60 min escolhido antes não segura os 120 de agora
+  var OPCOES = [15, 30, 60, 120], PADRAO = 120, AVISO_MS = 60 * 1000, GRAVA_MS = 5000;
   var ativo = false, last = 0, gravadoEm = 0, tick = null, aviso = null, mov = 0, mx = null, my = null;
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function rotulo(m) { m = m || minutos(); return m === 120 ? '2 horas' : m === 60 ? '1 hora' : m + ' minutos'; }
   function minutos() { var m = parseInt(lsGet(K_MIN), 10); return OPCOES.indexOf(m) >= 0 ? m : PADRAO; }
   function limiteMs() { return minutos() * 60 * 1000; }
   function ultimoGravado() { var v = Number(lsGet(K_LAST)); return isFinite(v) && v > 0 ? v : 0; }
@@ -29,14 +31,13 @@
     if (CA.S && CA.S.busy) { setTimeout(function () { encerrar(motivo); }, 800); return; }
     parar();
     if (motivo !== 'outra-aba') lsSet(K_LOCK, Date.now() + ':' + motivo);
-    var min = minutos();
     var msg = motivo === 'outra-aba' ? 'A sessão foi encerrada em outra aba deste navegador. Entre novamente para continuar.'
-      : 'Por segurança, a sessão foi encerrada depois de ' + min + ' minutos sem uso. Entre novamente para continuar.';
+      : 'Por segurança, a sessão foi encerrada depois de ' + rotulo() + ' sem uso. Entre novamente para continuar.';
     if (CA.encerrarSessao) CA.encerrarSessao(msg);
   }
 
   function uso(e) {
-    if (!ativo) return;
+    if (!ativo || (e && e.isTrusted === false)) return; // evento criado por código não é uso
     if (aviso && !aviso.hidden && e && e.target && e.target.nodeType === 1 && aviso.contains(e.target)) return; // os botões do aviso decidem
     var agora = Date.now();
     if (e && e.type === 'pointermove') {
@@ -118,7 +119,8 @@
   });
 
   CA.idle = {
-    iniciar: iniciar, parar: parar, expirada: expirada, minutos: minutos, opcoes: OPCOES,
+    iniciar: iniciar, parar: parar, marcar: function () { gravar(Date.now()); }, // senha aceita: conta como uso já na tela do segundo fator
+    expirada: expirada, minutos: minutos, rotulo: rotulo, opcoes: OPCOES,
     avisarSaida: function () { lsSet(K_LOCK, Date.now() + ':sair'); },
     definirMinutos: function (m) { if (OPCOES.indexOf(m) >= 0) { lsSet(K_MIN, String(m)); if (ativo) { last = Date.now(); gravar(last); fecharAviso(); } } }
   };

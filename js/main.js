@@ -94,6 +94,7 @@
   CA.corBarra = corBarra;
 
   function showLogin(msg) {
+    if (CA.acesso) CA.acesso.fechar();
     $('login').classList.remove('de-abertura');
     splash(false); $('app').hidden = true; $('login').hidden = false; corBarra();
     var lb = $('lgBtn'); if (lb) { lb.disabled = false; lb.textContent = 'Entrar'; }
@@ -101,6 +102,7 @@
     // no celular o teclado não sobe sozinho: a pessoa toca no campo quando quiser
     if (matchMedia('(pointer: fine)').matches) setTimeout(function () { try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus(); } catch (x) {} }, 50);
   }
+  CA.mostrarLogin = showLogin;
   var religar = (function () {
     var ses = null, t = null, espera = 4000;
     function tentar() {
@@ -127,6 +129,8 @@
     // a cada tentativa (antes ela aparecia e sumia de novo se a rede ainda não tivesse voltado)
     if (!silencioso) splash(true);
     try {
+      // segundo fator: sem ele a base nem é pedida (e o banco recusaria)
+      if (CA.acesso && !(await CA.acesso.liberado(session))) { entrando = false; religar.parar(); S.user = null; return CA.acesso.abrir(enter); }
       await CA.pull(true);
     } catch (e) {
       entrando = false;
@@ -143,7 +147,7 @@
     entrando = false;
     if (!S.user || !S.data) return showLogin(); // a sessão foi encerrada enquanto a base carregava
     if (CA.idle) CA.idle.iniciar();
-    $('login').hidden = true; $('app').hidden = false;
+    $('login').hidden = true; $('app').hidden = false; if (CA.acesso) CA.acesso.fechar(); // QR Code e chave não ficam na página
     // monta a tela por baixo da abertura e só depois a esmaece: o esmaecer não disputa o processador com os gráficos
     CA.parseRoute(); CA.render(true);
     requestAnimationFrame(function () { requestAnimationFrame(function () { splash(false); }); });
@@ -210,6 +214,7 @@
     try {
       var s = await CA.api.signIn(email, pass);
       $('lgPass').value = '';
+      if (CA.idle) CA.idle.marcar();
       await enter(s);
     } catch (x) {
       var m = (x && x.message) || '';
@@ -234,7 +239,7 @@
       + '<button data-m="theme">' + ic(dark ? 'sun' : 'moon') + (dark ? 'Modo claro' : 'Modo escuro') + '</button>'
       + '<button data-m="priv">' + ic('eye') + (priv ? 'Mostrar valores' : 'Ocultar valores') + '</button>'
       + '<button data-m="refresh">' + ic('refresh') + 'Atualizar a base</button>'
-      + (CA.idle ? '<button data-m="idle">' + ic('lock') + 'Encerrar após ' + CA.idle.minutos() + ' min sem uso</button>' : '')
+      + (CA.idle ? '<button data-m="idle">' + ic('lock') + 'Encerrar após ' + CA.idle.rotulo() + ' sem uso</button>' : '')
       + '<button data-m="backup">' + ic('down') + 'Baixar cópia da base (JSON)</button>'
       + (CA.instalacao && CA.instalacao.disponivel() ? '<button data-m="instalar">' + ic('app') + 'Instalar aplicativo</button>' : '')
       + '<button data-m="out">' + ic('out') + 'Sair</button>';
@@ -255,7 +260,7 @@
     if (k === 'idle' && CA.idle) {
       var op = CA.idle.opcoes, nx = op[(op.indexOf(CA.idle.minutos()) + 1) % op.length];
       CA.idle.definirMinutos(nx);
-      CA.toast('A sessão será encerrada após ' + nx + ' minutos sem uso.');
+      CA.toast('A sessão será encerrada após ' + CA.idle.rotulo(nx) + ' sem uso.');
     }
     if (k === 'out') CA.sairDaConta();
   });
@@ -286,7 +291,7 @@
     // sessão guardada de um uso antigo (navegador reaberto depois do limite de inatividade): pede o login de novo
     if (s && CA.idle && CA.idle.expirada()) {
       try { await CA.api.signOut(); } catch (e) {}
-      return showLogin('Por segurança, entre novamente: o sistema ficou mais de ' + CA.idle.minutos() + ' minutos sem uso.');
+      return showLogin('Por segurança, entre novamente: o sistema ficou mais de ' + CA.idle.rotulo() + ' sem uso.');
     }
     if (s) enter(s); else showLogin();
   }
