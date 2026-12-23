@@ -1,5 +1,5 @@
 // Notificações no celular e no computador (Web Push) da Consultoria Acadêmica.
-// mode "cron": chamado de hora em hora pelo pg_cron; envia avisos de entregas, provas e
+// mode "cron": chamado a cada 15 minutos pelo pg_cron; envia avisos de entregas, provas e
 //   agendamentos que vencem em até 2 dias ou estão atrasados, enquanto não forem resolvidos.
 //   v3 (portais): inclui conferências de portais acadêmicos e eventos previstos nos portais
 //   (liberação de disciplina, prova, prazo de atividade, retorno do recesso) na mesma janela.
@@ -177,17 +177,24 @@ async function rodar(force = false) {
   if (error) throw error;
   const L = pendencias(ws.data, hoje);
   const turno = hora < 13 ? "manha" : "tarde";
-  const novos: Item[] = [];
-  for (const n of L) {
-    // atrasados e de hoje: aviso de manhã e à tarde; os próximos 2 dias: um aviso por dia
-    const slot = n.dias <= 0 ? turno : "dia";
-    const { data: ins } = await admin.from("push_log").upsert({ k: n.k, slot, day: hoje }, { onConflict: "k,slot,day", ignoreDuplicates: true }).select("k");
-    if (ins && ins.length) novos.push(n);
-  }
+  // atrasados e de hoje: aviso de manhã e à tarde; os próximos 2 dias: um aviso por dia.
+  // v7: uma ida só ao banco (antes era uma por pendência, a cada 15 minutos); volta apenas o que ainda não foi avisado.
+  const slotDe = (n: Item) => (n.dias <= 0 ? turno : "dia");
+  if (!L.length) return { pendentes: 0, enviados: 0 };
+  const { data: ins, error: eLog } = await admin.from("push_log")
+    .upsert(L.map((n) => ({ k: n.k, slot: slotDe(n), day: hoje })), { onConflict: "k,slot,day", ignoreDuplicates: true }).select("k");
+  if (eLog) throw eLog;
+  const ineditos = new Set((ins || []).map((x: any) => x.k));
+  const novos = L.filter((n) => ineditos.has(n.k));
   if (!novos.length) return { pendentes: L.length, enviados: 0 };
   const payloads = novos.slice(0, 4).map(mensagem);
   if (novos.length > 4) payloads.push({ title: `+${novos.length - 4} pendências com prazo próximo`, body: "Abra o sistema para ver todas as notificações.", tag: "resumo", url: "/#/agenda/prazos", urgent: false });
   const r = await enviar(subs, payloads);
+  // v7: nenhum aparelho recebeu (serviço de avisos fora do ar): desfaz a marca para tentar de novo em 15 minutos,
+  // em vez de perder o aviso do turno
+  if (!r.ok && r.fail && r.gone < subs.length) {
+    for (const slot of new Set(novos.map(slotDe))) await admin.from("push_log").delete().eq("day", hoje).eq("slot", slot).in("k", novos.filter((n) => slotDe(n) === slot).map((n) => n.k));
+  }
   await admin.from("push_log").delete().lt("day", new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   return { pendentes: L.length, novos: novos.length, ...r };
 }

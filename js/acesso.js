@@ -134,10 +134,16 @@
     lembrar(ses); etapa = 'pronto';
     await entrar(ses);
   }
+  function caiu(e) { return !!e && (/^(SESSION|session_not_found|session_expired|refresh_token_not_found|refresh_token_already_used|bad_jwt|no_authorization)$/.test(e.code || '') || e.name === 'AuthSessionMissingError'); }
   async function agir(fn) {
     var b = $('mfaBtn'); if (!b || b.disabled) return;
     var txt = b.textContent; b.disabled = true; b.textContent = 'Aguarde…'; erro('');
-    try { await fn(); } catch (e) { if (e && e.code === 'SESSION') return CA.mostrarLogin('Sua sessão expirou. Entre novamente.'); erro(msg(e)); }
+    try { await fn(); } catch (e) {
+      // Confirmar o código em um aparelho encerra os logins ainda incompletos nos outros (regra do Supabase). A tela que ficou
+      // esperando não tem mais o que confirmar: volta ao login, com o e-mail preenchido, em vez de recusar todo código.
+      if (caiu(e)) { try { await CA.api.signOut(); } catch (x) {} return CA.mostrarLogin('Este login ficou parado e foi encerrado, porque você entrou em outro aparelho ou o tempo passou. Digite a senha de novo.'); }
+      erro(msg(e));
+    }
     finally { if (b.isConnected) { b.disabled = false; b.textContent = txt; } }
   }
   $('mfaForm').addEventListener('submit', function (e) { e.preventDefault(); agir(confirmar); });
