@@ -7,41 +7,74 @@
   /* Tela de abertura: mesma cor, logo, tamanho e posição da abertura do Android. O logo nasce parado e
      a abertura sai assim que a tela está pronta (sem tempo mínimo). */
   var splashT = null;
-  /* Cena do notebook (v4.25.1): só no celular/tablet, sem movimento reduzido, e só quando o sistema está de fato
-     carregando a base. Começa depois que a tela de abertura do Android saiu (a página nasce idêntica a ela) e,
-     uma vez iniciada, a abertura só sai ao fim de uma passada completa do lápis: nada aparece pela metade. */
-  var cena = { timer: null, ativa: false, saida: null, limite: null };
+  /* Logomarca animada (js/abertura-livro.js): o livro fechado abre, as páginas são folheadas e o lápis escreve.
+     Só aparece quando o sistema está de fato carregando a base e sem movimento reduzido. Começa depois que a tela de
+     abertura do Android saiu e com o motor já pronto; uma vez iniciada, a abertura só sai com o livro aberto e o texto
+     completo: nada aparece pela metade. O desenho roda num Worker, então carregar a base não trava as páginas. */
+  var cena = { timer: null, ativa: false, saida: null, limite: null, motor: null };
   var CENA_INICIO = 280; // ms depois do primeiro quadro da página: a tela do Android termina de sair antes
   function cenaPossivel() {
-    try { return !matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+    try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
-  function cenaParar() { clearTimeout(cena.timer); clearTimeout(cena.limite); cena.timer = cena.limite = null; cena.ativa = false; cena.saida = null; }
+  function cenaParar() {
+    clearTimeout(cena.timer); clearTimeout(cena.limite); cena.timer = cena.limite = null; cena.ativa = false; cena.saida = null;
+    if (cena.motor) { cena.motor.parar(); cena.motor = null; }
+  }
+  /* prepara o motor: no Worker quando o aparelho permite; senão, o mesmo código na própria página */
+  function motorCriar(aviso) {
+    var el = $('splash'), cx = el.querySelector('.sp-cn'), velho = cx.querySelector('canvas'), cv = document.createElement('canvas');
+    var d = el.querySelector('.sp-logo path').getAttribute('d'), url = 'js/abertura-livro.js?v=' + CA.CFG.version;
+    var escala = (parseFloat(getComputedStyle(el).getPropertyValue('--k')) || 1) * Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(290 * escala); cv.height = Math.round(256 * escala);
+    if (velho) velho.remove(); cx.appendChild(cv);
+    var w = null, l = null, vivo = true, zero = 0;
+    var av = function (m) { if (!vivo) return; if (m === 'falha') return naPagina(true); aviso(m); };
+    function naPagina(novo) {
+      if (w) { w.terminate(); w = null; }
+      if (novo) { var c2 = cv.cloneNode(); cv.replaceWith(c2); cv = c2; } // o anterior já foi entregue ao Worker
+      var usar = function () { if (vivo && window.Livro) { l = window.Livro.rodar(cv, d, escala, av); if (zero) l.iniciar(zero); } };
+      if (window.Livro) return usar();
+      var s = document.createElement('script'); s.src = url; s.onload = usar; document.head.appendChild(s);
+    }
+    try {
+      if (!cv.transferControlToOffscreen || !window.Worker) throw 0;
+      w = new Worker(url); w.onmessage = function (e) { av(e.data); }; w.onerror = function () { av('falha'); };
+      var off = cv.transferControlToOffscreen(); w.postMessage({ canvas: off, d: d, escala: escala }, [off]);
+    } catch (e) { naPagina(!!w); }
+    return {
+      iniciar: function () { zero = performance.timeOrigin + performance.now(); if (w) w.postMessage({ iniciar: zero }); else if (l) l.iniciar(zero); },
+      encerrar: function () { if (w) w.postMessage({ encerrar: 1 }); else if (l) l.encerrar(); },
+      parar: function () { vivo = false; if (w) w.terminate(); if (l) l.parar(); }
+    };
+  }
   function cenaAgendar() {
     var el = $('splash'); cenaParar(); el.classList.remove('cena');
     if (!cenaPossivel() || document.visibilityState === 'hidden') return;
-    var t0 = (performance && performance.now) ? performance.now() : 0, quando = Math.max(0, CENA_INICIO - t0);
+    var t0 = (performance && performance.now) ? performance.now() : 0, quando = Math.max(0, CENA_INICIO - t0), hora = false, pronto = false;
+    var comecar = function () {
+      if (!hora || !pronto || cena.ativa || el.hidden || el.classList.contains('sai')) return;
+      cena.ativa = true; el.classList.add('cena'); cena.motor.iniciar();
+    };
     // dois quadros garantem que o monograma grande já foi pintado antes de a cena começar
     requestAnimationFrame(function () { requestAnimationFrame(function () {
-      cena.timer = setTimeout(function () { cena.timer = null; if (el.hidden || el.classList.contains('sai')) return; cena.ativa = true; el.classList.add('cena'); }, quando);
+      if (el.hidden || el.classList.contains('sai')) return;
+      cena.motor = motorCriar(function (m) { if (m === 'pronto') { pronto = true; comecar(); } else if (m === 'fim') cenaFim(); });
+      cena.timer = setTimeout(function () { cena.timer = null; hora = true; comecar(); }, quando);
     }); });
   }
-  /* espera o fim da passada atual do lápis; se a página estiver em segundo plano (animações paradas), sai na hora */
+  function cenaFim() { clearTimeout(cena.limite); var f = cena.saida; cena.ativa = false; cena.saida = null; if (f) f(); }
+  /* espera o livro aberto com o texto completo; se a página estiver em segundo plano, sai na hora */
   function cenaAoFim(fn) {
-    var lp = document.querySelector('#splash .sp-lp');
-    if (!cena.ativa || !lp || document.visibilityState === 'hidden') return fn();
-    cena.saida = fn;
-    var fim = function () { lp.removeEventListener('animationiteration', it); lp.removeEventListener('animationend', it); clearTimeout(cena.limite); var f = cena.saida; cena.ativa = false; cena.saida = null; if (f) f(); };
-    var it = function (e) { if (e.animationName === 'spLapis') fim(); };
-    lp.addEventListener('animationiteration', it); lp.addEventListener('animationend', it);
-    // garantia: nunca segura mais que uma passada inteira (entrada 0,62 s + 2,6 s) mesmo se o evento não chegar
-    cena.limite = setTimeout(fim, 3400);
+    if (!cena.ativa || document.visibilityState === 'hidden') return fn();
+    cena.saida = fn; cena.motor.encerrar();
+    cena.limite = setTimeout(cenaFim, 5200); // garantia: nunca segura mais que uma apresentação, mesmo se o motor falhar
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && cena.saida) { clearTimeout(cena.limite); var f = cena.saida; cena.ativa = false; cena.saida = null; f(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && cena.saida) cenaFim(); });
   function splash(on) {
     var el = $('splash'); clearTimeout(splashT);
     if (on) { el.classList.remove('sai'); el.hidden = false; corBarra(); cenaAgendar(); return; }
     if (el.hidden) return;
-    clearTimeout(cena.timer); cena.timer = null; // ficou pronto antes de a cena começar: ela não aparece
+    clearTimeout(cena.timer); cena.timer = null; if (!cena.ativa && cena.motor) { cena.motor.parar(); cena.motor = null; } // ficou pronto antes de a cena começar: ela não aparece
     if (cena.ativa) return cenaAoFim(function () { sair(el); });
     sair(el);
   }
@@ -50,7 +83,7 @@
     // indo para o login: o monograma viaja até o logo do login (continuidade, como nos apps das grandes marcas)
     var lg = $('login'), im = lg && !lg.hidden && lg.querySelector('.login-brand img'), m = el.querySelector('.sp-m');
     el.classList.remove('p-login');
-    if (im && m) {
+    if (im && m && !el.classList.contains('cena')) { // depois do livro, a abertura só esmaece
       var a = im.getBoundingClientRect(), b = m.getBoundingClientRect();
       if (a.width && b.width) {
         // deslocamento atual do monograma (no celular ele fica na página do livro; no computador, no centro):

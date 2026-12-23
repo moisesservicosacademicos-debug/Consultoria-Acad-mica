@@ -1,6 +1,6 @@
-"""Sequência da abertura (v4.25.1). Registra o estado da abertura em TODOS os quadros desde o primeiro
-e confere: a página nasce só com o monograma (igual à tela do Android); a cena do notebook nunca aparece no
-caminho do login, sem rede ou no computador; quando aparece, roda uma passada inteira e sai com o lápis de pé;
+"""Sequência da abertura (v4.34.0, livro animado). Registra o estado da abertura em TODOS os quadros desde o primeiro
+e confere: a página nasce só com o monograma (igual à tela do Android); a cena nunca aparece no
+caminho do login ou com movimento reduzido; quando aparece, roda inteira e sai com o livro aberto e o texto completo;
 nada pisca. Cenários: abertura a frio, recarga, reabertura do app, base rápida/lenta, login digitado, sem rede.
 Uso: servidor de testes ligado (porta 8099); python3 tests/sistema/abertura.py"""
 import sys
@@ -27,12 +27,17 @@ INIT = r'''(() => {
   const passo = () => {
     const s = document.getElementById('splash');
     if (s && document.getElementById('app') && document.getElementById('login')) {
-      const cn = s.querySelector('.sp-cn'), lp = s.querySelector('.sp-lp'), m = s.querySelector('.sp-m');
+      const cn = s.querySelector('.sp-cn'), m = s.querySelector('.sp-m');
       const visCena = cn && getComputedStyle(cn.parentNode).visibility === 'visible' && getComputedStyle(cn.parentNode).display !== 'none' ? +getComputedStyle(cn).opacity : 0;
       const mo = m ? +getComputedStyle(m).opacity : 0;
-      const lpo = lp && getComputedStyle(lp.parentNode).visibility === 'visible' && getComputedStyle(lp.parentNode).display !== 'none' ? +getComputedStyle(lp).opacity : 0;
-      __q.push({ t: performance.now(), oculto: s.hidden, sai: s.classList.contains('sai'), cena: s.classList.contains('cena'), visCena, lapis: lpo,
-        lpT: lp ? getComputedStyle(lp).transform : '', mw: m ? m.getBoundingClientRect().width : 0, mo,
+      // na saída: lê o desenho e confere monograma na página esquerda e fim da última linha
+      let fim = null;
+      if (s.classList.contains('sai') && !window.__lido) { window.__lido = 1; const cv = cn && cn.querySelector('canvas');
+        if (cv && s.classList.contains('cena')) { const e = cv.width / 290, x = document.createElement('canvas'); x.width = cv.width; x.height = cv.height; const g = x.getContext('2d'); g.drawImage(cv, 0, 0);
+          const p = (u, v) => Array.from(g.getImageData(Math.round((u + 24) * e), Math.round((v + 50) * e), 1, 1).data), l = p(140, 100.5), f = p(158, 100.5), pg_ = p(60, 120);
+          const azul = k => k[0] > 120 && k[0] < 165 && k[2] > 170; fim = azul(l) && azul(f) && pg_[0] > 235; } }
+      __q.push({ t: performance.now(), oculto: s.hidden, sai: s.classList.contains('sai'), cena: s.classList.contains('cena'), visCena, fim,
+        mw: m ? m.getBoundingClientRect().width : 0, mo,
         app: !document.getElementById('app').hidden, login: !document.getElementById('login').hidden });
     }
     requestAnimationFrame(passo);
@@ -48,15 +53,10 @@ def analisar(q):
     fim = max(x['t'] for x in vis)
     sai = [x for x in q if x['sai']]
     t_sai = sai[0]['t'] if sai else None
-    lp_sai = sai[0]['lpT'] if sai else ''
+    lp_sai = any(x['fim'] for x in sai)
     return {'cena': True, 'dur': (t_sai or fim) - t_ini, 'lpSai': lp_sai, 't_ini': t_ini}
 
-def lapis_de_pe(tf):
-    # matriz de rotate(180deg): a = -1, d = -1
-    try:
-        v = [float(x) for x in tf[tf.index('(') + 1:-1].split(',')]
-        return v[0] < -.99 and v[3] < -.99
-    except Exception: return False
+def completo(v): return v is True
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -95,8 +95,8 @@ with sync_playwright() as p:
         chk(f'recarga atraso {atraso}: primeiro quadro só monograma grande', primeiro.get('mw', 0) >= GRANDE and primeiro.get('visCena', 1) == 0, str(primeiro))
         chk(f'recarga atraso {atraso}: monograma aceso desde o primeiro quadro (continua a tela do Android)', primeiro.get('mo', 0) > .99, str(primeiro.get('mo')))
         if r['cena']:
-            chk(f'recarga atraso {atraso}: cena roda uma passada inteira (≥ 3,1 s)', r['dur'] >= 3100, '%.0f ms' % r['dur'])
-            chk(f'recarga atraso {atraso}: sai com o lápis de pé (fim da passada)', lapis_de_pe(r['lpSai']), r['lpSai'])
+            chk(f'recarga atraso {atraso}: cena roda uma passada inteira (≥ 4,2 s)', r['dur'] >= 4200, '%.0f ms' % r['dur'])
+            chk(f'recarga atraso {atraso}: sai com o livro aberto e o texto completo', completo(r['lpSai']), r['lpSai'])
             chk(f'recarga atraso {atraso}: cena começa depois da tela do Android (≥ 280 ms)', r['t_ini'] >= 280, '%.0f' % r['t_ini'])
         else:
             chk(f'recarga atraso {atraso}: base pronta antes da cena, sem cena', atraso < 300, 'base lenta sem cena')
@@ -108,27 +108,33 @@ with sync_playwright() as p:
     # reabertura do app: outra aba com a sessão salva
     pg.evaluate("sessionStorage.setItem('teste_atraso','800')")
     pg2 = pagina(c); pg2.add_init_script("sessionStorage.setItem('teste_atraso','800')"); pg2.goto(URL); q = ate_fim(pg2, 'app'); r = analisar(q)
-    chk('reabertura: cena com passada inteira', r['cena'] and r['dur'] >= 3100 and lapis_de_pe(r['lpSai']), str(r))
+    chk('reabertura: cena com passada inteira', r['cena'] and r['dur'] >= 4200 and completo(r['lpSai']), str(r))
     pg2.close()
     # login digitado: abertura cobre o carregamento sem piscar
     pg.evaluate("CA.api.signOut()"); pg.evaluate("sessionStorage.setItem('teste_atraso','600')"); pg.reload()
     pg.wait_for_function("!document.getElementById('login').hidden && document.getElementById('splash').hidden", timeout=20000)
-    pg.evaluate("__q.length = 0")
+    pg.evaluate("__q.length = 0; window.__lido = 0")
     pg.fill('#lgEmail', 't@e.dev'); pg.fill('#lgPass', 'senha-teste'); pg.click('#lgBtn'); q = ate_fim(pg, 'app'); r = analisar(q)
-    chk('login digitado: cena com passada inteira e lápis de pé', r['cena'] and r['dur'] >= 3100 and lapis_de_pe(r['lpSai']), str(r))
+    chk('login digitado: cena com passada inteira e texto completo', r['cena'] and r['dur'] >= 4200 and completo(r['lpSai']), str(r))
     # sem rede com sessão: vai para o aviso, sem cena pela metade
     pg.evaluate("sessionStorage.setItem('teste_semrede','1')"); pg.reload(); q = ate_fim(pg, 'login'); r = analisar(q)
     msg = pg.evaluate("document.getElementById('login').textContent")
     chk('sem rede: avisa a falta de conexão', 'conexão' in msg.lower(), msg[:120])
-    chk('sem rede: cena não aparece pela metade', (not r['cena']) or (r['dur'] >= 3100 and lapis_de_pe(r['lpSai'])), str(r))
+    chk('sem rede: cena não aparece pela metade', (not r['cena']) or (r['dur'] >= 4200 and completo(r['lpSai'])), str(r))
     # tentativas automáticas de reconexão não abrem a abertura
-    pg.evaluate("__q.length = 0"); pg.wait_for_timeout(5000)
+    pg.evaluate("__q.length = 0; window.__lido = 0"); pg.wait_for_timeout(5000)
     q = pg.evaluate('__q'); chk('reconexão em segundo plano não reabre a abertura', not any(not x['oculto'] for x in q), str(sum(1 for x in q if not x['oculto'])))
     pg.evaluate("sessionStorage.removeItem('teste_semrede')")
     c.close()
 
-    # 3) computador e movimento reduzido com sessão: nunca a cena
-    for nome, kw in (('computador', dict(w=1440, h=900, mob=False, app=False)), ('reduzido', dict(red=True))):
+    # 3) computador e tablet com sessão: a mesma cena; movimento reduzido: nunca; sem Worker gráfico: o mesmo desenho na página
+    for nome, kw, sem in (('computador', dict(w=1440, h=900, mob=False, app=False), ''), ('tablet', dict(w=768, h=1024), ''), ('sem worker', dict(), 'delete HTMLCanvasElement.prototype.transferControlToOffscreen'), ('worker falha', dict(), 'window.Worker = function () { throw new Error("x") }')):
+        c = ctx(**kw); sem and c.add_init_script(sem); pg = pagina(c); logar(pg); pg.evaluate("sessionStorage.setItem('teste_atraso','1500')")
+        pg.reload(); q = ate_fim(pg, 'app'); r = analisar(q); chk(f'{nome}: cena inteira', r['cena'] and r['dur'] >= 4200 and completo(r['lpSai']), str(r)); c.close()
+    # motor indisponível: entra direto, sem cena e sem travar
+    c = ctx(); pg = pagina(c); logar(pg); c.route('**/abertura-livro.js*', lambda r_: r_.abort()); pg.evaluate("sessionStorage.setItem('teste_atraso','1500')")
+    pg.reload(); q = ate_fim(pg, 'app'); chk('motor indisponível: entra sem cena', not analisar(q)['cena']); c.close()
+    for nome, kw in (('reduzido', dict(red=True)),):
         c = ctx(**kw); pg = pagina(c); logar(pg); pg.evaluate("sessionStorage.setItem('teste_atraso','1500')")
         pg.reload(); q = ate_fim(pg, 'app'); r = analisar(q)
         chk(f'{nome}: sem cena', not r['cena'], str(r))
