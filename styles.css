@@ -458,6 +458,9 @@ button.row:hover { background: var(--surface-2); }
 .toast { background: var(--navy); color: #fff; padding: 12px 18px; border-radius: var(--radius); box-shadow: var(--shadow-pop); font-weight: 600; font-size: var(--fs-s); border-left: 4px solid var(--in); animation: pop2 .2s ease-out; width: 100%; }
 .toast.err { border-left-color: var(--out); }
 @keyframes pop2 { from { transform: translateY(8px); opacity: 0; } }
+.splash { position: fixed; inset: 0; z-index: 100; background: var(--navy); color: rgba(255, 255, 255, .8); display: grid; place-items: center; align-content: center; gap: 14px; font-weight: 600; font-size: var(--fs-s); }
+.splash img { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .5; transform: scale(.96); } }
 
 /* ---------- Bottom nav (celular) ---------- */
 .bottomnav { display: none; }
@@ -1425,6 +1428,7 @@ button.el { cursor: pointer; } button.el:hover b { color: var(--action); }
 @media (max-width: 1279px) { .ec-sv { grid-column: span 6; } }
 @media (max-width: 760px) {
   .ec-sv { grid-column: span 12; }
+
 
   .ek-i { display: none; }
 }
@@ -2418,6 +2422,13 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 @media (min-width: 1001px) and (max-width: 1300px) { .top-actions .sync { font-size: 0; gap: 0; min-width: 0; } }
 
 /* ===================== Aplicativo instalado (PWA) ===================== */
+/* Abertura: mesma cor e mesma logo da abertura do Android, para a troca entre as duas não aparecer */
+.splash { background: #1F4E9E; color: rgba(255, 255, 255, .78); transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
+.splash img { width: 96px; height: auto; animation: none; }
+.splash span { position: absolute; left: 0; right: 0; top: calc(50% + 66px); text-align: center; opacity: 0; animation: splash-txt .3s ease 1.2s forwards; }
+.splash.sai { opacity: 0; pointer-events: none; }
+@keyframes splash-txt { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .splash, .splash img, .splash span { animation: none; transition: none; } .splash span { opacity: 1; } }
 
 /* Áreas seguras do iPhone (relógio e entalhe) quando o app abre em tela cheia; nos demais aparelhos vale 0 */
 :root { --sat: env(safe-area-inset-top, 0px); }
@@ -2965,13 +2976,31 @@ body:has(> #overlay:not([hidden])) > .pnt-dock, body:has(> #modal:not([hidden]))
   .ar-tabs button { min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
 }
 
+/* ===== Abertura do aplicativo (v4.17.1): o monograma fica parado e sem efeitos do primeiro ao último quadro,
+   no mesmo tamanho e lugar da abertura do Android; só o fio fino abaixo dele indica o carregamento.
+   Indo para o sistema, a abertura inteira esmaece com o monograma parado. ===== */
+.splash .sp-m { position: relative; width: 96px; height: 85px; }
+.splash .sp-m .sp-logo { display: block; width: 96px; height: 85px; }
+.splash span { top: calc(50% + 80px); }
+.splash .sp-m { transform: translateY(var(--y0, 0px)); }
+.splash.sai.p-login .sp-m { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1)); opacity: 0;
+  transition: transform .64s cubic-bezier(.22, .85, .2, 1), opacity .14s linear .78s; }
+/* indo para o login, só o azul esmaece; o monograma segue inteiro até pousar e trocar de lugar com o logo */
+.splash.p-login { transition: background-color .5s cubic-bezier(.33, 0, .2, 1) .08s; }
+.splash.sai.p-login { opacity: 1; background-color: rgba(31, 78, 158, 0); }
+/* vindo da abertura, o logo do login não sobe: aparece no lugar exato onde o monograma pousa */
+.login.de-abertura:not([hidden]) .login-brand img { animation: lgFade .24s linear .52s both; }
+.login.de-abertura:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .3s both; }
+@keyframes lgFade { from { opacity: 0; } to { opacity: 1; } }
+.splash.sai { transition-delay: .1s; }
+.splash.sai span { opacity: 0 !important; transition: opacity .2s; }
+.splash { transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
 /* tela de login chega em seguida, a marca primeiro e o formulário logo depois */
 .login:not([hidden]) .login-brand img { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .16s both; }
 .login:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .26s both; }
 @keyframes lgEnt { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-   .login:not([hidden]) .login-brand img, .login:not([hidden]) .login-card { animation: none; }
-   
+  .login:not([hidden]) .login-brand img, .login:not([hidden]) .login-card { animation: none; } .splash.sai .sp-m { transform: none; }
 }
 
 /* O aviso de pendências nunca passa da altura da tela (celular deitado, janela baixa):
@@ -2981,14 +3010,18 @@ body:has(> #overlay:not([hidden])) > .pnt-dock, body:has(> #modal:not([hidden]))
 .nt-alert .na-l { flex: 1 1 auto; min-height: 0; }
 @media (min-width: 1001px) { .nt-alert:not([hidden]) { max-height: calc(100dvh - 36px); } }
 
- 
-
+/* Aplicativo instalado (v4.16.5): a abertura começa idêntica à do Android (mesmo tamanho e posição do
+   monograma), sem repetir a entrada; a troca entre as duas fica invisível. */
+html.app .splash { --y0: -9px; } /* centro abaixo da barra de status (-12) + o monograma fica 1,27% abaixo do centro do ícone (+3,2) */
+html.app .splash .sp-m, html.app .splash .sp-m .sp-logo { width: 150px; height: 132px; }
+html.app .splash span { top: calc(50% + 88px); }
 /* fundo do login no celular: luz suave atrás da marca, sem manchas */
 @media (max-width: 900px) {
   .login { background: radial-gradient(90% 42% at 50% 10%, rgba(255, 255, 255, .11), rgba(255, 255, 255, 0) 70%), radial-gradient(120% 60% at 50% 110%, rgba(8, 20, 60, .22), rgba(8, 20, 60, 0) 70%), #1F4E9E; }
 }
 
- /* tela cheia: centro da tela + 1,27% do ícone */
+/* Tela cheia (v4.16.6): sem barra de status, a abertura do Android fica no centro exato da tela, e a nossa também */
+html.app.cheia .splash { --y0: 3px; } /* tela cheia: centro da tela + 1,27% do ícone */
 
 /* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
 html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }
@@ -3012,6 +3045,44 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 /* textos que só valem para o mouse ("Clique para…"): no toque quem detalha é o botão do card */
 #ftip.fixo .so-mouse { display: none; }
 #ftip.fixo .ft-c { overflow-y: auto; overscroll-behavior: contain; }
+
+/* Abertura estável (v4.17.1): a abertura é uma camada própria da placa de vídeo desde o primeiro quadro.
+   Antes ela só virava camada quando começava a esmaecer, e essa troca podia redesenhar o monograma
+   meio pixel ao lado (o "tremido" na saída). */
+.splash { will-change: opacity; }
+
+/* ===== Abertura com ondas (v4.18.0), no modelo pedido: a janela abre lisa, o monograma acende no lugar
+   (sem crescer nem se mover), duas ondas saem dele e se apagam, um brilho suave chega aos cantos e a
+   assinatura aparece embaixo; depois tudo fica parado até o sistema estar pronto.
+   Só opacidade e transformação: a placa de vídeo anima sozinha, sem disputar o processador que carrega a base. ===== */
+.splash { overflow: hidden; }
+.splash span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; animation: none; opacity: 1; } /* aviso só para leitor de tela */
+/* o monograma fica numa camada própria do primeiro ao último quadro e num deslocamento inteiro de pixels:
+   antes, ao terminar o esmaecer de entrada, ele saía da camada e era redesenhado 1 px abaixo (o tremido) */
+.splash .sp-m { will-change: transform, opacity; animation: spAcende .26s cubic-bezier(.3, 0, .2, 1) backwards; }
+.splash .sp-gl { position: absolute; inset: 0; pointer-events: none; will-change: opacity;
+  background: radial-gradient(75% 42% at -8% 34%, rgba(120, 170, 255, .34), rgba(120, 170, 255, 0) 70%),
+              radial-gradient(80% 46% at 108% 96%, rgba(217, 184, 118, .26), rgba(217, 184, 118, 0) 70%),
+              radial-gradient(60% 40% at 50% 60%, rgba(8, 24, 70, .22), rgba(8, 24, 70, 0) 75%);
+  animation: spAcende .8s ease-out .24s backwards; }
+.splash .sp-o { position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: 240px; height: 240px; margin: -120px 0 0 -120px;
+  border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+.splash .sp-o1 { border: 3px solid rgba(217, 184, 118, .9); animation: spOnda1 .62s cubic-bezier(.25, .6, .35, 1) .26s both; }
+.splash .sp-o2 { border: 1.5px solid rgba(255, 255, 255, .6); animation: spOnda2 .9s cubic-bezier(.25, .6, .35, 1) .38s both; }
+.splash .sp-ass { position: absolute; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: 150px; height: auto; margin-left: -75px;
+  pointer-events: none; animation: spAcende .5s ease-out .5s backwards; }
+@keyframes spAcende { from { opacity: 0; } }
+@keyframes spOnda1 { 0% { opacity: 0; transform: scale(.9); } 10% { opacity: 1; } 100% { opacity: 0; transform: scale(4.4); } }
+@keyframes spOnda2 { 0% { opacity: 0; transform: scale(.66); } 12% { opacity: .9; } 100% { opacity: 0; transform: scale(3.2); } }
+/* saindo: brilho e assinatura esmaecem junto com a abertura (indo para o login, enquanto o monograma pousa no logo) */
+.splash.sai .sp-gl, .splash.sai .sp-ass { opacity: 0; transition: opacity .22s ease; }
+@media (prefers-reduced-motion: reduce) { .splash .sp-o { display: none; } .splash .sp-m, .splash .sp-gl, .splash .sp-ass { animation: none; } }
+/* Computador (v4.18.2): a abertura é só o monograma parado no azul, sem ondas, brilho, assinatura nem esmaecer
+   de entrada. Vale para mouse/touchpad (inclusive o app instalado no computador); celular e tablet seguem com a abertura animada. */
+@media (hover: hover) and (pointer: fine) {
+  .splash .sp-o, .splash .sp-gl, .splash .sp-ass { display: none; }
+  .splash .sp-m { animation: none; }
+}
 
 /* ===== Contraste de leitura (v4.19.0, WCAG AA). As cores de status (positivo, atraso, atenção), o cinza de apoio
    e o azul de ação ficavam abaixo de 4,5:1 quando usados como texto no tema claro. Mesma família de cor, só o tom
@@ -3277,6 +3348,34 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 .chart-box svg .ln3 { fill: none; opacity: .16; stroke-linejoin: round; stroke-linecap: round; }
 [data-theme="dark"] .chart-box svg .ln3 { opacity: .28; stroke: #000 !important; }
 
+/* ===== Logomarca animada na abertura (v4.34.0). A página começa idêntica à tela do Android (só o monograma grande).
+   Quando o sistema está de fato carregando a base, o main.js põe a classe "cena": o notebook surge, o monograma pousa
+   na capa do livro fechado e, a partir daí, o js/abertura-livro.js desenha tudo (abrir, folhear, escrever).
+   Sem sessão (login), sem rede ou com movimento reduzido, a cena não é mostrada.
+   --k: tamanho da cena; --mk: monograma na capa (42 unidades) em relação ao monograma da página (96 px, ou 150 no app). ===== */
+.splash { --k: 1; --mk: .4375; }
+html.app .splash { --mk: .28; }
+@media (min-width: 700px) and (min-height: 620px) { .splash { --k: 1.4; } }
+@media (min-width: 1100px) and (min-height: 760px) { .splash { --k: 1.6; } }
+.splash .sp-cena { visibility: hidden; position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: calc(240px * var(--k)); height: calc(200px * var(--k)); margin: calc(-100px * var(--k)) 0 0 calc(-120px * var(--k)); pointer-events: none; }
+.splash.cena .sp-cena { visibility: visible; }
+.splash .sp-cn { position: absolute; inset: 0; opacity: 0; }
+.splash .sp-cn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.splash .sp-cn canvas { position: absolute; left: -10%; top: -25%; width: calc(290px * var(--k)); height: calc(256px * var(--k)); }
+.splash.cena .sp-cn { animation: spEntra .5s cubic-bezier(.2, .7, .2, 1) .1s both; }
+.splash.cena .sp-o { display: none; }
+.splash .sp-m { z-index: 1; }
+/* pousa exatamente sobre o monograma da capa (mesmo tamanho e cor) e só então some: a troca não aparece */
+.splash.cena .sp-m { transform: translate(calc(2.75px * var(--k)), calc(-16px * var(--k) + var(--y0, 0px))) scale(calc(var(--mk) * var(--k))); transition: transform .56s cubic-bezier(.65, 0, .25, 1); animation: spPousa .06s linear .62s both !important; }
+.splash.sai .sp-cena { opacity: 0; transition: opacity .22s ease; }
+@keyframes spPousa { from { opacity: 1; } to { opacity: 0; } }
+@keyframes spEntra { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+/* celular deitado ou janela baixa: a assinatura sai para não encostar na cena */
+@media (max-height: 540px) { .splash.cena .sp-ass { display: none; } }
+/* App instalado: a tela do Android já mostra o monograma (o Android 12+ sempre desenha o ícone na abertura),
+   então a página continua com ele aceso desde o primeiro quadro, sem acender de novo (evita um piscar na troca). */
+html.app .splash .sp-m { animation: none; }
+
 /* ===== Escala tipográfica única (v4.26.0). A auditoria encontrou ~40 tamanhos diferentes (muitos fracionados,
    como 11,52, 12,48, 13,44, 21,6 e 27,36 px), herdados de versões sucessivas. Agora cada papel tem um tamanho:
      10  números em bolhas (contadores)        11  rótulos mínimos (atalhos, barra inferior, selos)
@@ -3372,6 +3471,7 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
   .tbl.stack.acc-tbl .acc-v { flex: 1 1 auto; }
 }
 
+
 /* ---------- Segundo fator (tela de login) ---------- */
 .login-card[hidden] { display: none; }
 .mfa .mfa-cod { min-height: 54px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: .28em; text-indent: .28em; font-variant-numeric: tabular-nums; }
@@ -3384,20 +3484,3 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 .mfa .mfa-sec:focus-visible { outline: none; box-shadow: var(--focus); }
 .mfa .mfa-sec:disabled { opacity: .55; cursor: default; }
 .mfa ol { margin: 0 0 8px; padding-left: 20px; font-size: var(--fs-s); color: var(--ink-2); display: grid; gap: 4px; }
-
-/* ===== Abertura (v4.35.0), medida no vídeo de referência: tela lisa por 0,25 s, a marca acende parada em 0,15 s no centro
-   exato, fica imóvel e dá lugar à interface num corte só, já pronta. Nada cresce, desliza ou esmaece.
-   A marca ocupa 18,4% da largura no celular; em telas largas vale a mesma proporção da altura (8,5%). O tempo está no main.js. ===== */
-.splash { position: fixed; inset: 0; z-index: 100; background: #1F4E9E; --lg: max(72px, min(18.4vw, 8.5vh)); }
-.splash[hidden] { display: none; }
-.splash .sp-logo { position: absolute; left: 50%; top: 50%; width: var(--lg); height: calc(var(--lg) * .8807); margin: calc(var(--lg) * -.44035) 0 0 calc(var(--lg) * -.5); fill: none; stroke: none; animation: spAcende .15s linear .25s backwards; }
-.splash span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* aviso só para leitor de tela */
-@keyframes spAcende { from { opacity: 0; } }
-/* App instalado no Android: o próprio Android já mostra a marca enquanto abre a janela (não dá para desligar). A página
-   continua com ela acesa, no mesmo tamanho e lugar, senão a marca piscaria e mudaria de tamanho na troca. */
-html.app.droid .splash { --lg: 150px; --y0: -9px; }
-html.app.droid.cheia .splash { --y0: 3px; }
-html.app.droid .splash .sp-logo { animation: none; transform: translateY(var(--y0)); }
-/* o login que vem da abertura já aparece pronto, no mesmo quadro do corte */
-.login.de-abertura .login-brand img, .login.de-abertura .login-card { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .splash .sp-logo { animation: none; } }
