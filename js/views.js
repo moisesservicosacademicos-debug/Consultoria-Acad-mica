@@ -156,7 +156,7 @@
     var p = Math.round((a - b) / Math.abs(b) * 100);
     return (p >= 0 ? '+' : '') + p + '% sobre o mês anterior';
   }
-  var TIPO = CA.TIPO = { mens: ['Mensalidades', 'var(--in)'], event: ['Serviços eventuais', 'var(--action)'], extra: ['Extras de mensalistas', '#E0922A'], outro: ['Outros recebimentos', 'var(--muted)'] };
+  var TIPO = CA.TIPO = { mens: ['Mensalidades', 'var(--in)'], event: ['Serviços pontuais', 'var(--action)'], extra: ['Extras de mensalistas', '#E0922A'], outro: ['Outros recebimentos', 'var(--muted)'] };
 
   function lbl(ym) { return CA.MES3[+ym.slice(5, 7) - 1] + '/' + ym.slice(2, 4); }
   CA.lbl = lbl;
@@ -182,7 +182,7 @@
   }
   function finRow(f) {
     var isOut = f.tipo === 'desp';
-    var t = isOut ? f.desc : (f.cliente || f.desc), s = isOut ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (TIPO[f.tipo] ? TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : '');
+    var t = isOut ? f.desc : (f.cliente || f.desc), s = isOut ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : (TIPO[f.tipo] ? TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços pontuai', 'Serviço pontual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : '');
     if (!isOut && f.tipo !== 'mens') { var parts = f.desc.split(' · '); if (parts.length > 1) s += ' · ' + parts[parts.length - 1]; }
     if (!isOut && f.tipo === 'mens') { var pp = f.desc.split(' · '); if (pp.length > 1) s = (f.taxa ? 'Taxa de manutenção · ' : 'Mensalidade · ') + pp[pp.length - 1]; }
     return '<div class="row">' + when(f.data, 0).replace(' warn', '')
@@ -335,7 +335,7 @@
     out += '<section class="ec ec-an">' + eh('Análise de receita', 'financeiro/evolucao', ysel, 'an') + anIn('') + '</section>';
     // Últimos lançamentos
     var lanRow = function (f) {
-      var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : f.taxa ? 'Taxa de manutenção' : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços eventuai', 'Serviço eventual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
+      var out_ = f.tipo === 'desp', nome = out_ ? f.desc : (f.cliente || f.desc), sub = out_ ? 'Despesa' + (f.grupo ? ' · ' + f.grupo : '') : f.taxa ? 'Taxa de manutenção' : (CA.TIPO[f.tipo] ? CA.TIPO[f.tipo][0].replace(/s$/, '').replace('Serviços pontuai', 'Serviço pontual').replace('Extras de mensalista', 'Extra de mensalista').replace('Outros recebimento', 'Outro recebimento') : 'Lançamento');
       return '<div class="el"><span class="av" style="--c:' + (out_ ? 'var(--c-red)' : avColor(nome)) + '">' + esc(ini(nome)) + '</span><span class="el-t"><b>' + esc(nome) + '</b><small>' + esc(sub) + ' · ' + CA.dshort(f.data).replace(' ', '/') + '</small></span><span class="ok' + (out_ ? ' o' : '') + '">' + (out_ ? '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' : '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>') + '</span><span class="el-v num pv' + (out_ ? ' out' : '') + '">' + (out_ ? '− ' + brl(f.desp) : brl(f.rec)) + '</span></div>';
     };
     var lan = M.fin.slice(0, 12).map(lanRow).join('');
@@ -379,7 +379,7 @@
     var out = head('Base de acadêmicos', M.clients.length + ' clientes cadastrados', btn(ic('plus') + 'Novo cliente', 'newClient', 'primary'));
     out += '<div class="toolbar"><div class="search">' + ic('search') + '<input type="search" id="cq" placeholder="Buscar por nome, telefone, ID ou faculdade" value="' + esc(CA.S.ui.cq || '') + '" aria-label="Buscar cliente"></div>'
       + '<select id="cf" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>' + ['Cliente recorrente', 'Cliente não recorrente', 'Contato comercial', 'Recorrente arquivado'].map(function (t) { return '<option' + (t === f ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>';
-    var groups = [['Cliente recorrente', 'Mensalistas', 'in'], ['Cliente não recorrente', 'Eventuais', 'act'], ['Contato comercial', 'Contatos comerciais', 'info'], ['Recorrente arquivado', 'Mensalistas arquivados', 'mute']];
+    var groups = [['Cliente recorrente', 'Mensalistas', 'in'], ['Cliente não recorrente', 'Pontuais', 'act'], ['Contato comercial', 'Contatos comerciais', 'info'], ['Recorrente arquivado', 'Mensalistas arquivados', 'mute']];
     var known = groups.map(function (g) { return g[0]; });
     var others = list.filter(function (c) { return known.indexOf(c.tipo) < 0; });
     out += '<div class="groups">';
@@ -457,8 +457,8 @@
     var kp = function (lb, vl, ft, cls) { return '<div class="ek ek-static' + (cls ? ' ' + cls : '') + '"><span class="ek-t"><span class="ek-l">' + lb + '</span><b class="num">' + vl + '</b><small>' + ft + '</small></span></div>'; };
     var out = head('Evolução da base', 'Quantos clientes entraram, quantos saíram e o tamanho da base em cada período') + '<div class="grid">';
     out += '<div class="ek-row cli-k c12">'
-      + kp('Base hoje', String(baseEm(hoje)), ativosM + ' mensalistas ativos · ' + ativosE + ' eventuais')
-      + kp('Entraram em ' + anoAt, String(Y.ent), Y.entM + ' mensalistas · ' + Y.entE + ' eventuais' + (Yb.ent || Y.ent ? ' · ' + Yb.ent + ' no mesmo período de ' + (anoAt - 1) : ''), 'up')
+      + kp('Base hoje', String(baseEm(hoje)), ativosM + ' mensalistas ativos · ' + ativosE + ' pontuais')
+      + kp('Entraram em ' + anoAt, String(Y.ent), Y.entM + ' mensalistas · ' + Y.entE + ' pontuais' + (Yb.ent || Y.ent ? ' · ' + Yb.ent + ' no mesmo período de ' + (anoAt - 1) : ''), 'up')
       + kp('Saíram em ' + anoAt, String(Y.sai), Y.sai ? 'mensalistas arquivados' : 'nenhuma saída no ano', Y.sai ? 'warn' : '')
       + kp('Crescimento da base em ' + anoAt, cresc == null ? '—' : fmtP(cresc), 'de ' + Y.ini + ' em 1º/jan para ' + Y.fim + ' hoje', Y.fim >= Y.ini ? 'up' : 'down')
       + '</div>';
@@ -468,21 +468,21 @@
       var p = periods[i];
       return CA.tipMonth(nomeOf(p.a) + (p.parcial ? ' · até ' + dm : ''), [
         ['Base no início', String(p.ini), 'var(--cli-ret)'],
-        ['Entraram', '<b>+' + p.ent + '</b>' + (p.ent ? ' <small>(' + p.entM + ' mens. · ' + p.entE + ' event.)</small>' : ''), 'var(--c-green)'],
+        ['Entraram', '<b>+' + p.ent + '</b>' + (p.ent ? ' <small>(' + p.entM + ' mens. · ' + p.entE + ' pont.)</small>' : ''), 'var(--c-green)'],
         ['Saíram', p.sai ? '<b>−' + p.sai + '</b>' : '0', 'var(--c-red)'],
         ['Base no fim', '<b>' + p.fim + '</b>', 'transparent']
       ], p.ini ? (p.fim === p.ini ? 'Base estável no período' : 'Base ' + (p.fim > p.ini ? 'cresceu ' : 'caiu ') + fmtP((p.fim - p.ini) / p.ini * 100)) : 'Início da base');
     };
     var gseg = '<div class="seg es" role="group">' + [['mes', 'Mês'], ['trimestre', 'Trimestre'], ['ano', 'Ano']].map(function (o) { return '<button type="button" data-act="cliGran" data-v="' + o[0] + '" aria-pressed="' + (gran === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     out += '<section class="panel c12 cli-ev"><div class="panel-h"><div><h2>Tamanho da base por ' + ({ mes: 'mês', trimestre: 'trimestre', ano: 'ano' })[gran] + '</h2><p class="muted">Cada coluna é o total de clientes no fim do período: a parte cinza já era cliente, as partes coloridas entraram no período. Em vermelho, abaixo da linha, quem saiu.</p></div>' + gseg + '</div><div class="panel-b">'
-      + '<div class="hero-leg"><span><i class="sq" style="background:var(--cli-ret)"></i>Já eram clientes</span><span><i class="sq" style="background:var(--c-green)"></i>Novos mensalistas</span><span><i class="sq" style="background:var(--c-blue)"></i>Novos eventuais</span><span><i class="sq" style="background:var(--c-red)"></i>Saíram</span></div>'
+      + '<div class="hero-leg"><span><i class="sq" style="background:var(--cli-ret)"></i>Já eram clientes</span><span><i class="sq" style="background:var(--c-green)"></i>Novos mensalistas</span><span><i class="sq" style="background:var(--c-blue)"></i>Novos pontuais</span><span><i class="sq" style="background:var(--c-red)"></i>Saíram</span></div>'
       + CA.chart('cliBase', { kind: 'basemov', height: 340, periods: periods, tip: tip, aria: 'Tamanho da base de clientes por período, com entradas e saídas' }) + '</div></section>';
 
     /* ano a ano */
     var anos = []; for (var y = +inicio.slice(0, 4); y <= anoAt; y++) anos.push(y);
     var linhas = anos.map(function (yy) {
       var parcial = yy === anoAt, mv = mov(yy + '-01-01', parcial ? hoje : yy + '-12-31'), cr = mv.ini ? (mv.fim - mv.ini) / mv.ini * 100 : null;
-      return '<tr><td class="strong">' + yy + (parcial ? '<small>até ' + dm + '</small>' : '') + '</td><td class="r num">' + mv.ini + '</td><td class="r num in">+' + mv.ent + '<small>' + mv.entM + ' mens. · ' + mv.entE + ' event.</small></td><td class="r num ' + (mv.sai ? 'out' : 'muted') + '">' + (mv.sai ? '−' + mv.sai : '0') + '</td><td class="r num strong">' + mv.fim + '</td><td class="r num ' + (cr == null ? 'muted' : cr >= 0 ? 'in' : 'out') + '">' + (cr == null ? 'início' : fmtP(cr)) + '</td></tr>';
+      return '<tr><td class="strong">' + yy + (parcial ? '<small>até ' + dm + '</small>' : '') + '</td><td class="r num">' + mv.ini + '</td><td class="r num in">+' + mv.ent + '<small>' + mv.entM + ' mens. · ' + mv.entE + ' pont.</small></td><td class="r num ' + (mv.sai ? 'out' : 'muted') + '">' + (mv.sai ? '−' + mv.sai : '0') + '</td><td class="r num strong">' + mv.fim + '</td><td class="r num ' + (cr == null ? 'muted' : cr >= 0 ? 'in' : 'out') + '">' + (cr == null ? 'início' : fmtP(cr)) + '</td></tr>';
     }).join('');
     out += '<section class="panel c7"><div class="panel-h"><h2>Ano a ano</h2></div><div class="panel-b tbl-wrap"><table class="tbl cli-ya"><thead><tr><th>Ano</th><th class="r">Base em 1º/jan</th><th class="r">Entraram</th><th class="r">Saíram</th><th class="r">Base no fim</th><th class="r">Crescimento</th></tr></thead><tbody>' + linhas + '</tbody></table>'
       + '<p class="muted tbl-note">Base no fim = base em 1º/jan + entraram − saíram. Crescimento compara a base no fim com a de 1º de janeiro' + '.</p></div></section>';
@@ -657,7 +657,7 @@
     var out = head('A receber', brl(M.aReceber) + ' em saldos de serviços', btn(ic('coin') + 'Registrar recebimento', 'paySv', 'primary'));
     var ev = items.filter(function (s) { return !s.extra; }), ex = items.filter(function (s) { return s.extra; });
     out += '<div class="groups">';
-    if (ev.length) out += grp('rcv-ev', 'Serviços eventuais', '', ev.length, 'act', brl(ev.reduce(function (t, s) { return t + s.saldo; }, 0)), svTable(ev));
+    if (ev.length) out += grp('rcv-ev', 'Serviços pontuais', '', ev.length, 'act', brl(ev.reduce(function (t, s) { return t + s.saldo; }, 0)), svTable(ev));
     if (ex.length) out += grp('rcv-ex', 'Extras de mensalistas', '', ex.length, 'warn', brl(ex.reduce(function (t, s) { return t + s.saldo; }, 0)), svTable(ex));
     if (!items.length) out += '<div class="panel">' + empty('Nenhum saldo em aberto', 'Todos os serviços estão quitados.') + '</div>';
     return out + '</div>';
@@ -808,7 +808,7 @@
     var mgTxt = recP ? 'De cada R$ 100,00 recebidos, ' + brl(Math.max(-9e9, resP / recP * 100)) + ' viraram lucro' : 'Sem receita no período';
     var mgChart = '<div class="evplot">' + CA.chart('evMg', { kind: 'evring', fill: true, aria: 'Margem líquida ' + perLabel, pct: margP,
       tip: CA.tipMonth('Margem líquida ' + perLabel, [['Receita', brl(recP), EV.rec], ['Despesas', brl(despP), EV.desp], ['Lucro líquido', '<b>' + brl(resP) + '</b>', EV.luc]], plP > 0 && recP ? 'Antes do pró-labore: ' + pct1((resP + plP) / recP * 100) : 'Lucro líquido dividido pela receita') }) + '</div>';
-    var orSl = [['mens', 'Mensalidades', 'Mensalidades'], ['event', 'Serviços eventuais', 'Eventuais'], ['extra', 'Extras de mensalistas', 'Extras'], ['outro', 'Outros e consolidados', 'Outros']].map(function (t) { return { label: t[1], curto: t[2], value: Math.round(oP[t[0]] * 100) / 100, color: EV_OR[t[0]] }; });
+    var orSl = [['mens', 'Mensalidades', 'Mensalidades'], ['event', 'Serviços pontuais', 'Pontuais'], ['extra', 'Extras de mensalistas', 'Extras'], ['outro', 'Outros e consolidados', 'Outros']].map(function (t) { return { label: t[1], curto: t[2], value: Math.round(oP[t[0]] * 100) / 100, color: EV_OR[t[0]] }; });
     var orChart = '<div class="evplot">' + CA.chart('evOr', { kind: 'evdonut', fill: true, aria: 'Receita por origem ' + perLabel, slices: orSl, center: { v: brl(recP), l: 'receita' }, emptyText: 'Sem receita no período' }) + '</div>';
     var firstDet = full.filter(function (m) { return (m.mens || 0) + (m.event || 0) + (m.extra || 0) > 0; })[0];
     var orNote = oP.outro > 0 && firstDet && pFrom < firstDet.ym ? ' · até ' + esc(CA.lbl(CA.ymAdd(firstDet.ym, -1))) + ' lançada como total único' : '';
@@ -929,7 +929,7 @@
       + dl('Mesmo mês de ' + lyM.ym.slice(0, 4), lyM.ym >= start ? brl(partial ? recAte(lyM.ym) : lyM.rec) : '—', lyM.ym >= start ? (partial ? 'até o dia ' + +diaHj + (recAte(lyM.ym) ? ' · receita ' + varPct(m.rec, recAte(lyM.ym)) : '') : lyM.rec ? 'receita ' + varPct(m.rec, lyM.rec) : '') : 'sem histórico')
       + dl('Acumulado até aqui', brl(accArr[off + si] || 0), 'lucro somado desde o início')
       + '</dl>';
-    var orM = [['mens', 'Mensalidades'], ['event', 'Serviços eventuais'], ['extra', 'Extras de mensalistas'], ['outro', 'Outros e consolidados']].map(function (t) { return { label: t[1], value: m[t[0]] || 0, color: EV_OR[t[0]] }; });
+    var orM = [['mens', 'Mensalidades'], ['event', 'Serviços pontuais'], ['extra', 'Extras de mensalistas'], ['outro', 'Outros e consolidados']].map(function (t) { return { label: t[1], value: m[t[0]] || 0, color: EV_OR[t[0]] }; });
     var gmap = {}; M.fin.forEach(function (f) { if (f.tipo !== 'desp' || f.ym !== m.ym) return; var g = f.grupo || 'Sem grupo'; gmap[g] = (gmap[g] || 0) + f.desp; });
     var gcolors = ['#F2648F', '#FFB020', '#3B9BEA', '#2FC4A0', '#9B7BEA', '#7F8790', '#B9C0C8'];
     var gsl = Object.keys(gmap).sort(function (x, y) { return gmap[y] - gmap[x]; }).map(function (g, i) { return { label: g, value: gmap[g], color: gcolors[i] || gcolors[6] }; });

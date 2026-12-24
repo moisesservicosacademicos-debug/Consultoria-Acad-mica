@@ -91,7 +91,7 @@
       var antec = parseInt(r['Antecedência do aviso'], 10); if (!(antec >= 1 && antec <= 60)) antec = ANTEC_PADRAO;
       var p = {
         r: r, uid: r._uid, cid: r._clientId || '', nome: (c && c.nome) || r['Cliente/Aluno'] || '(sem nome)', tel: (c && c.tel) || r.WhatsApp || '',
-        c: c, rc: rc, mens: !!(rc && rc.status === 'Ativo'), contratacao: rc ? 'Mensalista' + (rc.status !== 'Ativo' ? ' (' + rc.status.toLowerCase() + ')' : '') : c ? (c.tipo === 'Cliente recorrente' ? 'Mensalista' : 'Eventual') : '—',
+        c: c, rc: rc, mens: !!(rc && rc.status === 'Ativo'), contratacao: rc ? 'Mensalista' + (rc.status !== 'Ativo' ? ' (' + rc.status.toLowerCase() + ')' : '') : c ? (c.tipo === 'Cliente recorrente' ? 'Mensalista' : 'Pontual') : '—',
         inst: r['Instituição'] || '', curso: r.Curso || '', matr: r['Matrícula'] || '', url: r['Endereço do portal'] || '',
         st: st, ativo: ativo, constatada: r['Situação constatada'] || '', ult: ult, ultD: ult.slice(0, 10), prox: sane(prox) ? prox : '', antec: antec,
         recesso: rec && (rec.inicio || rec.fim || rec.retorno) ? rec : null, eventos: evs, abertos: abertos,
@@ -218,7 +218,7 @@
           var h = '<div class="review"><span><b>' + esc(c.nome) + '</b> · ' + esc(c.id) + ' · ' + (rc && rc.status === 'Ativo' ? 'Mensalista ativo' : esc(c.tipo)) + ' · ' + esc(c.status) + '</span>'
             + '<span>WhatsApp ' + esc(CA.telFmt(c.tel) || '—') + ' · Faculdade no cadastro: ' + esc(c.fac || '—') + '</span>'
             + (ps.length ? '<span>Já acompanhado em: <b>' + ps.map(function (x) { return esc(x.inst); }).join(', ') + '</b></span>' : '') + '</div>';
-          if (!p && !(rc && rc.status === 'Ativo')) h += '<div class="note" style="margin-top:8px">Cliente eventual: o acompanhamento contínuo fica habilitado só para este aluno, por escolha sua.</div>';
+          if (!p && !(rc && rc.status === 'Ativo')) h += '<div class="note" style="margin-top:8px">Cliente pontual: o acompanhamento contínuo fica habilitado só para este aluno, por escolha sua.</div>';
           box.innerHTML = h;
         };
         var rowsBox = m.querySelector('#pInsts');
