@@ -68,7 +68,7 @@ with sync_playwright() as p:
     cdp = c.new_cdp_session(pg)
     ok(cdp.send('Page.getInstallabilityErrors')['installabilityErrors'] == [], 'Chrome considera o app instalável (sem erros de instalabilidade)')
     ok(cdp.send('Page.getAppManifest').get('errors') == [], 'manifesto lido pelo Chrome sem erros')
-    ok(pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(31, 78, 158)', 'primeira pintura já no azul da abertura (sem tela branca)')
+    ok(pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(2, 22, 48)', 'primeira pintura já no azul da abertura (sem tela branca)')
     for ic in man['icons']:
         r = pg.request.get(EST + ic['src']); ok(r.status == 200 and r.headers['content-type'].startswith('image/png'), 'ícone publicado: ' + ic['src'])
     pg.wait_for_timeout(800)
