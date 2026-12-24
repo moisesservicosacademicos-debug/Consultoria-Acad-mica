@@ -119,7 +119,7 @@
     M.fin = arr(d, 'financeEntries').map(function (f) {
       var rec = num(f['Receita Recebida']), desp = num(f['Despesa/Custo']), ds = f._linkDs || '', raw = String(f['Serviço'] || '');
       var tipo = desp > 0 && !rec ? 'desp' : ds === 'recurringPayments' ? 'mens' : ds === 'servicePayments' ? (/extra de recorrente/i.test(raw) ? 'extra' : 'event') : (rec > 0 ? 'outro' : 'zero');
-      return { r: f, uid: f._uid, data: CA.normDate(f.Data), ym: CA.normDate(f.Data).slice(0, 7), rec: rec, desp: desp, tipo: tipo, desc: raw.replace(/\s*·\s*SV-\d+/g, ''), cliente: f.Cliente || '', forma: f['Forma de Pagamento'] || '', grupo: f['Grupo da Despesa'] || '', link: ds, linkUid: f._linkUid || '', id: f.ID, taxa: ehTaxa(f) };
+      return { r: f, uid: f._uid, data: CA.normDate(f.Data), ym: CA.normDate(f.Data).slice(0, 7), rec: rec, desp: desp, tipo: tipo, desc: (tipo === 'desp' ? raw : CA.nomeCategoria(raw)).replace(/\s*·\s*SV-\d+/g, ''), cliente: f.Cliente || '', forma: f['Forma de Pagamento'] || '', grupo: f['Grupo da Despesa'] || '', link: ds, linkUid: f._linkUid || '', id: f.ID, taxa: ehTaxa(f) };
     }).filter(function (f) { return /^\d{4}-\d{2}$/.test(f.ym); })
       .sort(function (a, b) { return b.data.localeCompare(a.data) || String(b.r._createdAt || '').localeCompare(String(a.r._createdAt || '')); });
     var byM = {};

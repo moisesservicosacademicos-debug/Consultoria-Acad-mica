@@ -25,6 +25,7 @@ const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
   ['falta de rede não encerra a sessão', 'js/core.js', 'AuthRetryableFetchError']
 ];
 const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
+  ['categoria "eventual" escrita na tela (virou "pontual" na 4.40.1; internamente continua igual)', /'Eventua(l|is)'|Serviços eventuais|Novos eventuais|' eventuais'|'eventual', 'Serviço eventual'|Cliente eventual:|' event\.[)<]/],
   ['abertura baseada no vídeo (4.35.0)', /ABERTURA_MS|focarLogin/],
   ['abertura repetida a cada etapa do login (corrigida na 4.39.0)', /splash\(true\)|spMarca|\bsp-ponte\b/],
   ['animação do livro na abertura (retirada na 4.38.0)', /abertura-livro|window\.Livro|sp-cena|sp-cn\b/],

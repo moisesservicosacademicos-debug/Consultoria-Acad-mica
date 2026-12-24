@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.40.0',
+    version: '4.40.1',
     poll: 30000
   };
 
@@ -64,6 +64,15 @@ window.CA = window.CA || {};
   CA.ymShort = function (ym) { return MES[+ym.slice(5, 7) - 1] + '/' + ym.slice(0, 4); };
   CA.dueIn = function (ym, dia) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); var ult = new Date(Date.UTC(y, m, 0)).getUTCDate(); return ym + '-' + pad(Math.min(dia, ult)); };
   CA.proxVenc = function (ym, dia) { return CA.dueIn(CA.ymAdd(ym, 1), dia); };
+  /* v4.40.1: a categoria comercial "eventual" passou a se chamar "pontual" na tela. Na base nada muda: os registros continuam com
+     "Serviço eventual", "Recebimento eventual" e a chave 'eventual'. Aqui o texto gravado ganha o nome novo só ao ser exibido,
+     e apenas quando se refere à categoria ("custo eventual", por exemplo, fica como está). */
+  CA.nomeCategoria = function (t) {
+    return String(t || '').replace(/(servi[çc]os?|recebimentos?|clientes?|acad[êe]micos?|alunos?)(\s+)eventua(l|is)(?![a-zà-ÿ])/gi, function (x, quem, esp, fim) {
+      var p = x.slice(quem.length + esp.length, -fim.length);
+      return quem + esp + (p === 'EVENTUA' ? 'PONTUA' : p.charAt(0) === 'E' ? 'Pontua' : 'pontua') + fim;
+    });
+  };
   var normS = CA.normS = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   CA.slug = function (t) { return normS(t).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'x'; };
   CA.telDig = function (v) { var d = String(v || '').replace(/\D/g, ''); if (d.length > 11 && d.slice(0, 2) === '55') d = d.slice(2); return d; };

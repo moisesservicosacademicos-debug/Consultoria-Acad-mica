@@ -15,6 +15,6 @@ etapa "regras do aviso no celular" node --experimental-strip-types tests/push/re
 
 if [ "$1" != "--rapido" ]; then
   if ! curl -sf -o /dev/null http://127.0.0.1:8099/; then echo "FALHA  servidor de testes desligado (tests/ponto/LEIA-ME.md)"; exit 1; fi
-  for t in central notif_lidas notif_conferencia modulos concorrencia estresse memoria; do etapa "tela: $t" python3 "tests/sistema/$t.py"; done
+  for t in nomenclatura central notif_lidas notif_conferencia modulos concorrencia estresse memoria; do etapa "tela: $t" python3 "tests/sistema/$t.py"; done
 fi
 [ $falhas -eq 0 ] && echo "VALIDADO" || { echo "NÃO PUBLICAR: $falhas etapa(s) com falha"; exit 1; }

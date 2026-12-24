@@ -560,7 +560,7 @@
       + '<div class="full" id="cOld">' + field('sC_q', 'Escolha o cliente', CA.buscaCliente.html('sC', M, cid)) + '</div>'
       + '<div class="form-grid full" id="cNew" hidden>' + field('sNN', 'Nome do cliente novo', inp('sNN', 'text', '')) + field('sNT', 'WhatsApp', inp('sNT', 'tel', '', ' inputmode="tel"')) + '</div>'
       + field('sS', 'Serviço', '<input id="sS" list="svNames" autocomplete="off"><datalist id="svNames">' + M.serviceNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>', '')
-      + '<div id="vBox" hidden>' + field('sVinc', 'Tipo', sel('sVinc', opts([['eventual', 'Serviço eventual'], ['extra', 'Extra de mensalista']], 'eventual'))) + '</div>'
+      + '<div id="vBox" hidden>' + field('sVinc', 'Tipo', sel('sVinc', opts([['eventual', 'Serviço pontual'], ['extra', 'Extra de mensalista']], 'eventual'))) + '</div>'
       + field('sT', 'Valor total', money('sT', ''), '')
       + field('sDC', 'Data da contratação', inp('sDC', 'date', CA.today()), '')
       + field('sPz', 'Prazo de entrega', inp('sPz', 'date', ''), '')
@@ -813,7 +813,7 @@
       + (s.saldo > 0 ? '<button class="btn sm" data-a="pay">' + ic('coin') + 'Registrar recebimento</button>' : '')
       + '<button class="btn sm" data-a="edit">' + ic('edit') + 'Editar</button><button class="btn sm" data-a="cli">' + ic('users') + 'Ficha do cliente</button>';
     var body = '<dl class="facts"><div><dt>Total contratado</dt><dd class="num pv">' + brl(s.total) + '</dd></div><div><dt>Recebido</dt><dd class="num pv in">' + brl(s.rec) + '</dd></div>'
-      + '<div><dt>Saldo</dt><dd class="num pv ' + (s.saldo > 0 ? 'warn' : '') + '">' + (s.saldo > 0 ? brl(s.saldo) : 'Quitado') + '</dd></div><div><dt>Tipo</dt><dd>' + esc(s.vinc) + '</dd></div>'
+      + '<div><dt>Saldo</dt><dd class="num pv ' + (s.saldo > 0 ? 'warn' : '') + '">' + (s.saldo > 0 ? brl(s.saldo) : 'Quitado') + '</dd></div><div><dt>Tipo</dt><dd>' + esc(CA.nomeCategoria(s.vinc)) + '</dd></div>'
       + '<div><dt>Contratado em</dt><dd class="num">' + (s.dc ? dbr(s.dc) : '—') + '</dd></div><div><dt>Prazo</dt><dd><span class="num">' + (s.prazo ? dbr(s.prazo) : '—') + '</span>' + (!s.done && s.dias !== null ? '<small class="fct-st ' + (s.dias < 0 ? 'late' : s.dias <= 3 ? 'soon' : '') + '">' + esc(CA.prazoTxt(s.dias)) + '</small>' : '') + '</dd></div>'
       + '<div><dt>Entrega</dt><dd>' + esc(s.ent) + (s.entregue ? ' em ' + dbr(s.entregue) : '') + '</dd></div>' + (s.saldo > 0 ? '<div><dt>Próximo pagamento</dt><dd class="num">' + (s.proxPgto ? dbr(s.proxPgto) : 'Sem data') + '</dd></div>' : '') + '</dl>';
     if (s.r['Observações']) body += '<div class="note info">' + esc(s.r['Observações']) + '</div>';
