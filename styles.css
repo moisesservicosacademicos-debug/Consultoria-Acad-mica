@@ -165,28 +165,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn:hover { background: rgba(255, 255, 255, .14); }
 
 /* ---------- Login ---------- */
-.login {
-  min-height: 100dvh; display: grid; grid-template-columns: 1.1fr 1fr;
-  background: radial-gradient(40% 50% at 20% 30%, rgba(99, 91, 255, .28), transparent 70%), radial-gradient(35% 40% at 45% 85%, rgba(201, 165, 90, .2), transparent 70%), var(--navy);
-}
-.login-brand { display: grid; place-items: center; padding: 48px; }
 
-.login-card {
-  align-self: center; justify-self: center; width: min(420px, calc(100% - 32px));
-  background: var(--surface); border-radius: var(--radius-l); padding: 32px; box-shadow: var(--shadow-pop);
-  display: flex; flex-direction: column; gap: 8px; margin: 24px 0;
-}
-.login-card h1 { font-size: var(--fs-l); }
-.login-card .muted { margin-bottom: 12px; font-size: var(--fs-s); }
-.login-card .btn { margin-top: 12px; min-height: 48px; font-size: var(--fs); }
-.pass-row { display: flex; gap: 8px; }
-.pass-row input { flex: 1; }
-@media (max-width: 820px) {
-  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .login-brand { padding: 28px 16px 8px; }
-
-  .login-card { align-self: start; }
-}
 
 /* ---------- Forms ---------- */
 label { font-size: var(--fs-s); font-weight: 600; color: var(--ink-2); }
@@ -750,7 +729,6 @@ b, strong { font-weight: 600; }
 .vl, .big b { font-weight: 650 !important; }
 .tbl th { font-weight: 600; }
 .seg button[aria-pressed="true"] { background: var(--action) !important; color: #fff !important; }
-.login { --navy: #1F4E9E; }
 
 @media (max-width: 1100px) {
   :root { --sb-w: 0px; }
@@ -2289,15 +2267,13 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 .toast { background: rgba(31, 78, 158, .92); -webkit-backdrop-filter: var(--gl-blur-s); backdrop-filter: var(--gl-blur-s); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), var(--shadow-pop); }
 [data-theme="dark"] .toast { background: rgba(27, 63, 128, .9); }
 .idle-warn { background: rgba(8, 10, 34, .4); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.login-card { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); border: 1px solid rgba(255, 255, 255, .6); box-shadow: inset 0 1px 0 #fff, var(--shadow-pop); }
-[data-theme="dark"] .login-card { background: rgba(21, 32, 54, .86); border-color: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), var(--shadow-pop); }
 
 /* quem pede menos transparência, ou navegador sem desfoque: tudo sólido, como antes */
 @media (prefers-reduced-transparency: reduce) {
   :root, [data-theme="dark"] { --gl-card: var(--surface); --gl-card-2: var(--surface); --gl-float: var(--surface); --gl-side: var(--sb-bg); }
   .topbar, .drawer-h { background: var(--hdr); }
   .drawer { background: var(--paper); }
-  .topbar, .sidebar, .subbar, .bottomnav, .modal, .menu, .nt-panel, .pnt-card, .drawer, .overlay, .toast, .login-card, .idle-warn, .idle-warn .iw-c { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .topbar, .sidebar, .subbar, .bottomnav, .modal, .menu, .nt-panel, .pnt-card, .drawer, .overlay, .toast, .idle-warn, .idle-warn .iw-c { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root, [data-theme="dark"] { --gl-float: var(--surface); --gl-side: var(--sb-bg); }
@@ -2352,7 +2328,6 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 /* Áreas seguras do iPhone (relógio e entalhe) quando o app abre em tela cheia; nos demais aparelhos vale 0 */
 :root { --sat: env(safe-area-inset-top, 0px); }
 .topbar { padding-top: var(--sat); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-.login { padding-top: var(--sat); }
 .drawer-h { padding-top: calc(20px + var(--sat)); }
 /* camadas presas ao topo descem junto com a barra (margem soma ao "top" de cada tela sem substituí-lo) */
 .menu, .nt-panel, .nt-alert, .pnt-dock { margin-top: var(--sat); }
@@ -3284,7 +3259,6 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 }
 
 /* ---------- Segundo fator (tela de login) ---------- */
-.login-card[hidden] { display: none; }
 .mfa .mfa-cod { min-height: 54px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: .28em; text-indent: .28em; font-variant-numeric: tabular-nums; }
 .mfa .mfa-qr { align-self: center; max-width: 100%; height: auto; border-radius: 8px; background: #fff; } /* tamanho nativo: módulos nítidos para a câmera; a margem branca já vem na imagem */
 .mfa .mfa-chave { display: flex; gap: 8px; align-items: center; }
@@ -3301,178 +3275,121 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 @media (max-width: 1000px) { .tbl td.act.tx { white-space: normal; } }
 @media (max-width: 760px) { .tbl.stack td.act.tx { grid-column: 1 / -1; } .tbl.stack tr:has(> td.act.tx) { grid-template-columns: minmax(0, 1fr) auto; } }
 
-/* ===== Marca, papel de parede e abertura institucional (v4.38.0).
-   .fd     papel de parede em camadas (base, painéis e linhas douradas), igual na abertura e no login; parado depois da abertura.
-   .marca  logomarca oficial: monograma em relevo e letras vetorizadas da própria logo. O livro nunca se move.
-           Na horizontal o subtítulo fica em uma linha; na vertical, em duas (as duas composições oficiais da marca).
-   O estado normal de tudo aqui é o final, já parado. A animação só existe enquanto o boot.js mantém "abre" no <html>:
-   se algo falhar, a marca estática está na tela. Só transform e opacity são animados (placa de vídeo). ===== */
-.fd { --u: min(100vw, 177.7vh); position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(60% 75% at 55% 48%, #07254B, #021630 62%, #000D23); }
+/* ===== Tela de acesso (v4.39.0): abertura, login e verificação em duas etapas são UMA tela, com UMA marca.
+   A etapa fica em #login[data-etapa] (js/main.js): abertura (marca no centro) → acesso (marca no lugar, formulário à vista) → saida.
+   O lugar definitivo da marca é o do layout; na abertura ela só está deslocada por transform. Só transform e opacity animam.
+   Cores próprias, iguais nos temas claro e escuro: é a identidade da empresa, antes de existir uma conta aberta. ===== */
+.login { --surface: #F8FAFC; --surface-2: #EEF2F7; --ink: #10284B; --ink-2: #10284B; --muted: #52627C; --line: #D9E0EA; --line-strong: #BFCADA; --action: #163C70; --action-ink: #fff; --action-soft: #E6ECF5; --out: #B42318; --focus: 0 0 0 3px rgba(22, 60, 112, .2);
+  --alt: var(--tela, 100svh); position: relative; isolation: isolate; display: block; min-height: var(--alt); padding: 0; background: #081D3C; color: var(--ink); color-scheme: light; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0; overflow-x: hidden; }
+.login[hidden] { display: none; }
+.lg-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* fundo: luz ambiente e dois fios dourados nas extremidades */
+.fd { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .fd i { position: absolute; display: block; }
-.fd .fd-b { inset: 0; background: url(assets/abertura/fundo-h.webp) 0 0 / 100% 100% no-repeat; }
-.fd .fd-sd { right: 0; top: 0; width: calc(var(--u) * .46172); aspect-ratio: 772 / 440; }
-.fd .fd-ie { left: 0; bottom: 0; width: calc(var(--u) * .46651); aspect-ratio: 780 / 511; }
-.fd .fd-p { background: 0 0 / 100% 100% no-repeat; }
-.fd .fd-p.fd-sd { background-image: url(assets/abertura/painel-h-sd.webp); }
-.fd .fd-p.fd-ie { background-image: url(assets/abertura/painel-h-ie.webp); }
-.fd .fd-l { overflow: hidden; }
-.fd .fd-l > i { inset: 0; background: 0 0 / 100% 100% no-repeat; }
-.fd .fd-l.fd-sd > i { background-image: url(assets/abertura/linhas-h-sd.svg); }
-.fd .fd-l.fd-ie > i { background-image: url(assets/abertura/linhas-h-ie.svg); }
-/* luz sobre a linha dourada: repousa no ponto de brilho do papel de parede */
-.fd .fd-g { --gx: 80.8%; --gy: 41.5%; --ga: 32deg; transform-origin: var(--gx) var(--gy); }
-.fd .fd-g.fd-ie { --gx: 34.1%; --gy: 61.7%; --ga: 28deg; }
-.fd .fd-g::before { content: ''; position: absolute; left: var(--gx); top: var(--gy); width: calc(var(--u) * .17); height: calc(var(--u) * .062); transform: translate(-50%, -50%) rotate(var(--ga));
-  background: radial-gradient(closest-side, rgba(255, 226, 168, .5), rgba(236, 178, 104, .2) 38%, rgba(214, 150, 80, .06) 70%, rgba(214, 150, 80, 0)); }
-.marca { --mw: 320px; --e: calc(var(--mw) / 1050); position: relative; width: var(--mw); height: calc(var(--e) * 820); }
+.fd .fd-luz { inset: 0; background: radial-gradient(95% 105% at 42% 36%, #0C2F58 0, #0A2647 34%, #071A35 66%, #040D20 100%); }
+.fd .fd-fio { width: 25.3vw; aspect-ratio: 405 / 267; background: 0 0 / 100% 100% no-repeat; }
+.fd .fd-sd { right: 0; top: 0; background-image: url(assets/marca/fio-sd.svg); }
+.fd .fd-ie { left: 0; bottom: 0; background-image: url(assets/marca/fio-ie.svg); }
+@media (orientation: portrait) { .fd .fd-fio { width: min(50vw, calc(var(--alt) * .25)); } }
+@media (orientation: landscape) and (max-height: 520px) { .fd .fd-fio { width: 17vw; } }
+/* composição: computador e tablet deitado, dois blocos equilibrados; em pé, marca em cima e cartão embaixo */
+.login-cena { position: relative; z-index: 1; box-sizing: border-box; min-height: var(--alt); width: min(100%, 1360px); margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px)); }
+.login-brand { padding: 0; }
+.marca { --mw: min(31vw, calc(var(--alt) * .56), 480px); --s: 1.09; --e: calc(var(--mw) / 1050); position: relative; width: var(--mw); height: calc(var(--e) * 900); }
 .mk-defs { position: absolute; }
-.marca .mk-f, .marca .mk-a { position: absolute; inset: 0; }
-.marca .mk-a { display: none; }
 .marca .mk-ms { position: absolute; left: calc(var(--e) * 159.8); top: calc(var(--e) * -25.2); width: calc(var(--e) * 727.4); height: calc(var(--e) * 649.5); max-width: none; }
 .marca .mk-ms.mk-vet { left: calc(var(--e) * 192); top: calc(var(--e) * 7); width: calc(var(--e) * 663); height: calc(var(--e) * 585); }
-.marca .mk-tx { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--e) * 900); overflow: visible; fill: #FBF3E2; stroke: none; }
-.marca .mk-2l { display: none; }
-@media (orientation: portrait), (max-width: 500px) {
-  .fd { --u: clamp(60vw, 56.28vh, 100vw); }
-  .fd .fd-b { background-image: url(assets/abertura/fundo-v.webp); }
-  .fd .fd-sd { width: calc(var(--u) * .64931); aspect-ratio: 611 / 480; }
-  .fd .fd-ie { width: calc(var(--u) * .82891); aspect-ratio: 780 / 592; }
-  .fd .fd-p.fd-sd { background-image: url(assets/abertura/painel-v-sd.webp); }
-  .fd .fd-p.fd-ie { background-image: url(assets/abertura/painel-v-ie.webp); }
-  .fd .fd-l.fd-sd > i { background-image: url(assets/abertura/linhas-v-sd.svg); }
-  .fd .fd-l.fd-ie > i { background-image: url(assets/abertura/linhas-v-ie.svg); }
-  .fd .fd-g { --gx: 81.8%; --gy: 64.6%; --ga: 29deg; }
-  .fd .fd-g.fd-ie { --gx: 20.8%; --gy: 52.3%; --ga: 27deg; }
-  .fd .fd-g::before { width: calc(var(--u) * .3); height: calc(var(--u) * .11); }
-  .marca { height: calc(var(--e) * 900); }
-  .marca .mk-1l { display: none; } .marca .mk-2l { display: inline; } .marca div.mk-2l { display: block; }
+.marca .mk-tx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: #FBF3E2; stroke: none; }
+.login .login-card { align-self: center; justify-self: center; display: block; box-sizing: border-box; width: min(440px, 100%); margin: 0; padding: 36px; border: 0; border-radius: 20px; background: #F8FAFC; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 2px rgba(4, 13, 32, .16), 0 22px 48px -22px rgba(4, 13, 32, .6); }
+@media (min-width: 1700px) { .login .login-card { width: 480px; padding: 42px; } }
+@media (orientation: portrait) {
+  /* começa de cima, e não do centro: o cartão pode crescer (verificação, avisos) sem tirar a marca do lugar */
+  .login-cena { grid-template-columns: minmax(0, 1fr); align-content: start; gap: clamp(20px, calc(var(--alt) * .04), 48px); padding-inline: 20px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + clamp(18px, calc((var(--alt) - 560px) * .3), 260px)); }
+  .marca { --mw: min(54vw, calc(var(--alt) * .25), 340px); --s: 1.27; }
+  .login .login-card { width: min(460px, 100%); padding: 28px 24px; }
 }
+@media (max-height: 520px) and (orientation: landscape) { .login-cena { gap: 20px; padding-block: 12px; } .marca { --mw: min(34vw, calc(var(--alt) * .72)); } .login .login-card { padding: 20px 24px; border-radius: 16px; } }
+/* monitores muito grandes: o conjunto acompanha a tela em vez de virar um selo no meio */
+@media (min-width: 2200px) and (min-height: 1200px) { .login-cena { width: 1800px; } .marca { --mw: 640px; } .login .login-card { zoom: 1.2; } }
+@media (min-width: 3400px) and (min-height: 1800px) { .login-cena { width: 2600px; } .marca { --mw: 900px; } .login .login-card { zoom: 1.65; } }
+/* formulário */
+.login-card form { display: flex; flex-direction: column; gap: 8px; }
+.login-card form[hidden] { display: none; }
+.login .login-card h1 { margin: 0 0 14px; font-size: 1.5rem; line-height: 1.25; font-weight: 700; letter-spacing: -.012em; color: var(--ink); }
+.login .login-card h1:focus { outline: none; }
+.login .login-card .muted { margin: -8px 0 12px; font-size: .9375rem; line-height: 1.5; color: var(--muted); }
+.login .login-card label { font-size: .875rem; font-weight: 600; color: var(--ink); }
+.login .login-card input { width: 100%; box-sizing: border-box; min-height: 50px; margin-bottom: 8px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; color: var(--ink); font: 400 1rem/1.4 'Inter', system-ui, sans-serif; transition: border-color .16s, box-shadow .16s; }
+.login .login-card input::placeholder { color: #5D6C85; opacity: 1; }
+.login .login-card input:hover { border-color: #93A5BF; }
+.login .login-card input:focus { outline: none; border-color: #163C70; box-shadow: var(--focus); }
+.login .login-card input:-webkit-autofill { -webkit-text-fill-color: #10284B; box-shadow: inset 0 0 0 100px #F2F6FC; }
+.login .login-card input:-webkit-autofill:focus { box-shadow: inset 0 0 0 100px #F2F6FC, var(--focus); }
+.login .pass-row { position: relative; display: block; }
+.login .pass-row input { padding-right: 56px; }
+.login #lgShow { position: absolute; right: 3px; top: 3px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #10284B; cursor: pointer; }
+.login #lgShow svg { width: 22px; height: 22px; stroke-width: 1.7; }
+.login #lgShow .ol-oc, .login #lgShow[aria-pressed="true"] .ol-ver { display: none; } .login #lgShow[aria-pressed="true"] .ol-oc { display: block; }
+.login #lgShow:hover { background: #EEF2F7; } .login #lgShow:focus-visible { outline: none; box-shadow: var(--focus); }
+.login .login-card .form-err { margin: 0 0 4px; font-size: .875rem; line-height: 1.45; font-weight: 500; color: var(--out); }
+.login .login-card .btn.primary { min-height: 50px; margin-top: 8px; border: 0; border-radius: 10px; background: #163C70; color: #fff; font: 600 1rem/1 'Inter', system-ui, sans-serif; box-shadow: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background-color .16s; }
+.login .login-card .btn.primary:hover { background: #1B4A8A; filter: none; box-shadow: none; } .login .login-card .btn.primary:active { background: #11305B; transform: none; }
+.login .login-card .btn.primary:focus-visible { outline: 2px solid #163C70; outline-offset: 3px; }
+.login .login-card .btn.primary[disabled] { opacity: 1; background: #3A5A87; cursor: progress; }
+.login .login-card .btn.primary[disabled]::before { content: ''; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: lgGira .8s linear infinite; }
+.login .login-card .mfa-cod { min-height: 56px; padding: 0 12px; font-size: 1.625rem; font-weight: 600; letter-spacing: .28em; text-indent: .28em; text-align: center; }
+.login .login-inst { color: #163C70; font-family: inherit; }
 
-/* --- abertura --- */
-.splash { position: fixed; inset: 0; z-index: 100; overflow: hidden; display: grid; place-items: center; background: #021630; color: #FBF3E2; transition: opacity .5s cubic-bezier(.4, 0, .2, 1); will-change: opacity; -webkit-tap-highlight-color: transparent; user-select: none; }
-.splash > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.splash .marca { --mw: min(36vw, 64vh, 900px); z-index: 2; }
-@media (orientation: portrait), (max-width: 500px) { .splash .marca { --mw: min(80vw, 50vh, 560px); } }
-.splash .sp-an, .splash .sp-ponte { display: none; }
-.splash.sai { opacity: 0; pointer-events: none; }
-.splash.sai .marca { transform: scale(1.025); transition: transform .5s cubic-bezier(.4, 0, 1, 1); }
-/* entrando com a senha: caminho inverso, a marca volta do login para o centro */
-.splash.volta { background: none; } .splash.volta .fd { display: none; }
-.splash.volta .marca { will-change: transform; transition: transform .7s cubic-bezier(.3, .05, .15, 1); }
-.splash.parado, .splash.parado .marca { transition: none !important; }
-/* indo para o login o papel de parede é o mesmo e está no mesmo lugar: só a marca viaja, até onde o login a mostra */
-.splash.sai.p-login { opacity: 1; background: none; }
-.splash.sai.p-login .fd, .splash.sai.p-login .sp-esp { display: none; }
-.splash.sai.p-login .marca { will-change: transform; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1)); transition: transform .72s cubic-bezier(.3, .05, .15, 1); }
-/* base demorando: um fio dourado discreto abaixo da marca, só depois que a abertura terminou */
-.splash .sp-esp { position: absolute; z-index: 2; left: 50%; top: calc(50% + min(24vh, 17vw, 300px) + 44px); width: 120px; height: 1px; margin-left: -60px; overflow: hidden; opacity: 0; background: rgba(235, 192, 131, .22); transition: opacity .4s; }
-.splash .sp-esp::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255, 226, 168, 0), #EBC083, rgba(255, 226, 168, 0)); transform: translateX(-100%); }
-.splash.espera .sp-esp { opacity: 1; }
-.splash.espera .sp-esp::before { animation: abEspera 1.6s ease-in-out infinite; }
-@media (orientation: portrait), (max-width: 500px) { .splash .sp-esp { top: calc(50% + min(35vw, 22vh, 245px) + 44px); } }
+@media (max-height: 380px) and (orientation: landscape) { .login .login-card { padding: 12px 20px; } .login-card form { gap: 3px; } .login .login-card h1 { margin-bottom: 0; font-size: 1.0625rem; } .login .login-card input { min-height: 44px; margin-bottom: 2px; } .login #lgShow { top: 0; } .login .login-card .btn.primary { min-height: 46px; } .login .login-card .btn.primary { margin-top: 4px; } }
 
-/* --- animação: existe só com html.abre; começa com html.vai (imagens prontas) --- */
-html.abre .splash { --ps: paused; --d: cubic-bezier(.16, 1, .3, 1); }
-html.abre.vai .splash { --ps: running; }
-html.abre .splash .fd-p.fd-sd { --ax: 9%; --ay: -14%; animation: abPainel 1.9s var(--d) .1s both var(--ps); }
-html.abre .splash .fd-p.fd-ie { --ax: -11%; --ay: 13%; animation: abPainel 2.1s var(--d) .4s both var(--ps); }
-/* linhas: a máscara corre pela tela e o conteúdo compensa, então a linha se revela parada no lugar; o conjunto deriva devagar */
-html.abre .splash .fd-l.fd-sd { animation: abDesce 2.2s cubic-bezier(.5, .05, .3, 1) .35s both var(--ps); }
-html.abre .splash .fd-l.fd-sd > i { animation: abDesceI 2.2s cubic-bezier(.5, .05, .3, 1) .35s both var(--ps); }
-html.abre .splash .fd-l.fd-ie { animation: abAvanca 2.2s cubic-bezier(.5, .05, .3, 1) .65s both var(--ps); }
-html.abre .splash .fd-l.fd-ie > i { animation: abAvancaI 2.2s cubic-bezier(.5, .05, .3, 1) .65s both var(--ps); }
-html.abre .splash .fd-g.fd-sd { animation: abLuz-h-sd 2.2s linear .35s both var(--ps); }
-html.abre .splash .fd-g.fd-ie { animation: abLuz-h-ie 2.2s linear .65s both var(--ps); }
-@media (orientation: portrait), (max-width: 500px) {
-  html.abre .splash .fd-g.fd-sd { animation-name: abLuz-v-sd; }
-  html.abre .splash .fd-g.fd-ie { animation-name: abLuz-v-ie; }
-}
-/* órbitas douradas fora de foco, só nos cantos opostos aos painéis (recortes pequenos: camadas do tamanho da tela pesavam no computador) */
-html.abre .splash .sp-an { display: block; position: absolute; z-index: 1; width: 62vmax; height: 26vmax; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
-html.abre .splash .sp-an1 { left: -4vmax; top: -3vmax; background-image: url(assets/abertura/orbita-a.svg); --r0: -26deg; --r1: -9deg; transform-origin: 78vmax 32vmax; animation: abOrbita 2.6s cubic-bezier(.25, .5, .4, 1) both var(--ps); }
-html.abre .splash .sp-an2 { right: -4vmax; bottom: -3vmax; background-image: url(assets/abertura/orbita-b.svg); --r0: -22deg; --r1: -7deg; transform-origin: -16vmax -6vmax; animation: abOrbita 2.6s cubic-bezier(.25, .5, .4, 1) .25s both var(--ps); }
-html.abre .marca .mk-a { display: block; }
-html.abre .splash .mk-a { animation: abSome .001s linear 3.4s both var(--ps); }
-html.abre .splash .mk-f { animation: abSurge .001s linear 3.4s both var(--ps); }
-/* monograma: M pela esquerda, S pela direita, em máscaras de borda suave; o livro só recebe luz */
-.mk-p, .mk-p > i, .mk-p b, .mk-livro, .mk-b, .mk-b > i, .mk-h { position: absolute; display: block; }
-.mk-p { left: calc(var(--e) * 159.8); top: calc(var(--e) * -25.2); width: calc(var(--e) * 727.4); height: calc(var(--e) * 649.5); }
-.mk-p > i { left: 0; top: 0; width: 160%; height: 100%; -webkit-mask: linear-gradient(100deg, #000 70%, transparent 96%); mask: linear-gradient(100deg, #000 70%, transparent 96%); }
-.mk-p b { left: 0; top: 0; width: 62.5%; height: 100%; background: 0 0 / 100% 100% no-repeat; }
-.mk-s > i { left: auto; right: 0; -webkit-mask-image: linear-gradient(-80deg, #000 70%, transparent 96%); mask-image: linear-gradient(-80deg, #000 70%, transparent 96%); }
-.mk-s b { left: auto; right: 0; }
-.mk-m { --ax: -100%; --bx: 100%; } .mk-s { --ax: 100%; --bx: -100%; }
-html.abre .splash .mk-p > i { animation: abMasc 1.35s cubic-bezier(.45, .05, .2, 1) .6s both var(--ps); }
-html.abre .splash .mk-p b { animation: abMascI 1.35s cubic-bezier(.45, .05, .2, 1) .6s both var(--ps); }
-html.abre .splash .mk-s > i, html.abre .splash .mk-s b { animation-delay: .88s; }
-.mk-livro { background: url(assets/abertura/ms-livro.webp) 0 0 / 100% 100% no-repeat; }
-html.abre .splash .mk-livro { animation: abSurge .8s cubic-bezier(.4, 0, .4, 1) 1.45s both var(--ps); }
-/* nome: cada letra vem de um plano um pouco diferente e desacelera até a posição exata */
-.marca .lt { position: absolute; left: calc(var(--e) * var(--x)); top: calc(var(--e) * var(--y)); width: calc(var(--e) * var(--w)); height: calc(var(--e) * var(--h)); overflow: visible; fill: #FBF3E2; stroke: none; }
-html.abre .splash .mk-n .lt { --z: 1.22; animation: abLetra .95s var(--d) calc(1.5s + var(--i) * .05s) both var(--ps); }
-html.abre .splash .mk-n .lt:nth-child(odd) { --z: 1.12; }
-/* subtítulo: revelação da esquerda para a direita enquanto o espaço entre as letras se abre */
-html.abre .splash .mk-u .lt { animation: abEspaco 1s var(--d) calc(2.05s + var(--i) * .026s) both var(--ps); }
-/* luz de consolidação: um halo largo atrás e um reflexo contido dentro do metal */
-.mk-h { left: -60%; top: -25%; width: 130%; height: 150%; background: radial-gradient(closest-side, rgba(255, 214, 150, .1), rgba(255, 214, 150, .045) 45%, rgba(255, 214, 150, 0)); }
-html.abre .splash .mk-h { animation: abHalo 2.4s cubic-bezier(.4, 0, .3, 1) .75s both var(--ps); }
-.mk-b { overflow: hidden; -webkit-mask: url(assets/marca/monograma-3d.webp) 0 0 / 100% 100% no-repeat; mask: url(assets/marca/monograma-3d.webp) 0 0 / 100% 100% no-repeat; }
-.mk-b > i { left: 0; top: -10%; width: 34%; height: 120%; background: linear-gradient(90deg, rgba(255, 250, 232, 0), rgba(255, 250, 232, .62), rgba(255, 250, 232, 0)); }
-html.abre .splash .mk-b { z-index: 3; animation: none; }
-html.abre .splash .mk-b > i { animation: abReflexo 1.05s cubic-bezier(.45, 0, .35, 1) 2.3s both var(--ps); }
-/* app instalado: a página começa no azul da tela que o próprio aparelho mostra ao abrir (com o monograma, no Android) e escurece para o ambiente da marca */
-html.abre.app .splash .sp-ponte { display: grid; place-items: center; position: absolute; inset: 0; z-index: 4; background: #1F4E9E; pointer-events: none; animation: abApaga .6s cubic-bezier(.4, 0, .5, 1) .04s both var(--ps); }
-.splash .sp-ponte img { display: none; width: 164.6px; height: 146.5px; }
-html.app.android .splash .sp-ponte img { display: block; transform: translateY(-12px); }
-html.app.android.cheia .splash .sp-ponte img { transform: none; }
-/* aparelho modesto: sem órbitas, sem luz correndo e com nome e subtítulo entrando em bloco (12 camadas em vez de 50) */
-html.abre.leve .splash .sp-an, html.abre.leve .splash .mk-h, html.abre.leve .splash .mk-b { display: none; }
-html.abre.leve .splash .mk-n .lt, html.abre.leve .splash .mk-u .lt { animation: none; }
-html.abre.leve .splash .fd-g { animation: abSurge .8s linear 1.4s both var(--ps); }
-html.abre.leve .splash .mk-n { animation: abBloco .9s var(--d) 1.5s both var(--ps); }
-html.abre.leve .splash .mk-u { animation: abBloco .9s var(--d) 2s both var(--ps); }
-
-@keyframes abPainel { from { opacity: 0; transform: translate(var(--ax), var(--ay)); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes abDesce { from { transform: translateY(-100%); } to { transform: none; } }
-@keyframes abDesceI { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes abAvanca { from { transform: translateX(-100%); } to { transform: none; } }
-@keyframes abAvancaI { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes abOrbita { 0% { opacity: 0; transform: rotate(var(--r0)); } 28% { opacity: .85; } 62% { opacity: .85; } 100% { opacity: 0; transform: rotate(var(--r1)); } }
-@keyframes abMasc { from { transform: translateX(var(--ax)); } to { transform: none; } }
-@keyframes abMascI { from { transform: translateX(calc(var(--bx) * 1.6)); } to { transform: none; } }
-@keyframes abSurge { from { opacity: 0; } to { opacity: 1; } }
-@keyframes abSome { from { opacity: 1; } to { opacity: 0; } }
-@keyframes abApaga { from { opacity: 1; } to { opacity: 0; } }
-@keyframes abLetra { from { opacity: 0; transform: translate(calc(var(--e) * 46), calc(var(--e) * 16)) scale(var(--z)); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes abEspaco { from { opacity: 0; transform: translateX(calc(var(--e) * var(--o))); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes abBloco { from { opacity: 0; transform: translateX(calc(var(--e) * 40)); } to { opacity: 1; transform: none; } }
-@keyframes abHalo { from { opacity: 0; transform: none; } 25% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translateX(70%); } }
-@keyframes abReflexo { from { transform: translateX(-130%) skewX(-16deg); } to { transform: translateX(330%) skewX(-16deg); } }
-@keyframes abEspera { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-@keyframes abLuz-h-sd { 0.0% { transform: translate(-22.44%, -41.52%) rotate(31.4deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-22.20%, -40.66%) rotate(31.0deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-21.69%, -38.96%) rotate(29.7deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-20.84%, -36.29%) rotate(27.6deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-19.43%, -32.31%) rotate(24.5deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-17.05%, -26.49%) rotate(20.1deg); opacity: 1.00; animation-timing-function: linear; } 30.0% { transform: translate(-13.10%, -18.47%) rotate(14.1deg); opacity: 1.00; animation-timing-function: linear; } 35.0% { transform: translate(-6.54%, -8.05%) rotate(6.2deg); opacity: 1.00; animation-timing-function: linear; } 40.0%, 100% { transform: none; opacity: 1; } }
-@keyframes abLuz-h-ie { 0.0% { transform: translate(-34.04%, -18.61%) rotate(-17.0deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-33.18%, -18.36%) rotate(-16.7deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-31.55%, -17.85%) rotate(-15.8deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-28.83%, -16.91%) rotate(-14.3deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-24.78%, -15.30%) rotate(-12.2deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-19.06%, -12.60%) rotate(-9.2deg); opacity: 1.00; animation-timing-function: linear; } 30.0% { transform: translate(-11.03%, -7.98%) rotate(-5.2deg); opacity: 1.00; animation-timing-function: linear; } 35.0% { transform: translate(-0.61%, -0.49%) rotate(-0.2deg); opacity: 1.00; animation-timing-function: linear; } 40.0%, 100% { transform: none; opacity: 1; } }
-@keyframes abLuz-v-sd { 0.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 30.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 35.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 40.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 45.0% { transform: translate(-6.97%, -6.82%) rotate(10.8deg); opacity: 1.00; animation-timing-function: linear; } 50.0%, 100% { transform: none; opacity: 1; } }
-@keyframes abLuz-v-ie { 0.0% { transform: translate(-20.72%, -9.89%) rotate(-13.6deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-19.88%, -9.63%) rotate(-13.2deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-18.21%, -9.08%) rotate(-12.0deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-15.53%, -8.10%) rotate(-10.3deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-11.52%, -6.42%) rotate(-7.6deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-5.72%, -3.49%) rotate(-3.7deg); opacity: 1.00; animation-timing-function: linear; } 30.0%, 100% { transform: none; opacity: 1; } }
-
-/* --- login: mesma marca e mesmo papel de parede da abertura --- */
-.login { position: relative; background: #021630; }
-.login .login-brand, .login .login-card { position: relative; z-index: 1; }
-.login-brand .marca { --mw: min(32vw, 58vh, 560px); }
-@media (max-width: 820px), (orientation: portrait) { .login-brand .marca { --mw: min(56vw, 27vh, 260px); } }
-@media (max-width: 820px) and (orientation: landscape) { .login-brand .marca { --mw: min(40vw, 58vh, 260px); } }
-/* celular pequeno deitado: marca e cartão lado a lado */
-@media (min-width: 500.02px) and (max-width: 820px) and (max-height: 500px) and (orientation: landscape) { .login { grid-template-columns: 1fr 1.3fr; grid-template-rows: auto; } .login-brand { padding: 12px; } .login-brand .marca { --mw: min(34vw, 58vh, 260px); } }
-.login .login-card { background: rgba(255, 255, 255, .95); } /* sobre o azul-marinho, 86% deixava o cartão acinzentado */
-[data-theme="dark"] .login .login-card { background: rgba(21, 32, 54, .9); }
-/* na vertical, marca e cartão descem para o meio quando sobra altura: a marca fica fora das curvas do alto */
-@media (max-width: 820px) and (orientation: portrait) { .login-brand { padding-top: clamp(24px, calc((100vh - 620px) * .42), 220px); } }
-.login.de-abertura .login-brand .marca { visibility: hidden; }
-.login.de-abertura.pousou .login-brand .marca { visibility: visible; }
-.login:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .16s both; }
-.login.coberto:not([hidden]) .login-card { animation: none; opacity: 0; }
-.login.indo .login-card { transition: opacity .3s; opacity: 0; animation: none; }
-@keyframes lgEnt { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* --- movimento --- */
+.login .marca { transition: transform .8s cubic-bezier(.5, .02, .12, 1), opacity .18s linear; }
+.login .login-card { transition: opacity .42s cubic-bezier(.3, 0, .3, 1) .3s, transform .56s cubic-bezier(.16, .8, .24, 1) .3s; }
+@media (orientation: portrait) { .login .login-card { transition-delay: .4s; } } /* a marca já saiu do caminho */
+.login[data-etapa="abertura"] .marca { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s)); }
+.login[data-etapa="abertura"] .login-card { opacity: 0; transform: translateY(22px); visibility: hidden; } /* fora do alcance do toque e da tecla Tab até aparecer */
+.login.medindo .marca { transform: none !important; } .login.parada .marca, .login.parada .login-card { transition: none !important; }
+/* apresentação (html.abre, começa com html.vai): o monograma acende, a identificação surge logo depois; as cores do fundo se aprofundam a partir do azul liso da tela do aparelho */
+html.abre .login { --ps: paused; } html.abre.vai .login { --ps: running; }
+html.abre .fd-luz, html.abre .fd-fio { animation: lgSurge .7s cubic-bezier(.3, 0, .3, 1) both var(--ps); }
+html.abre .marca .mk-ms { animation: lgMono .62s cubic-bezier(.2, .7, .2, 1) both var(--ps); }
+html.abre .marca .mk-nome { animation: lgTexto .36s cubic-bezier(.2, .6, .2, 1) .16s both var(--ps); }
+html.abre .marca .mk-sub { animation: lgTexto .36s cubic-bezier(.2, .6, .2, 1) .24s both var(--ps); }
+/* app instalado no Android: o aparelho já mostra o monograma no centro; ele continua aceso e desliza até o lugar na marca */
+html.abre.app.android .marca .mk-ms { animation-name: lgMonoApp; }
+html.abre.leve .marca .mk-ms { animation-name: lgSurge; } html.leve .login .marca { transition-duration: .5s; }
+/* mesma sessão do navegador (recarga, volta do autenticador): sem apresentação, a tela só acende no lugar */
+html.direto .login[data-etapa="abertura"] .marca { transform: none; opacity: 0; } html.direto .login[data-etapa="abertura"] .login-card { transform: none; }
+html.direto .login .marca, html.direto .login .login-card { transition: opacity .24s linear; }
+/* troca do conteúdo do cartão (senha → código): o cartão, a marca e o fundo ficam */
+.login-card form:not([hidden]) { animation: lgSurge .24s cubic-bezier(.3, 0, .3, 1) both; }
+/* saída: primeiro a marca e o cartão se recolhem, depois o fundo revela o sistema já montado. A marca nunca fica sobre o painel */
+.login.saindo { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none; }
+.login[data-etapa="saida"] .marca, .login[data-etapa="saida"] .login-card { opacity: 0; transition: opacity .16s linear; }
+.login[data-etapa="saida"].centro .login-card { visibility: hidden; }
+.login[data-etapa="saida"].centro .marca { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s)); }
+.login.revela { opacity: 0; transition: opacity .28s cubic-bezier(.3, 0, .3, 1); }
+/* esqueleto do painel enquanto a base carrega: cabeçalho e menu são as peças do sistema; os cartões têm as medidas dos reais */
+.esq { position: fixed; inset: 0; z-index: 99; overflow: hidden; background: var(--gl-canvas), var(--paper); }
+.esq.sai { opacity: 0; transition: opacity .22s linear; pointer-events: none; }
+.esq .topbar { position: relative; top: 0; height: calc(var(--hdr-h) + var(--sat)); box-sizing: border-box; }
+.esq .sidebar { position: relative; top: 0; gap: 0; }
+.esq .sidebar b { height: 36px; display: flex; align-items: center; padding: 0 12px; } .esq .sidebar b::before { content: ''; width: 58%; height: 10px; }
+.esq .esq-g { padding: 14px 18px; display: grid; gap: 12px; grid-template-columns: repeat(12, 1fr); }
+.esq .esq-g b { position: relative; grid-column: span 3; height: 86px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.esq .esq-g b.g { grid-column: 1 / -1; height: 497px; } .esq .esq-g b.m { grid-column: span 4; height: 189px; }
+.esq .esq-g b::before { content: ''; position: absolute; left: 16px; top: 18px; width: min(42%, 170px); height: 10px; } .esq .esq-g b::after { content: ''; position: absolute; left: 16px; top: 42px; width: min(56%, 220px); height: 18px; }
+.esq .esq-g b.g::after { width: auto; right: 16px; top: 54px; bottom: 16px; height: auto; border-radius: 14px; opacity: .55; }
+.esq b::before, .esq .esq-g b::after { border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, var(--surface)); animation: esqPulsa 1.4s ease-in-out infinite alternate; }
+@media (max-width: 900px) { .esq .content { padding-top: 42px; } .esq .esq-g { gap: 8px; padding: 14px 18px; } .esq .esq-g b { grid-column: span 6; height: 100px; border-radius: 18px; } .esq .esq-g b.m { grid-column: 1 / -1; } }
+@keyframes lgSurge { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lgMono { from { opacity: 0; transform: scale(.965); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes lgMonoApp { from { transform: translate(var(--ax, 0px), var(--ay, 0px)) scale(var(--as, 1)); } to { transform: none; } }
+@keyframes lgTexto { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lgGira { to { transform: rotate(360deg); } }
+@keyframes esqPulsa { from { opacity: 1; } to { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) {
-  .splash, .splash.sai .marca, .splash.sai.p-login .marca { transition: none; } .splash.espera .sp-esp::before { animation-duration: 3.2s; }
-  .login:not([hidden]) .login-card { animation: none; }
+  .login .marca, .login .login-card, .login.revela, .esq.sai { transition: none !important; } .login-card form:not([hidden]), .esq b::before, .esq .esq-g b::after { animation: none; } .login .login-card .btn.primary[disabled]::before { animation-duration: 2.4s; }
 }

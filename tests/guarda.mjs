@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 process.chdir(new URL('..', import.meta.url).pathname);
 const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
   ['abertura institucional', 'boot.js', 'window.Abertura'],
-  ['papel de parede da marca', 'index.html', 'class="fd"'],
+  ['tela de acesso única, com etapas', 'index.html', 'data-etapa="abertura"'],
   ['monograma em relevo na abertura', 'index.html', 'monograma-3d.webp'],
   ['transições entre telas', 'js/transicoes.js', 'startViewTransition'],
   ['Acessos de portal agrupados por instituição', 'js/views.js', 'porInst'],
@@ -21,6 +21,7 @@ const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
 ];
 const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
   ['abertura baseada no vídeo (4.35.0)', /ABERTURA_MS|focarLogin/],
+  ['abertura repetida a cada etapa do login (corrigida na 4.39.0)', /splash\(true\)|spMarca|\bsp-ponte\b/],
   ['animação do livro na abertura (retirada na 4.38.0)', /abertura-livro|window\.Livro|sp-cena|sp-cn\b/],
   ['ondas da abertura', /spOnda|sp-o1/],
   ['primeira animação da abertura', /@keyframes (breathe|splash-txt)\b/],
@@ -39,6 +40,7 @@ const regras = JSON.parse(ler('vercel.json', 'utf8')).headers;
 for (const p of ['/', '/index.html']) ok(regras.find(h => h.source === p)?.headers.find(h => h.key === 'Cache-Control')?.value === 'no-store', `vercel.json: "${p}" precisa de Cache-Control no-store`);
 
 for (const [t, f, s] of APROVADOS) ok(existsSync(f) && ler(f, 'utf8').includes(s), `recurso aprovado sumiu: ${t} (${f})`);
+ok((html.match(/id="lgMarca"/g) || []).length === 1 && (html.match(/monograma-3d\.webp" alt/g) || []).length === 1, 'a tela de acesso precisa ter uma única marca');
 for (const [t, r] of REMOVIDOS) ok(!r.test(codigo), `recurso removido voltou: ${t}`);
 
 const quadros = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);

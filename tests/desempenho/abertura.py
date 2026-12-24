@@ -23,6 +23,7 @@ with sync_playwright() as p:
                 if cpu > 1: cdp.send('Emulation.setCPUThrottlingRate', {'rate': cpu})
                 if lat: cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': lat, 'downloadThroughput': 1.25e6, 'uploadThroughput': 6e5})
                 M = lambda: {m['name']: m['value'] for m in cdp.send('Performance.getMetrics')['metrics']}
+                g.evaluate('sessionStorage.clear()') # abertura nova, e não recarga da mesma aba
                 g.goto('about:blank'); m0 = M(); g.goto(u); g.wait_for_function('window.__m && __m.livre', timeout=40000); m1 = M(); r = g.evaluate('__m'); f = r['f']; d = [b_ - a_ for a_, b_ in zip(f, f[1:])]
                 g.wait_for_timeout(1500); m2 = M(); g.wait_for_timeout(3000); m3 = M(); cdp.send('HeapProfiler.collectGarbage'); m4 = M()
                 t0 = g.evaluate("(()=>{const t=performance.now();location.hash='#/clientes/base';return t})()"); g.wait_for_function("document.querySelector('#view h1') && location.hash.includes('base')"); nav = g.evaluate("new Promise(r=>requestAnimationFrame(()=>r(performance.now())))") - t0
