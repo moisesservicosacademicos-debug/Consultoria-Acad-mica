@@ -4,56 +4,74 @@
   var $ = CA.$, S = CA.S, ic = CA.icon, esc = CA.esc;
   var pollT = null;
 
-  /* Tela de abertura (animação: boot.js e styles.css). Aqui só a entrada e a saída: ela cobre o carregamento da base,
-     termina a apresentação (ou é dispensada com um toque) e dá lugar ao sistema ou ao login. No caminho do login, o papel
-     de parede é o mesmo, então só a marca viaja de um lugar ao outro, na ida e na volta. */
-  var splashT = null, esperaT = null, Ab = window.Abertura || { ativa: function () { return false; }, encerrar: function () {}, aoFim: function (f) { f(); } };
-  (function () { var f = document.querySelector('#spMarca .mk-f'); if (f) $('lgMarca').appendChild(f.cloneNode(true)); })();
-  /* deslocamento e escala que levam a marca do centro da abertura até o lugar dela no login */
-  function rota(el) {
-    var a = $('lgMarca').getBoundingClientRect(), m = $('spMarca'); if (!a.width || !m.offsetWidth) return false;
-    el.style.setProperty('--dx', (a.left + a.width / 2 - el.clientWidth / 2) + 'px');
-    el.style.setProperty('--dy', (a.top + a.height / 2 - el.clientHeight / 2) + 'px');
-    el.style.setProperty('--s', a.width / m.offsetWidth);
-    return true;
+  /* ---------- Tela de acesso: etapas ----------
+     Uma tela só, com uma marca só. Cada assunto tem o seu estado e nenhum deles liga a apresentação da marca:
+       apresentação ........ window.Abertura (boot.js), uma vez por inicialização
+       etapa da tela ....... #login[data-etapa]: abertura | acesso | saida
+       sessão e segundo fator  enter() e js/acesso.js; o conteúdo do cartão troca, a tela fica
+       processando ......... botões do próprio formulário
+       carga da base ....... #splash (aviso para leitor de tela) e, se demorar, o esqueleto do sistema
+       navegação interna ... CA.render, sem relação com esta tela */
+  var Ab = window.Abertura || { ativa: function () { return false; }, encerrar: function () {}, aoFim: function (f) { f(); }, medir: function () {} };
+  var vez = 0, esqT = null; // vez: identifica a última mudança de tela; as anteriores, se ainda estiverem no meio, desistem
+  function calmo() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function depois(ms, f) { var v = vez; setTimeout(function () { if (v === vez) f(); }, calmo() ? 0 : ms); }
+  /* chama f quando os movimentos em andamento nesses elementos terminarem de fato (temporizador fixo erra em aparelho ocupado); limite: garantia */
+  function aoParar(els, limite, f) {
+    var v = vez, feito = false, fim = function () { if (feito) return; feito = true; if (v === vez) f(); };
+    setTimeout(fim, limite);
+    els.forEach(function (el) { void getComputedStyle(el).opacity; }); // assume o estado novo já, para os movimentos existirem
+    try { Promise.all([].concat.apply([], els.map(function (el) { return el.getAnimations().map(function (a) { return a.finished; }); }))).then(fim, fim); } catch (e) {}
   }
-  function splash(on) {
-    var el = $('splash'), lg = $('login'); clearTimeout(splashT); clearTimeout(esperaT);
-    if (on) {
-      if (el.hidden && !lg.hidden && rota(el)) { // entrando com a senha: a marca volta do login para o centro
-        el.classList.add('sai', 'p-login', 'parado'); el.hidden = false; lg.classList.remove('pousou'); lg.classList.add('de-abertura', 'indo');
-        void el.offsetWidth; el.classList.remove('parado', 'sai'); el.classList.add('volta');
-        splashT = setTimeout(cobrir, 720);
-      } else if (el.hidden || el.classList.contains('sai')) { el.classList.remove('sai', 'p-login'); el.hidden = false; }
-      Ab.aoFim(function () { clearTimeout(esperaT); esperaT = setTimeout(function () { if (!el.hidden && !el.classList.contains('sai')) el.classList.add('espera'); }, 1200); });
-      corBarra(); return;
+  function carregando(on) { $('splash').hidden = !on; }
+  /* mostra o formulário: a marca desliza do centro para o lugar dela e o cartão entra junto */
+  function paraAcesso() {
+    var lg = $('login'), novo = lg.hidden || lg.getAttribute('data-etapa') === 'saida', v = ++vez;
+    clearTimeout(esqT); tirarEsqueleto(); $('app').hidden = true; lg.hidden = false; lg.classList.remove('saindo', 'revela', 'centro');
+    if (novo) { // vindo do sistema (Sair, inatividade) ou de uma carga que falhou: a tela volta pronta, só acendendo
+      document.documentElement.classList.add('direto'); lg.setAttribute('data-etapa', 'abertura'); void lg.offsetWidth;
     }
-    if (el.hidden) return;
-    if (document.visibilityState === 'hidden') Ab.encerrar();
-    if (!lg.hidden) lg.classList.add('coberto');
-    Ab.aoFim(function () { sair(el, lg); });
+    Ab.aoFim(function () {
+      if (v !== vez) return;
+      lg.setAttribute('data-etapa', 'acesso'); carregando(false); corBarra();
+      // no celular o teclado não sobe sozinho: a pessoa toca no campo quando quiser
+      if (matchMedia('(pointer: fine)').matches) depois(document.documentElement.classList.contains('direto') ? 60 : 720, function () {
+        var a = document.activeElement; if ($('loginForm').hidden || (a && a.tagName === 'INPUT')) return;
+        try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus({ preventScroll: true }); } catch (x) {}
+      });
+    });
   }
-  /* abertura volta a cobrir tudo (antes de o sistema aparecer por baixo) */
-  function cobrir() { var el = $('splash'); clearTimeout(splashT); el.classList.remove('p-login', 'volta'); $('login').classList.remove('indo', 'de-abertura'); }
-  function sair(el, lg) {
-    if (el.hidden || el.classList.contains('sai')) return;
-    clearTimeout(esperaT); clearTimeout(splashT); el.classList.remove('espera', 'volta', 'p-login'); lg.classList.remove('indo', 'pousou');
-    var login = !lg.hidden && rota(el);
-    if (login) { lg.classList.add('de-abertura'); el.classList.add('p-login'); }
-    lg.classList.remove('coberto');
-    el.classList.add('sai'); corBarra();
-    var calmo = false; try { calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    splashT = setTimeout(function () {
-      if (login) lg.classList.add('pousou'); // a marca do login assume no mesmo lugar e no mesmo quadro
-      el.hidden = true; el.classList.remove('sai', 'p-login');
-    }, calmo ? 0 : login ? 760 : 520);
+  /* Monta o que vem depois por trás da tela de acesso (que segue inteira e opaca); com tudo pronto, recolhe marca e cartão
+     e só quando eles sumiram revela o fundo. Montar antes deixa o processador livre: os gráficos não disputam com o movimento. */
+  function sairDoAcesso(montar, fim) {
+    var lg = $('login'); if (lg.hidden) { montar(); return fim && fim(); }
+    vez++; lg.classList.add('saindo'); montar();
+    var quadros = function (f) { var v = vez; requestAnimationFrame(function () { requestAnimationFrame(function () { if (v === vez) f(); }); }); };
+    quadros(function () {
+      if (lg.getAttribute('data-etapa') === 'abertura') lg.classList.add('centro');
+      lg.setAttribute('data-etapa', 'saida');
+      aoParar([$('lgMarca'), $('lgCartao')], 600, function () { quadros(function () {
+        if (CA.acesso) CA.acesso.fechar(); // código, QR Code e chave saem da página antes de o sistema aparecer
+        lg.classList.add('revela'); corBarra();
+        aoParar([lg], 800, function () { lg.hidden = true; lg.classList.remove('saindo', 'revela', 'centro'); if (fim) fim(); corBarra(); });
+      }); });
+    });
   }
-  CA.splash = splash;
+  function esqueleto() {
+    var d = document.createElement('div'); d.className = 'esq'; d.id = 'esqueleto'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<div class="topbar"></div><div class="shell"><div class="sidebar">' + '<b></b>'.repeat(10) + '</div><div class="content"><div class="esq-g">' + '<b></b>'.repeat(4) + '<b class="g"></b><b class="m"></b><b class="m"></b><b class="m"></b></div></div></div>';
+    document.body.appendChild(d);
+  }
+  function tirarEsqueleto(suave) {
+    var d = $('esqueleto'); if (!d) return;
+    if (!suave || calmo()) return d.remove();
+    d.removeAttribute('id'); d.classList.add('sai'); setTimeout(function () { d.remove(); }, 240);
+  }
 
   /* Cor da barra de status do aparelho: sempre a cor do que está logo abaixo dela.
      Abertura e login: o azul-marinho do papel de parede. Sistema: a cor do meio do cabeçalho (degradê translúcido sobre o fundo),
      lida do próprio CSS, para acompanhar o tema claro/escuro e qualquer ajuste futuro de estilo. */
-  var MARCA = '#000F27'; // topo do papel de parede
+  var MARCA = '#081D3C'; // azul-marinho da tela de acesso, o mesmo do manifesto
   function corDoCabecalho() {
     try {
       var tb = document.querySelector('.topbar'); if (!tb) return null;
@@ -66,7 +84,7 @@
   }
   function corBarra() {
     var meta = document.querySelector('meta[name="theme-color"]'); if (!meta) return;
-    var sp = $('splash'), noApp = !$('app').hidden && (sp.hidden || sp.classList.contains('sai')); // abertura saindo: a barra já assume a cor do sistema
+    var lg = $('login'), noApp = lg.hidden || lg.classList.contains('revela'); // tela de acesso saindo: a barra já assume a cor do sistema
     var cor = (noApp && corDoCabecalho()) || MARCA;
     if (meta.getAttribute('content') !== cor) meta.setAttribute('content', cor);
   }
@@ -74,12 +92,9 @@
 
   function showLogin(msg) {
     if (CA.acesso) CA.acesso.fechar();
-    $('login').classList.remove('de-abertura', 'pousou', 'indo');
-    $('app').hidden = true; $('login').hidden = false; splash(false); corBarra();
     var lb = $('lgBtn'); if (lb) { lb.disabled = false; lb.textContent = 'Entrar'; }
     var e = $('lgErr'); if (msg) { e.textContent = msg; e.hidden = false; } else e.hidden = true;
-    // no celular o teclado não sobe sozinho: a pessoa toca no campo quando quiser
-    if (matchMedia('(pointer: fine)').matches) setTimeout(function () { try { ($('lgEmail').value ? $('lgPass') : $('lgEmail')).focus(); } catch (x) {} }, 50);
+    paraAcesso();
   }
   CA.mostrarLogin = showLogin;
   var religar = (function () {
@@ -104,12 +119,12 @@
     if (entrando) return; // login e sessão restaurada ao mesmo tempo: entra uma vez só
     entrando = true;
     S.user = session && session.user ? { id: session.user.id, email: session.user.email } : null;
-    // nova tentativa automática depois de cair a conexão: fica no login com "Reconectando…", sem abrir a abertura
-    // a cada tentativa (antes ela aparecia e sumia de novo se a rede ainda não tivesse voltado)
-    if (!silencioso) splash(true);
+    carregando(true); // só o aviso de carga: a tela em que a pessoa está não muda
     try {
       // segundo fator: sem ele a base nem é pedida (e o banco recusaria)
       if (CA.acesso && !(await CA.acesso.liberado(session))) { entrando = false; religar.parar(); S.user = null; return CA.acesso.abrir(enter); }
+      // a base demora? depois da identidade confirmada, o esqueleto do sistema ocupa o lugar da tela de acesso (sem nenhum dado)
+      if (!silencioso) Ab.aoFim(function () { clearTimeout(esqT); esqT = setTimeout(function () { if (entrando && !S.data) sairDoAcesso(esqueleto); }, 450); });
       await CA.pull(true);
     } catch (e) {
       entrando = false;
@@ -123,14 +138,16 @@
       return showLogin('Não consegui carregar a base: ' + m);
     }
     religar.parar();
-    entrando = false;
+    entrando = false; clearTimeout(esqT);
     if (!S.user || !S.data) return showLogin(); // a sessão foi encerrada enquanto a base carregava
     if (CA.idle) CA.idle.iniciar();
-    cobrir(); $('login').hidden = true; $('app').hidden = false; if (CA.acesso) CA.acesso.fechar(); // QR Code e chave não ficam na página
-    // monta a tela por baixo da abertura e só depois a esmaece: o esmaecer não disputa o processador com os gráficos
-    CA.parseRoute(); CA.render(true);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { splash(false); }); });
     startPoll();
+    await new Promise(function (ok) { Ab.aoFim(ok); });
+    if (!S.data) return; // saiu enquanto a apresentação terminava
+    // monta o sistema por baixo e só então a tela de acesso se recolhe: nada aparece pela metade nem com a marca por cima
+    await new Promise(function (pronto) { sairDoAcesso(function () {
+      $('app').hidden = false; CA.parseRoute(); CA.render(true); tirarEsqueleto(true);
+    }, function () { carregando(false); if (CA.acesso) CA.acesso.fechar(); pronto(); }); });
   }
   function startPoll() {
     clearInterval(pollT);
@@ -181,7 +198,7 @@
   CA.sairDaConta = function () { if (CA.idle) CA.idle.avisarSaida(); encerrarSessao(); };
 
   /* ---------- Login ---------- */
-  $('lgShow').addEventListener('click', function () { var p = $('lgPass'); var show = p.type === 'password'; p.type = show ? 'text' : 'password'; this.textContent = show ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha'); });
+  $('lgShow').addEventListener('click', function () { var p = $('lgPass'), ver = p.type === 'password'; p.type = ver ? 'text' : 'password'; this.setAttribute('aria-pressed', String(ver)); this.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha'); });
   $('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     var email = $('lgEmail').value.trim(), pass = $('lgPass').value, b = $('lgBtn'), er = $('lgErr');
@@ -201,6 +218,19 @@
       er.hidden = false;
     } finally { b.disabled = false; b.textContent = 'Entrar'; }
   });
+
+  /* o cartão muda de altura junto com o conteúdo (senha → código → QR Code, avisos), sem salto, seja qual for o motivo da mudança */
+  (function () {
+    var c = $('lgCartao'), mostrada = 0, an = null; if (!window.ResizeObserver || !c.animate) return;
+    var ro = new ResizeObserver(function () {
+      var a = an ? c.offsetHeight : mostrada; if (an) { an.oncancel = an.onfinish = null; an.cancel(); an = null; c.style.overflow = ''; }
+      var d = c.offsetHeight; mostrada = d;
+      if (!a || !d || Math.abs(a - d) < 2 || calmo() || $('login').getAttribute('data-etapa') !== 'acesso' || larg !== c.offsetWidth) { larg = c.offsetWidth; return; }
+      c.style.overflow = 'hidden'; an = c.animate([{ height: a + 'px' }, { height: d + 'px' }], { duration: 260, easing: 'cubic-bezier(.3, 0, .2, 1)' });
+      an.onfinish = an.oncancel = function () { an = null; c.style.overflow = ''; };
+    }), larg = c.offsetWidth;
+    ro.observe($('loginForm')); ro.observe($('mfaForm'));
+  })();
 
   /* ---------- Conta / tema / privacidade ---------- */
   // troca de tema de uma vez só: as transições de cor ficam desligadas no quadro da troca, para nada mudar defasado

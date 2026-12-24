@@ -99,7 +99,7 @@
       if (!m || !CA.CFG || m[1] === CA.CFG.version) return;
       // cada versão nova recarrega sozinha uma única vez: se algo impedir a troca, fica o aviso, nunca um ciclo de recargas
       var tentou = true;
-      try { tentou = sessionStorage.getItem(K_TENTOU) === m[1]; if (!tentou && voltando && telaLivre()) { sessionStorage.setItem(K_TENTOU, m[1]); sessionStorage.setItem('ca2_sem_abertura', '1'); location.reload(); return; } } catch (e) {}
+      try { tentou = sessionStorage.getItem(K_TENTOU) === m[1]; if (!tentou && voltando && telaLivre()) { sessionStorage.setItem(K_TENTOU, m[1]); location.reload(); return; } } catch (e) {}
       mostrarAviso();
     }).catch(function () {});
   }

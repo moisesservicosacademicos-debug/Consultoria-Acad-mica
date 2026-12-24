@@ -1,7 +1,7 @@
 """Monograma MS em relevo dourado, calculado a partir do mesmo vetor (o contorno não muda).
 
 Uso: python3 tests/pwa/gerar_relevo.py      (precisa de rsvg-convert, numpy, scipy e Pillow)
-Saídas: assets/marca/monograma-3d.webp (abertura do sistema) e assets/app-maskable-3d-192/512.png (ícone e abertura do Android).
+Saídas: assets/marca/monograma-3d.webp (abertura do sistema) e assets/app-marinho-3d-192/512.png (ícone e abertura do Android).
 Troque o nome dos ícones ao mudar o desenho: o Android só busca de novo quando o endereço muda.
 """
 import os, subprocess, tempfile
@@ -67,7 +67,7 @@ A = lambda *p: os.path.join(RAIZ, 'assets', *p)
 im.resize((678, round(678*h_/w_)), Image.LANCZOS).save(A('marca', 'monograma-3d.webp'), quality=80, alpha_quality=60, method=6)
 for lado in (192, 512):  # mesmo tamanho do ícone anterior (54% da largura), agora no centro exato
     e = 4; k = lado*e*.54/W; q = im.resize((round(w_*k), round(h_*k)), Image.LANCZOS)
-    f = Image.new('RGBA', (lado*e, lado*e), '#1F4E9E'); f.alpha_composite(q, ((lado*e-q.width)//2, (lado*e-q.height)//2))
-    f.resize((lado, lado), Image.LANCZOS).convert('RGB').save(A('app-maskable-3d-%d.png' % lado), optimize=True)
+    f = Image.new('RGBA', (lado*e, lado*e), '#081D3C'); f.alpha_composite(q, ((lado*e-q.width)//2, (lado*e-q.height)//2))
+    f.resize((lado, lado), Image.LANCZOS).convert('RGB').save(A('app-marinho-3d-%d.png' % lado), optimize=True)
 if os.environ.get('MESTRE'): im.save(os.environ['MESTRE'])
 print('relevo gerado; cor média da face', (srgb[a > .9].mean(0)*255).round())

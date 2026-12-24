@@ -10,7 +10,7 @@ from PIL import Image
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MESTRE = os.path.join(RAIZ, 'assets', 'marca', 'monograma-ms.svg')
-FUNDO = '#1F4E9E'   # azul da tela de entrada do sistema (mesmo da abertura do app)
+FUNDO = '#081D3C'   # azul-marinho da tela de acesso, igual ao manifesto e ao primeiro quadro do sistema
 _svg = open(MESTRE, encoding='utf-8').read()
 VB = [float(x) for x in re.search(r'viewBox="([^"]+)"', _svg).group(1).split()]
 PATH = re.search(r'(<path[^>]+/>)', _svg).group(1)
@@ -35,9 +35,9 @@ def png(svg, lado, destino, rgb=False):
 
 A = lambda *p: os.path.join(RAIZ, 'assets', *p)
 for lado in (192, 512):
-    png(icone(lado, 0.60, 0.22), lado, A('app-%d.png' % lado))                 # purpose any (cantos arredondados)
-    png(icone(lado, 0.54), lado, A('app-maskable-%d.png' % lado), rgb=True)   # purpose maskable (zona segura de 80%)
-png(icone(180, 0.62), 180, A('app-apple-180.png'), rgb=True)                 # iPhone (o iOS arredonda sozinho)
+    png(icone(lado, 0.60, 0.22), lado, A('app-marinho-%d.png' % lado))                 # purpose any (cantos arredondados)
+    png(icone(lado, 0.54), lado, A('app-marinho-maskable-%d.png' % lado), rgb=True)   # purpose maskable (zona segura de 80%)
+png(icone(180, 0.62), 180, A('app-marinho-apple-180.png'), rgb=True)                 # iPhone (o iOS arredonda sozinho)
 png(icone(48, 0.70, 0.22), 48, A('favicon-48.png'))
 png(icone(32, 0.74, 0.22), 32, A('favicon-32.png'))
 png(icone(1024, 0.60, 0.22), 1024, A('marca', 'icone-1024.png'))             # cópia em alta para outros usos

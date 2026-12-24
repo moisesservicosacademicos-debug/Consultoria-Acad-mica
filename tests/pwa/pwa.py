@@ -28,21 +28,21 @@ ok('orientation' not in man, 'manifesto: sem orientação fixa (o app segue o bl
 import glob as _g
 _trava = [p for p in _g.glob('js/*.js') + ['boot.js', 'sw.js'] if 'orientation.lock' in open(p, encoding='utf-8').read()]
 ok(not _trava, 'nenhum código trava ou força a orientação da tela' + (': ' + ', '.join(_trava) if _trava else ''))
-ok(man.get('background_color', '').upper() == '#1F4E9E', 'manifesto: fundo da abertura no azul do sistema')
+ok(man.get('background_color', '').upper() == '#081D3C', 'manifesto: fundo da abertura no azul-marinho da tela de acesso')
 for ic in man['icons']:
     arq = os.path.join(RAIZ, ic['src'].lstrip('/')); w, h = map(int, ic['sizes'].split('x'))
     im = Image.open(arq)
     ok(im.size == (w, h), 'ícone %s com o tamanho declarado %s' % (ic['src'], ic['sizes']))
     if ic['purpose'] == 'maskable':
         px = im.convert('RGBA').getpixel((2, 2))
-        ok(px[3] == 255 and px[:3] == (31, 78, 158), 'ícone adaptável %s sem cantos transparentes nem fundo branco' % ic['src'])
+        ok(px[3] == 255 and px[:3] == (8, 29, 60), 'ícone adaptável %s sem cantos transparentes nem fundo branco' % ic['src'])
 ok(any(i['purpose'] == 'maskable' and i['sizes'] == '512x512' for i in man['icons']), 'ícone adaptável 512 px presente')
 # Android (4.17.2): manifesto próprio, igual ao geral exceto pelos ícones "any" (abertura nativa só azul, sem monograma
 # crescendo junto com a janela); o ícone adaptável (maskable) é o monograma em relevo: o Android 12+ o desenha na abertura. O boot.js troca o manifesto só no Android.
 mand = json.load(open(os.path.join(RAIZ, 'manifest-android.webmanifest'), encoding='utf-8'))
 ok({k: v for k, v in mand.items() if k != 'icons'} == {k: v for k, v in man.items() if k != 'icons'}, 'manifesto do Android igual ao geral (id, início, modo, cores)')
 _ada = [i for i in mand['icons'] if i['purpose'] == 'maskable']
-ok(len(_ada) == 2 and all((lambda im: im.size == tuple(map(int, i['sizes'].split('x'))) and im.convert('RGBA').getpixel((2, 2)) == (31, 78, 158, 255))(Image.open(os.path.join(RAIZ, i['src'].lstrip('/')))) for i in _ada), 'manifesto do Android: ícone adaptável em relevo, no tamanho declarado e com o azul da marca')
+ok(len(_ada) == 2 and all((lambda im: im.size == tuple(map(int, i['sizes'].split('x'))) and im.convert('RGBA').getpixel((2, 2)) == (8, 29, 60, 255))(Image.open(os.path.join(RAIZ, i['src'].lstrip('/')))) for i in _ada), 'manifesto do Android: ícone adaptável em relevo, no tamanho declarado e com o azul da marca')
 _vaz = [i for i in mand['icons'] if i['purpose'] == 'any']
 ok(len(_vaz) == 2 and all(Image.open(os.path.join(RAIZ, i['src'].lstrip('/'))).convert('RGBA').getextrema()[3] == (0, 0) and Image.open(os.path.join(RAIZ, i['src'].lstrip('/'))).size == tuple(map(int, i['sizes'].split('x'))) for i in _vaz), 'manifesto do Android: abertura nativa sem monograma (ícones da abertura transparentes)')
 _boot = open(os.path.join(RAIZ, 'boot.js'), encoding='utf-8').read()
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     cdp = c.new_cdp_session(pg)
     ok(cdp.send('Page.getInstallabilityErrors')['installabilityErrors'] == [], 'Chrome considera o app instalável (sem erros de instalabilidade)')
     ok(cdp.send('Page.getAppManifest').get('errors') == [], 'manifesto lido pelo Chrome sem erros')
-    ok(pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(2, 22, 48)', 'primeira pintura já no azul da abertura (sem tela branca)')
+    ok(pg.evaluate("getComputedStyle(document.documentElement).backgroundColor") == 'rgb(8, 29, 60)', 'primeira pintura já no azul da abertura (sem tela branca)')
     for ic in man['icons']:
         r = pg.request.get(EST + ic['src']); ok(r.status == 200 and r.headers['content-type'].startswith('image/png'), 'ícone publicado: ' + ic['src'])
     pg.wait_for_timeout(800)
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     # sem internet: abertura mostra a tela própria
     c.set_offline(True); pg.goto(EST + '/index.html')
     ok('Sem conexão com a internet' in pg.content(), 'sem internet: tela própria de "Sem conexão" em vez do erro do navegador')
-    ok(pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(31, 78, 158)', 'tela sem conexão no azul do sistema')
+    ok(pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(8, 29, 60)', 'tela sem conexão no azul do sistema')
     c.set_offline(False); pg.goto(EST + '/'); pg.wait_for_selector('#loginForm')
     ok(pg.is_visible('#loginForm'), 'com a internet de volta, o sistema abre normalmente')
     # rolagem lateral na entrada
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     pg4 = c4.new_page(); err4 = []
     pg4.on('pageerror', lambda e: err4.append(str(e)))
     pg4.goto(DEV + '/')
-    ok(pg4.evaluate("getComputedStyle(document.getElementById('splash')).backgroundColor") == 'rgb(2, 22, 48)', 'abertura do sistema no azul-marinho da marca (no app instalado, uma camada no azul do aparelho faz a passagem)')
+    ok(pg4.evaluate("getComputedStyle(document.getElementById('login')).backgroundColor") == 'rgb(8, 29, 60)', 'primeiro quadro do sistema na mesma cor da tela que o aparelho mostra (manifesto)')
     pg4.fill('#lgEmail', 'teste@exemplo.dev'); pg4.fill('#lgPass', 'senha-teste'); pg4.click('#lgBtn')
     pg4.wait_for_function("CA.S.data && !document.getElementById('app').hidden")
     # desde a v4.25.1 a animação da abertura no celular termina a passada inteira antes de sair (até ~3,5 s);

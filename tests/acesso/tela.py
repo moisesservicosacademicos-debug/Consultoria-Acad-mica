@@ -59,6 +59,7 @@ with sync_playwright() as pw:
         cod = lambda d=0: g(f'/__totp?s={seg}&d={d}')
         pg.fill('#mfaCod', '000000' if cod() != '000000' else '000001'); chk('código do app errado', 'Código incorreto' in erro(pg))
         pg.fill('#mfaCod', cod()); dentro(pg); chk('ativou e entrou', sql('select exigido from private.mfa_config')[0]['exigido'])
+        pg.wait_for_function('() => document.getElementById("login").hidden || document.getElementById("login").classList.contains("revela")', timeout=9000) # some antes de o sistema ser revelado
         chk('chave e QR somem da página', pg.evaluate("document.getElementById('mfaForm').innerHTML") == '' and seg not in pg.content())
         pg.reload(); dentro(pg); chk('recarregar não pede código de novo', True)
         p2 = pg.context.new_page(); p2.goto(B); dentro(p2); chk('outra aba da mesma sessão entra direto', True); p2.close()
