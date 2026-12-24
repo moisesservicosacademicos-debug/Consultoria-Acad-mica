@@ -34,6 +34,18 @@ chk('D+1 sem registro: conferência atrasada continua avisando', L.some((n) => n
 const W2 = base([portal('a', dia(3))]);
 chk('reagendada para D+3: sem push em D, D+1, D+2', [0, 1, 2].every((k) => !pendencias(W2, dia(k)).some((n) => n.k.startsWith('pt:a:'))));
 chk('reagendada para D+3: push em D+3 com chave nova', pendencias(W2, dia(3)).some((n) => n.k === 'pt:a:' + dia(3)));
+// v8: CRM e recebimentos com as mesmas regras da central; valores nunca vão no aviso
+{
+  const crm = (uid, f, st = 'Em negociação') => ({ _uid: uid, Nome: 'Contato ' + uid, 'Serviço de interesse': 'TCC', 'Status comercial': st, 'Próximo follow-up': f });
+  const X = { crm: [crm('c1', D), crm('c2', D, 'Convertido/Fechado'), crm('c3', D, 'Perdido'), crm('c4', '')], recurringClients: [{ _uid: 'r1', _clientId: 'CR-1', Cliente: 'Aluno', Status: 'Ativo', 'Valor Mensal': 100, 'Próximo Vencimento': dia(2) }, { _uid: 'r2', _clientId: 'CR-2', Status: 'Pausado', 'Próximo Vencimento': D }],
+    services: [{ _uid: 'v1', Cliente: 'Aluno', 'Serviço/Projeto': 'TCC', 'Status Entrega': 'Concluído', 'Saldo a Receber': 300, 'Data Prevista Próx. Pgto': D }, { _uid: 'v2', 'Status Entrega': 'Concluído', 'Saldo a Receber': 0, 'Data Prevista Próx. Pgto': D }] };
+  const ks = (n) => pendencias(X, dia(n)).map((x) => x.k).sort().join(' ');
+  chk('véspera: retorno do CRM não avisa', !ks(-1).includes('crm:'));
+  chk('no dia: retorno, mensalidade a 2 dias e pagamento combinado', ks(0) === ['crm:c1:' + D, 'mn:r1:' + dia(2).slice(0, 7), 'pg:v1:' + D].sort().join(' '), ks(0));
+  const ms = pendencias(X, dia(3)).map(mensagem);
+  chk('dia seguinte sem retorno: atrasado', ms.some((m) => /Retorno atrasado há 3 dias: TCC/.test(m.title) && m.url === '/#/crm/funil'), JSON.stringify(ms));
+  chk('nenhum valor em dinheiro no aviso', ms.every((m) => !/R\$|100|300/.test(m.title + m.body)));
+}
 // v7: rodar() com banco e envio simulados: uma ida só ao registro, sem repetir avisos, e sem perder o aviso se ninguém recebeu
 const r0 = src.findIndex((l) => l.startsWith('async function rodar')), r1 = src.findIndex((l, i) => i > r0 && l === '}');
 writeFileSync(join(dir, 'rodar.ts'), `import { pendencias, mensagem } from './regras.ts';

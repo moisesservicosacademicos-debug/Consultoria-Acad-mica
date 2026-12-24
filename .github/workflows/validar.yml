@@ -1,0 +1,16 @@
+name: Validação rápida
+on:
+  push:
+    branches-ignore: ['restauracao-**']
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash tests/validar.sh --rapido

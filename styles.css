@@ -3393,3 +3393,20 @@ html.direto .login .marca, html.direto .login .login-card { transition: opacity 
 @media (prefers-reduced-motion: reduce) {
   .login .marca, .login .login-card, .login.revela, .esq.sai { transition: none !important; } .login-card form:not([hidden]), .esq b::before, .esq .esq-g b::after { animation: none; } .login .login-card .btn.primary[disabled]::before { animation-duration: 2.4s; }
 }
+
+/* ---------- Central integrada (v4.40.0) ---------- */
+.nt-fil { display: flex; gap: 6px; flex: none; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.nt-fil::-webkit-scrollbar { display: none; }
+.nt-fil button { flex: none; min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 99px; background: transparent; color: var(--ink-2); font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; }
+.nt-fil button em { font-style: normal; font-weight: 500; opacity: .75; margin-left: 2px; }
+.nt-fil button[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: #fff; }
+.nt-fil button[aria-pressed="true"] em { opacity: 1; }
+[data-theme="dark"] .nt-fil button[aria-pressed="true"] { color: #0B1830; }
+.nt-pill.hj { background: var(--warn-soft); color: var(--warn); }
+[data-theme="dark"] .nc.late .nc-badge { color: #fff; }
+.nc-det { font-size: .74rem; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.nt-mais { align-self: center; margin-top: 4px; }
+.rt-q { display: flex; gap: 6px; margin-top: 6px; }
+.rt-h { margin-top: 14px; font-size: var(--fs-s); } .rt-h summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.rt-h ul { margin: 8px 0 0; padding: 0; list-style: none; max-height: 180px; overflow-y: auto; } .rt-h li { padding: 7px 0; border-top: 1px solid var(--line); } .rt-h small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .nt-fil button { min-height: 38px; padding: 0 13px; } }

@@ -8,9 +8,9 @@
   var ANTEC_PADRAO = 7;       // dias de antecedência do aviso de cada portal
   var HIST_MAX = 120;          // conferências guardadas por portal
 
-  /* ---------- Data e hora no fuso operacional (America/Bahia) ---------- */
-  var fmtD = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bahia', year: 'numeric', month: '2-digit', day: '2-digit' });
-  var fmtH = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bahia', hour: '2-digit', minute: '2-digit', hour12: false });
+  /* ---------- Data e hora no fuso operacional (America/Sao_Paulo) ---------- */
+  var fmtD = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+  var fmtH = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false });
   function hoje() { return fmtD.format(new Date()); }
   function agora() { var d = new Date(); return fmtD.format(d) + 'T' + fmtH.format(d).replace(/^24/, '00'); }
   CA.hojeBA = hoje; CA.agoraBA = agora;

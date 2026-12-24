@@ -31,6 +31,8 @@
       case 'dl': openDeadline(g('data-uid')); break;
       case 'sch': openSchedule(g('data-uid')); break;
       case 'lead': formLead(g('data-uid')); break;
+      case 'leadOk': formRetorno(g('data-uid'), false); break;
+      case 'leadRe': formRetorno(g('data-uid'), true); break;
       case 'newClient': formClient(); break;
       case 'newMensalista': formClient(null, true); break;
       case 'payMens': formMensalidade(g('data-cid'), g('data-comp')); break;
@@ -973,9 +975,18 @@
     CA.modal({
       title: s.desc || s.tipo, sub: s.nome + ' · ' + (s.data ? dbr(s.data) : 'sem data') + (s.hora ? ' às ' + s.hora : ''),
       body: '<dl class="facts"><div><dt>Tipo</dt><dd>' + esc(s.tipo || '—') + '</dd></div><div><dt>Faculdade</dt><dd>' + esc(s.fac || '—') + '</dd></div><div><dt>Situação</dt><dd>' + esc(s.status) + '</dd></div><div><dt>Código</dt><dd>' + esc(s.id) + '</dd></div></dl>' + (s.r['Observações'] ? '<div class="note info" style="margin-top:12px">' + esc(s.r['Observações']) + '</div>' : '') + ERR,
-      foot: [{ label: 'Editar', id: 'bEd' }, { label: s.open ? 'Marcar como resolvido' : 'Reabrir', cls: 'primary', id: 'bOk' }],
+      foot: (s.open ? [{ label: 'Cancelar agendamento', id: 'bCa' }] : []).concat([{ label: 'Editar', id: 'bEd' }, { label: s.open ? 'Marcar como resolvido' : 'Reabrir', cls: 'primary', id: 'bOk' }]),
       mount: function (m) {
         m.querySelector('#bEd').onclick = function () { CA.closeModal(); formSchedule(uid); };
+        var ca = m.querySelector('#bCa'); if (ca) ca.onclick = function () {
+          if (!ca.dataset.ok) { ca.dataset.ok = '1'; ca.textContent = 'Confirmar cancelamento'; return; }
+          CA.run(ca, err(m), async function () {
+            var data = await CA.fresh(), r = recordOf(data, 'schedules', uid), ts = CA.ts(); if (!r) fail('Agendamento não encontrado.');
+            Object.assign(r, { Status: 'Cancelado', 'Situação do agendamento': 'Cancelado', 'Concluído em': '', _editedAt: ts });
+            await CA.commit([{ type: 'upsert', dataset: 'schedules', uid: uid, record: r }], 'agenda-status', 'Agendamento cancelado.');
+            CA.closeLayers();
+          });
+        };
         m.querySelector('#bOk').onclick = function () {
           CA.run(this, err(m), async function () {
             var data = await CA.fresh(), r = recordOf(data, 'schedules', uid), ts = CA.ts(); if (!r) fail('Agendamento não encontrado.');
@@ -1000,12 +1011,13 @@
         + field('lSt', 'Etapa', sel('lSt', opts(CA.FUNIL, c ? (CA.FUNIL.indexOf(c.status) >= 0 ? c.status : 'Novo contato') : 'Novo contato')))
         + field('lI', 'Interesse', sel('lI', opts(['Frio', 'Morno', 'Quente', 'Muito quente'], c ? c.nivel : 'Morno')))
         + field('lC', 'Data do contato', inp('lC', 'date', c ? c.contato : CA.today())) + '<div id="lfBox">' + field('lF', 'Próximo retorno', inp('lF', 'date', c ? c.follow : '')) + '</div>'
-        + field('lO', 'Observações', txt('lO', c ? c.obs : ''), 'full') + '</div>' + ERR,
+        + '<div class="full" id="lmBox">' + field('lM', 'Motivo do retorno', inp('lM', 'text', c ? c.motivo : '', ' maxlength="160" placeholder="Opcional: o que falar no retorno"')) + '</div>'
+        + field('lO', 'Observações', txt('lO', c ? c.obs : ''), 'full') + '</div>' + (c ? historicoRetornos(c.r) : '') + ERR,
       foot: (c && CA.waLink(c.tel) ? [{ label: 'Abrir WhatsApp', id: 'bWa' }] : []).concat([{ label: 'Cancelar', id: 'bNo' }, { label: c ? 'Salvar' : 'Adicionar', cls: 'primary', id: 'bOk' }]),
       mount: function (m) {
         m.querySelector('#bNo').onclick = CA.closeModal;
         var encerrado = function () { return /^(Convertido\/Fechado|Perdido)$/.test(val(m, 'lSt')); };
-        var retorno = function () { m.querySelector('#lfBox').hidden = encerrado(); };
+        var retorno = function () { m.querySelector('#lfBox').hidden = m.querySelector('#lmBox').hidden = encerrado(); };
         m.querySelector('#lSt').onchange = retorno; retorno();
         var wa = m.querySelector('#bWa'); if (wa) wa.onclick = function () { window.open(CA.waLink(c.tel), '_blank', 'noopener'); };
         m.querySelector('#bOk').onclick = function () {
@@ -1014,11 +1026,59 @@
             var data = await CA.fresh(), ts = CA.ts(), rec, st = val(m, 'lSt'), tel = CA.telDig(val(m, 'lT')), vv = CA.numOrNaN(val(m, 'lV'));
             if (c) { rec = recordOf(data, 'crm', c.uid); if (!rec) fail('Contato não encontrado.'); }
             else rec = Object.assign({ _uid: 'crm_web_' + CA.slug(nome) + '_' + CA.rnd(5), _clientKey: CA.chaveCli(nome, tel), _createdAt: ts }, CA.creator());
-            var dC = val(m, 'lC');
-            Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': encerrado() ? '' : val(m, 'lF'), 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
+            var dC = val(m, 'lC'), fNovo = encerrado() ? '' : val(m, 'lF');
+            if (c && fNovo !== CA.normDate(rec['Próximo follow-up'])) anotarRetorno(rec, encerrado() ? 'Negociação encerrada' : fNovo ? 'Reagendado' : 'Retirado', fNovo, '', ts);
+            Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': fNovo, 'Motivo do retorno': fNovo ? val(m, 'lM') : '', 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
             await CA.commit([{ type: 'upsert', dataset: 'crm', uid: rec._uid, record: rec }], 'crm', c ? 'Contato atualizado.' : 'Contato adicionado.');
             CA.closeLayers();
             if (st === 'Convertido/Fechado') await avisarCliente(rec._uid);
+          });
+        };
+      }
+    });
+  }
+
+  /* Retornos do CRM (v4.40). O prazo em aberto é sempre o "Próximo follow-up" do contato; o que já passou por ele fica em
+     "Histórico de retornos" no próprio registro. Concluir ou reagendar não mexe na etapa nem converte o contato em cliente. */
+  function anotarRetorno(rec, resultado, para, nota, ts) {
+    var prazo = CA.normDate(rec['Próximo follow-up']); if (!CA.isISO(prazo)) return;
+    var h = Array.isArray(rec['Histórico de retornos']) ? rec['Histórico de retornos'] : [];
+    rec['Histórico de retornos'] = h.concat([{ prazo: prazo, resultado: resultado, para: para || '', motivo: rec['Motivo do retorno'] || '', nota: nota || '', em: ts, por: CA.editor(ts)._lastEditedBy || '' }]).slice(-60);
+  }
+  function historicoRetornos(r) {
+    var h = Array.isArray(r['Histórico de retornos']) ? r['Histórico de retornos'].slice().reverse() : []; if (!h.length) return '';
+    return '<details class="rt-h"><summary>Retornos anteriores (' + h.length + ')</summary><ul>' + h.map(function (x) {
+      return '<li><b>' + dbr(x.prazo) + '</b> · ' + esc(x.resultado) + (x.para ? ' para ' + dbr(x.para) : '') + (x.nota || x.motivo ? '<small>' + esc(x.nota || x.motivo) + '</small>' : '') + '</li>';
+    }).join('') + '</ul></details>';
+  }
+  function formRetorno(uid, reagendar) {
+    var c = findBy(CA.M().crm, 'uid', uid); if (!c) { CA.toast('Contato não encontrado na base.', true); return; }
+    if (!c.follow) { formLead(uid); return; }
+    var hoje = CA.hojeBA(), dias = CA.days(hoje, c.follow), mais = function (n) { return CA.addDays(hoje, n); };
+    CA.modal({
+      title: reagendar ? 'Reagendar retorno' : 'Concluir retorno', sub: c.nome + ' · previsto para ' + dbr(c.follow) + (dias < 0 ? ' (atrasado)' : ''),
+      body: '<dl class="facts"><div><dt>Situação</dt><dd>' + esc(c.status) + '</dd></div><div><dt>Interesse</dt><dd>' + esc(c.nivel || '—') + '</dd></div><div><dt>Serviço</dt><dd>' + esc(c.servico || '—') + '</dd></div><div><dt>Motivo</dt><dd>' + esc(c.motivo || c.obs || '—') + '</dd></div></dl>'
+        + '<div class="form-grid" style="margin-top:14px">'
+        + (reagendar ? '' : field('rN', 'O que ficou combinado', inp('rN', 'text', '', ' maxlength="200" placeholder="Opcional"'), 'full'))
+        + field('rD', reagendar ? 'Nova data' : 'Próximo retorno (opcional)', inp('rD', 'date', '', ' min="' + hoje + '"') + '<span class="rt-q">' + [['Amanhã', 1], ['3 dias', 3], ['7 dias', 7]].map(function (q) { return '<button type="button" class="btn sm" data-rd="' + mais(q[1]) + '">' + q[0] + '</button>'; }).join('') + '</span>')
+        + field('rM', 'Motivo do novo retorno', inp('rM', 'text', reagendar ? c.motivo : '', ' maxlength="160" placeholder="Opcional"')) + '</div>' + ERR,
+      foot: (CA.waLink(c.tel) ? [{ label: 'Abrir WhatsApp', id: 'bWa' }] : []).concat([{ label: 'Voltar', id: 'bNo' }, { label: reagendar ? 'Reagendar' : 'Concluir retorno', cls: 'primary', id: 'bOk' }]),
+      mount: function (m) {
+        m.querySelector('#bNo').onclick = CA.closeModal;
+        m.querySelectorAll('[data-rd]').forEach(function (b) { b.onclick = function () { m.querySelector('#rD').value = b.getAttribute('data-rd'); }; });
+        var wa = m.querySelector('#bWa'); if (wa) wa.onclick = function () { window.open(CA.waLink(c.tel), '_blank', 'noopener'); };
+        m.querySelector('#bOk').onclick = function () {
+          CA.run(this, err(m), async function () {
+            var nova = val(m, 'rD'), ts = CA.ts();
+            if (reagendar && !CA.isISO(nova)) fail('Escolha a nova data.');
+            if (nova && nova < CA.hojeBA()) fail('A nova data não pode ser anterior a hoje.');
+            if (reagendar && nova === c.follow) fail('Escolha uma data diferente da atual.');
+            var rec = recordOf(await CA.fresh(), 'crm', uid); if (!rec) fail('Este contato foi excluído da base.');
+            if (CA.normDate(rec['Próximo follow-up']) !== c.follow) fail('Este retorno já foi alterado em outro aparelho. Feche e confira a central.');
+            anotarRetorno(rec, reagendar ? 'Reagendado' : 'Concluído', nova, val(m, 'rN'), ts);
+            Object.assign(rec, { 'Próximo follow-up': nova, 'Motivo do retorno': nova ? val(m, 'rM') : '' }, CA.editor(ts));
+            await CA.commit([{ type: 'upsert', dataset: 'crm', uid: uid, record: rec }], 'crm-retorno', reagendar ? 'Retorno reagendado para ' + dbr(nova) + '.' : nova ? 'Retorno concluído. Próximo em ' + dbr(nova) + '.' : 'Retorno concluído.');
+            CA.closeLayers();
           });
         };
       }

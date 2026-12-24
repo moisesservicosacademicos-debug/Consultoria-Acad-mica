@@ -365,7 +365,7 @@
   function schRow(s) {
     return '<button type="button" class="row" data-act="sch" data-uid="' + esc(s.uid) + '">' + when(s.data, s.dias)
       + '<div class="main"><b>' + esc(s.desc || s.tipo) + '</b><span>' + esc(s.nome) + (s.tipo ? ' · ' + esc(s.tipo) : '') + (s.hora ? ' · ' + esc(s.hora) : '') + ' · ' + prazoTxt(s.dias).replace('vence', 'é') + '</span></div>'
-      + (s.open ? '<span class="chip warn">Pendente</span>' : '<span class="chip in">Resolvido</span>') + '</button>';
+      + (s.open ? '<span class="chip warn">Pendente</span>' : /cancel/i.test(s.status) ? '<span class="chip mute">Cancelado</span>' : '<span class="chip in">Resolvido</span>') + '</button>';
   }
 
   /* ---------- Clientes ---------- */

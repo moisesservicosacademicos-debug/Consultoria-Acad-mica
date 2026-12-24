@@ -4,6 +4,8 @@
 //   v3 (portais): inclui conferências de portais acadêmicos e eventos previstos nos portais
 //   (liberação de disciplina, prova, prazo de atividade, retorno do recesso) na mesma janela.
 //   v6: a conferência do portal só avisa no próprio dia marcado (sem aviso antecipado).
+//   v8: mesmas fontes da central (js/notify.js): retornos do CRM no dia combinado e recebimentos em até 2 dias.
+//   Valores em dinheiro nunca vão no aviso, porque ele aparece na tela bloqueada.
 // mode "test": chamado pelo app (usuário logado) para enviar uma notificação de teste.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -44,7 +46,7 @@ function agoraBR() {
   return { hoje: `${g("year")}-${g("month")}-${g("day")}`, hora: +g("hour") % 24 };
 }
 
-type Item = { k: string; tipo: "entrega" | "prova" | "agenda" | "portal"; titulo: string; nome: string; data: string; hora: string; dias: number; cod: string };
+type Item = { k: string; tipo: "entrega" | "prova" | "agenda" | "portal" | "crm" | "fin"; titulo: string; nome: string; data: string; hora: string; dias: number; cod: string };
 
 /* Mesma regra do sistema (js/portais.js): data que gera o aviso de um evento aberto do portal. */
 function refPortal(e: any): { d: string; t: string } | null {
@@ -90,6 +92,27 @@ function pendencias(d: any, hoje: string): Item[] {
     const prova = /prova|avalia|exame/i.test((s.Tipo || "") + " " + (s["Descrição"] || ""));
     out.push({ k: "sch:" + s._uid, tipo: prova ? "prova" : "agenda", titulo: s["Descrição"] || s.Tipo || "Compromisso", nome: s["Cliente/Aluno"] || "", data: dt, hora: s["Horário"] || "", dias: di, cod: s.Tipo || "" });
   }
+  for (const c of arr("crm")) {
+    const st = c["Status comercial"] || (c["Etapa do funil"] === "Fechado" ? "Convertido/Fechado" : "");
+    if (/^(Convertido\/Fechado|Perdido)$/.test(st)) continue;
+    const dt = normDate(c["Próximo follow-up"]); if (!isISO(dt)) continue;
+    const di = days(hoje, dt); if (di > 0) continue;
+    out.push({ k: "crm:" + c._uid + ":" + dt, tipo: "crm", titulo: String(c["Motivo do retorno"] || "").trim() || c["Serviço de interesse"] || "Retornar contato", nome: c.Nome || "", data: dt, hora: "", dias: di, cod: "" });
+  }
+  for (const r of arr("recurringClients")) {
+    if ((r.Status || "Ativo") !== "Ativo" || !(r["ID Cliente"] || r._clientId)) continue;
+    const dt = normDate(r["Próximo Vencimento"] || r["Ajuste Próximo Vencimento"]); if (!isISO(dt)) continue;
+    const di = days(hoje, dt); if (di > JANELA) continue;
+    out.push({ k: "mn:" + r._uid + ":" + dt.slice(0, 7), tipo: "fin", titulo: "Mensalidade", nome: r.Cliente || "", data: dt, hora: "", dias: di, cod: "" });
+  }
+  for (const s of arr("services")) {
+    if (s["Status Entrega"] === "Cancelado") continue;
+    const num = (v: unknown) => Number(v) || 0, bruto = s["Saldo a Receber"];
+    const saldo = bruto === "" || bruto == null ? num(s["Valor Total Contratado"]) - num(s["Total Recebido"]) : num(bruto);
+    const dt = normDate(s["Data Prevista Próx. Pgto"]); if (!(saldo > 0.004) || !isISO(dt)) continue;
+    const di = days(hoje, dt); if (di > JANELA) continue;
+    out.push({ k: "pg:" + s._uid + ":" + dt, tipo: "fin", titulo: s["Serviço/Projeto"] || "Serviço", nome: s.Cliente || "", data: dt, hora: "", dias: di, cod: s["ID Serviço"] || "" });
+  }
   // Portais acadêmicos: um aviso por portal e por data (conferência + eventos do mesmo dia juntos)
   const nomeCli: Record<string, string> = {};
   for (const c of arr("clients")) if (c?.["ID Cliente"]) nomeCli[c["ID Cliente"]] = c.Nome || "";
@@ -122,9 +145,9 @@ function pendencias(d: any, hoje: string): Item[] {
 }
 
 function mensagem(n: Item) {
-  const rot = n.tipo === "portal" ? "Portal" : n.tipo === "prova" ? "Prova" : n.tipo === "agenda" ? "Agendamento" : "Entrega";
+  const rot = n.tipo === "portal" ? "Portal" : n.tipo === "prova" ? "Prova" : n.tipo === "agenda" ? "Agendamento" : n.tipo === "crm" ? "Retorno" : n.tipo === "fin" ? "Recebimento" : "Entrega";
   const hr = n.hora ? " às " + n.hora : "";
-  const quando = n.dias < 0 ? `atrasada há ${-n.dias} ${n.dias === -1 ? "dia" : "dias"}` : n.dias === 0 ? "é hoje" + hr : n.dias === 1 ? "é amanhã" + hr : "em 2 dias";
+  const quando = n.dias < 0 ? `${n.tipo === "crm" || n.tipo === "fin" ? "atrasado" : "atrasada"} há ${-n.dias} ${n.dias === -1 ? "dia" : "dias"}` : n.dias === 0 ? "é hoje" + hr : n.dias === 1 ? "é amanhã" + hr : "em 2 dias";
   const pq = n.dias < 0 ? `Atrasado há ${-n.dias} ${n.dias === -1 ? "dia" : "dias"}` : n.dias === 0 ? "Hoje" : n.dias === 1 ? "Amanhã" : `Em ${n.dias} dias`;
   const title = n.tipo === "portal"
     ? (n.k.endsWith(":semprog") ? "⚠️ Portal sem conferência programada: " + n.cod : (n.dias < 0 ? "⚠️ " : n.dias === 0 ? "🔴 " : "🟠 ") + pq + ": " + n.titulo)
@@ -132,7 +155,7 @@ function mensagem(n: Item) {
   const body = n.tipo === "portal"
     ? `${n.nome || "Sem aluno"} · ${dbr(n.data)}. Confira o portal e registre a conferência em Resolver.`
     : `${n.nome || "Sem cliente"} · ${dbr(n.data)}${hr}${n.cod && n.tipo === "entrega" ? " · " + n.cod : ""}. Abra o sistema e marque como resolvido ao concluir.`;
-  return { title, body, tag: n.k, url: "/#/agenda/" + (n.tipo === "portal" ? "portais" : n.tipo === "entrega" ? "prazos" : "agendamentos"), urgent: n.dias <= 0 };
+  return { title, body, tag: n.k, url: n.tipo === "crm" ? "/#/crm/funil" : n.tipo === "fin" ? "/#/mensalidades" : "/#/agenda/" + (n.tipo === "portal" ? "portais" : n.tipo === "entrega" ? "prazos" : "agendamentos"), urgent: n.dias <= 0 };
 }
 
 async function config() {
@@ -187,6 +210,9 @@ async function rodar(force = false) {
   const ineditos = new Set((ins || []).map((x: any) => x.k));
   const novos = L.filter((n) => ineditos.has(n.k));
   if (!novos.length) return { pendentes: L.length, enviados: 0 };
+  // v8: só 4 avisos vão separados; os de hoje primeiro, para pendências antigas não esconderem o que vence hoje
+  const vez = (n: Item) => (n.dias === 0 ? 0 : n.dias < 0 ? 1 : 2);
+  novos.sort((a, b) => vez(a) - vez(b));
   const payloads = novos.slice(0, 4).map(mensagem);
   if (novos.length > 4) payloads.push({ title: `+${novos.length - 4} pendências com prazo próximo`, body: "Abra o sistema para ver todas as notificações.", tag: "resumo", url: "/#/agenda/prazos", urgent: false });
   const r = await enviar(subs, payloads);
