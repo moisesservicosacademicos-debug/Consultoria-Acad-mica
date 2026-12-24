@@ -1,10 +1,10 @@
-/* Central de notificações: avisa entregas, provas e trabalhos agendados
-   que vencem em até 2 dias (ou já venceram) enquanto não forem resolvidos.
+/* Central de notificações: reúne prazos de serviços, agenda, retornos do CRM, recebimentos e portais
+   (regra de cada um em CA.fontesNotif) enquanto não forem resolvidos.
    O número vermelho do sino conta as notificações não lidas (v4.30); o alerta automático continua só com os atrasados. */
 'use strict';
 (function (CA) {
   var esc = CA.esc, $ = CA.$;
-  var JANELA = 2;                 // dias de antecedência (vale para tudo o que entra na central)
+  var JANELA = 2;                 // dias de antecedência (retorno do CRM e conferência de portal: só no dia)
   CA.JANELA_NOTIF = JANELA;
   var REAVISO_MS = 60 * 60 * 1000; // reaviso enquanto o sistema fica aberto
   var fechadoAssin = null, fechadoEm = 0, ultimaAssin = '';
@@ -18,30 +18,68 @@
     var M0 = CA.M(), dia = CA.hojeBA ? CA.hojeBA() : ''; if (memoItens.m === M0 && memoItens.dia === dia && memoItens.v) return memoItens.v;
     var v = calcItens(M0); memoItens.m = M0; memoItens.dia = dia; memoItens.v = v; return v;
   }
+  /* ---------- Fontes da central (v4.40) ----------
+     Cada módulo entrega os próprios avisos, lidos da base já carregada (nenhuma consulta nova). Para ligar um módulo novo:
+     CA.fontesNotif.push({ mod: 'id', nome: 'Nome no filtro', itens: function (M, hoje) { return [avisos]; } }) antes do primeiro uso.
+     Aviso: { k (chave única), tipo, titulo, nome, data, dias, abrir: [ação, uid], resolver: [ação, uid] } e, se preciso, hora, cod,
+     det (detalhe em uma linha), linhas, cid/comp (ações de mensalidade), mais: [[ação, rótulo]], rotulo e acao (nome do botão principal).
+     Fonte com erro não derruba as outras. O aviso nunca é gravado: nasce do registro e some quando ele é resolvido. */
+  CA.fontesNotif = [
+    { mod: 'sv', nome: 'Serviços', itens: function (M, hoje) {
+      return M.prazos.filter(function (p) { return noPrazo(hoje, p.prazo, JANELA); }).map(function (p) {
+        var ref = p.kind === 'sv' ? p.s.uid : p.x.uid;
+        return { k: p.kind + ':' + ref, tipo: 'entrega', titulo: p.titulo || 'Entrega', nome: p.nome || '', data: p.prazo,
+          abrir: [p.kind, ref], resolver: p.kind === 'sv' ? ['finish', ref] : ['dl', ref], cod: p.sid || '' };
+      });
+    } },
+    { mod: 'ag', nome: 'Agenda', itens: function (M, hoje) {
+      return M.schedules.filter(function (s) { return s.open && noPrazo(hoje, s.data, JANELA); }).map(function (s) {
+        return { k: 'sch:' + s.uid, tipo: /prova|avalia|exame/i.test(s.tipo + ' ' + s.desc) ? 'prova' : 'agenda', titulo: s.desc || s.tipo || 'Compromisso', nome: s.nome || '', data: s.data, hora: s.hora,
+          abrir: ['sch', s.uid], resolver: ['sch', s.uid], cod: s.tipo || '' };
+      });
+    } },
+    // retorno do CRM: aparece no próprio dia combinado e fica até ser concluído ou reagendado; negociação fechada ou perdida não avisa
+    { mod: 'crm', nome: 'CRM', itens: function (M, hoje) {
+      return M.crm.filter(function (c) { return !/^(Convertido\/Fechado|Perdido)$/.test(c.status) && noPrazo(hoje, c.follow, 0); }).map(function (c) {
+        return { k: 'crm:' + c.uid + ':' + c.follow, tipo: 'crm', titulo: c.motivo || (c.servico ? 'Retornar contato sobre ' + c.servico : 'Retornar contato'), nome: c.nome || 'Sem nome', data: c.follow,
+          det: [c.status].concat(c.nivel ? ['interesse ' + c.nivel.toLowerCase()] : []).concat(c.motivo && c.servico ? [c.servico] : []).join(' · ') + (!c.motivo && c.obs ? ' · ' + c.obs.replace(/\s+/g, ' ').slice(0, 140) : ''),
+          abrir: ['lead', c.uid], mais: [['leadRe', 'Reagendar']], resolver: ['leadOk', c.uid], acao: 'Concluir' };
+      });
+    } },
+    // financeiro: mensalidade em aberto de quem está ativo e pagamento de serviço com data combinada
+    { mod: 'fin', nome: 'Financeiro', itens: function (M, hoje) {
+      return M.rcl.filter(function (x) { return x.status === 'Ativo' && x.cid && noPrazo(hoje, x.prox, JANELA); }).map(function (x) {
+        return { k: 'mn:' + x.uid + ':' + x.compAberta, tipo: 'fin', rotulo: x.taxaAberta ? 'Taxa de manutenção' : 'Mensalidade', titulo: (x.taxaAberta ? 'Taxa de manutenção' : 'Mensalidade') + ' de ' + CA.ymLabel(x.compAberta), nome: x.nome, data: x.prox,
+          det: CA.brl(x.cobrar) + ' a receber', cid: x.cid, comp: x.compAberta, abrir: ['cli', x.uid], resolver: ['payMens', x.uid], acao: 'Receber' };
+      }).concat(M.services.filter(function (s) { return s.saldo > 0 && s.ent !== 'Cancelado' && noPrazo(hoje, s.proxPgto, JANELA); }).map(function (s) {
+        return { k: 'pg:' + s.uid + ':' + s.proxPgto, tipo: 'fin', rotulo: 'Pagamento de serviço', titulo: s.servico, nome: s.nome, data: s.proxPgto,
+          det: CA.brl(s.saldo) + ' a receber', cod: s.sid, abrir: ['sv', s.uid], resolver: ['paySv', s.uid], acao: 'Receber' };
+      }));
+    } },
+    { mod: 'pt', nome: 'Portais', itens: function () { return CA.portalNotifs ? CA.portalNotifs() : []; } }
+  ];
+  function noPrazo(hoje, data, janela) { if (!CA.isISO(data)) return false; var d = CA.days(hoje, data); return d != null && d <= janela; }
   function calcItens(M) {
-    var hoje = CA.today(), out = [];
-    M.prazos.forEach(function (p) {
-      if (!CA.isISO(p.prazo)) return;
-      var d = CA.days(hoje, p.prazo); if (d == null || d > JANELA) return;
-      out.push({ k: (p.kind === 'sv' ? 'sv:' + p.s.uid : 'dl:' + p.x.uid), tipo: 'entrega', titulo: p.titulo || 'Entrega', nome: p.nome || '', data: p.prazo, dias: d,
-        abrir: p.kind === 'sv' ? ['sv', p.s.uid] : ['dl', p.x.uid], resolver: p.kind === 'sv' ? ['finish', p.s.uid] : ['dl', p.x.uid], cod: p.sid || '' });
+    var hoje = CA.hojeBA ? CA.hojeBA() : CA.today(), out = [], visto = {}; // o dia que vale é o de Brasília
+    CA.fontesNotif.forEach(function (f) {
+      var L; try { L = f.itens(M, hoje) || []; } catch (e) { if (window.console) console.error('central: ' + f.mod, e); return; }
+      L.forEach(function (n) {
+        if (visto[n.k]) return; visto[n.k] = 1;
+        n.mod = f.mod; if (n.dias == null) n.dias = CA.days(hoje, n.data); out.push(n);
+      });
     });
-    M.schedules.forEach(function (s) {
-      if (!s.open || !CA.isISO(s.data)) return;
-      var d = CA.days(hoje, s.data); if (d == null || d > JANELA) return;
-      var prova = /prova|avalia|exame/i.test(s.tipo + ' ' + s.desc);
-      out.push({ k: 'sch:' + s.uid, tipo: prova ? 'prova' : 'agenda', titulo: s.desc || s.tipo || 'Compromisso', nome: s.nome || '', data: s.data, hora: s.hora, dias: d,
-        abrir: ['sch', s.uid], resolver: ['sch', s.uid], cod: s.tipo || '' });
-    });
-    if (CA.portalNotifs) { try { out = out.concat(CA.portalNotifs()); } catch (e) { if (window.console) console.error(e); } }
-    out.sort(function (a, b) { return a.dias - b.dias || (a.tipo === 'prova' ? -1 : b.tipo === 'prova' ? 1 : 0) || a.data.localeCompare(b.data); });
+    out.sort(function (a, b) { return a.dias - b.dias || (a.tipo === 'prova' ? 0 : 1) - (b.tipo === 'prova' ? 0 : 1) || a.data.localeCompare(b.data) || (a.hora || '99').localeCompare(b.hora || '99'); });
     return out;
   }
   CA.notificacoes = itens;
 
+  // compromisso de hoje cujo horário já passou: continua como de hoje e só fica atrasado amanhã
+  function passou(n) { return n.dias === 0 && /^\d{2}:\d{2}/.test(n.hora || '') && CA.agoraBA && n.hora.slice(0, 5) < CA.agoraBA().slice(11); }
   function quando(n) {
     if (n.tipo === 'portal') return n.semProg ? 'sem data programada' : CA.ptFalta(n.dias).toLowerCase();
     if (n.dias < 0) return 'atrasado há ' + (-n.dias) + (n.dias === -1 ? ' dia' : ' dias');
+    if (n.tipo === 'crm') return 'é hoje';
+    if (passou(n)) return 'era hoje às ' + esc(n.hora);
     if (n.dias === 0) return 'vence hoje' + (n.hora ? ' às ' + esc(n.hora) : '');
     if (n.dias === 1) return 'vence amanhã' + (n.hora ? ' às ' + esc(n.hora) : '');
     return 'vence em ' + n.dias + ' dias';
@@ -53,37 +91,43 @@
     if (n.semProg) return 'late';
     return n.dias < 0 ? 'late' : n.dias === 0 ? 'dhoje' : 'mid';
   }
-  function rotulo(n) { return n.tipo === 'portal' ? 'Portal acadêmico' : n.tipo === 'prova' ? 'Prova' : n.tipo === 'agenda' ? 'Agendamento' : 'Entrega'; }
+  function rotulo(n) { return n.tipo === 'crm' ? 'CRM · Retorno' : n.tipo === 'fin' ? 'Financeiro · ' + n.rotulo : n.tipo === 'portal' ? 'Portal acadêmico' : n.tipo === 'prova' ? 'Prova' : n.tipo === 'agenda' ? 'Agendamento' : 'Entrega'; }
   var ICO = {
     entrega: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
     prova: '<svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>',
     agenda: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-    portal: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/></svg>'
+    portal: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/></svg>',
+    crm: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    fin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.7 6 5 0 1.5-1.400 2.5-3 2.5-1.5 0-2.700-.6-3.2-1.7M12 5.5V7M12 17v1.5"/></svg>'
   };
   function quandoCurto(n) {
     if (n.tipo === 'portal') return n.semProg ? 'Sem data' : CA.ptFalta(n.dias);
     if (n.dias < 0) return 'Atrasado há ' + (-n.dias) + (n.dias === -1 ? ' dia' : ' dias');
+    if (n.tipo === 'crm') return 'Hoje';
+    if (passou(n)) return 'Era hoje às ' + esc(n.hora);
     if (n.dias === 0) return 'Vence hoje' + (n.hora ? ' · ' + esc(n.hora) : '');
     if (n.dias === 1) return 'Vence amanhã' + (n.hora ? ' · ' + esc(n.hora) : '');
     return 'Vence em ' + n.dias + ' dias';
   }
-  function linha(n, compacta) {
+  function linha(n, compacta, lidas) {
     if (compacta) {
       return '<div class="nt-i ' + sev(n) + '"><span class="nt-ic">' + ICO[n.tipo] + '</span><div class="nt-t">'
         + '<span class="nt-k">' + rotulo(n) + ' · <b>' + quando(n) + '</b></span>'
         + '<b class="nt-n">' + esc(n.titulo) + '</b><small>' + esc(n.nome) + (n.data ? ' · ' + CA.dbr(n.data) : '') + (n.cod ? ' · ' + esc(n.cod) : '') + '</small></div></div>';
     }
-    var acao = n.tipo === 'entrega' && n.abrir[0] === 'sv' ? 'Concluir' : 'Resolver';
+    var acao = n.acao ? n.acao : n.tipo === 'entrega' && n.abrir[0] === 'sv' ? 'Concluir' : 'Resolver';
     var ini = (String(n.nome || '?').trim().charAt(0) || '?').toUpperCase();
-    var ch = chaveLida(n), nova = !lidasSet()[ch];
+    var ch = chaveLida(n), nova = !(lidas || lidasSet())[ch];
+    var bt = function (a, r, cls) { return '<button type="button" class="btn sm ' + cls + '" data-nact="' + a + '" data-uid="' + esc(n.abrir[1]) + '"' + (n.cid ? ' data-cid="' + esc(n.cid) + '"' + (n.comp ? ' data-comp="' + esc(n.comp) + '"' : '') : '') + '>' + r + '</button>'; };
     return '<article class="nc ' + sev(n) + (nova ? ' nova' : '') + '" data-nkey="' + esc(ch) + '">'
       + '<div class="nc-top"><span class="nc-type"><span class="nc-ic">' + ICO[n.tipo] + '</span>' + rotulo(n) + '</span>'
       + (nova ? '<button type="button" class="nc-lida" data-nlida="' + esc(ch) + '" aria-label="Marcar como lida" title="Marcar como lida"><i aria-hidden="true"></i></button>' : '')
       + '<span class="nc-badge">' + quandoCurto(n) + '</span></div>'
       + '<b class="nc-title">' + esc(n.titulo) + '</b>'
       + '<div class="nc-meta"><span class="nc-av">' + esc(ini) + '</span><span class="nc-who" title="' + esc(n.nome || '') + '">' + esc(n.nome || 'Sem cliente') + '</span></div>'
+      + (n.det ? '<div class="nc-det">' + esc(n.det) + '</div>' : '')
       + '<div class="nc-foot">' + (n.data ? '<span class="nc-date">' + CA.dbr(n.data) + '</span>' : '<span></span>') + (n.cod && n.cod.toLowerCase() !== rotulo(n).toLowerCase() ? '<span class="nc-code">' + esc(n.cod) + '</span>' : '')
-      + '<span class="nc-act"><button type="button" class="btn sm ghost" data-nact="' + n.abrir[0] + '" data-uid="' + esc(n.abrir[1]) + '">Abrir</button><button type="button" class="btn sm primary" data-nact="' + n.resolver[0] + '" data-uid="' + esc(n.resolver[1]) + '">' + acao + '</button></span></div>'
+      + '<span class="nc-act">' + bt(n.abrir[0], 'Abrir', 'ghost') + (n.mais || []).map(function (x) { return bt(x[0], x[1], 'ghost'); }).join('') + bt(n.resolver[0], acao, 'primary') + '</span></div>'
       + (n.linhas && n.linhas.length ? '<ul class="nc-items">' + n.linhas.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '')
       + '</article>';
   }
@@ -272,7 +316,8 @@
   async function gravarLidas() {
     clearTimeout(tentar); tentar = null;
     if (gravando || !CA.S || !CA.S.data || !Object.keys(pend).length) return;
-    if (CA.S.busy) { tentar = setTimeout(gravarLidas, 700); return; }
+    // com formulário aberto, espera: a marca de leitura não pode disputar a gravação com o que a pessoa está salvando
+    if (CA.S.busy || CA.layerOpen()) { tentar = setTimeout(gravarLidas, 1200); return; }
     gravando = true;
     try {
       await CA.fresh();
@@ -344,20 +389,38 @@
   }, true);
 
   /* ---------- Sino no cabeçalho + painel ---------- */
-  function painelHTML(L) {
-    var A = atrasados(L), prox = L.filter(function (n) { return n.dias >= 0; }), nl = naoLidas(L).length;
-    var pills = (A.length ? '<span class="nt-pill late">' + A.length + ' em atraso</span>' : '<span class="nt-pill ok">Nada em atraso</span>')
-      + (prox.length ? '<span class="nt-pill">' + prox.length + ' a vencer' + '</span>' : '');
-    var sec = function (t, lista) { return lista.length ? '<div class="nt-sec"><span>' + t + '</span><em>' + lista.length + '</em></div>' + lista.map(function (n) { return linha(n); }).join('') : ''; };
-    return '<div class="nt-h"><div><b>Notificações</b><small>' + (L.length ? L.length + (L.length === 1 ? ' pendência' : ' pendências') + ' para acompanhar' : 'Tudo em dia') + '</small></div><span class="nt-pills">' + pills + '</span></div>'
+  var filtro = '', POR_VEZ = 100, limiteLista = POR_VEZ; // módulo escolhido no painel e quantos cartões ele mostra de cada vez
+  function doFiltro(L) { return filtro ? L.filter(function (n) { return n.mod === filtro; }) : L; }
+  function filtros(L) {
+    var c = {}; L.forEach(function (n) { c[n.mod] = (c[n.mod] || 0) + 1; });
+    if (filtro && !c[filtro]) filtro = ''; // o módulo filtrado ficou sem avisos: volta para todos
+    var F = CA.fontesNotif.filter(function (f) { return c[f.mod]; }); if (F.length < 2) return '';
+    var b = function (id, nome, n) { return '<button type="button" data-nfil="' + id + '" aria-pressed="' + (filtro === id) + '">' + nome + ' <em>' + n + '</em></button>'; };
+    return '<div class="nt-fil" role="group" aria-label="Filtrar por módulo">' + b('', 'Todos', L.length) + F.map(function (f) { return b(f.mod, esc(f.nome), c[f.mod]); }).join('') + '</div>';
+  }
+  function painelHTML(T) {
+    var fil = filtros(T), L = doFiltro(T), lidas = lidasSet(), nl = L.filter(function (n) { return !lidas[chaveLida(n)]; }).length;
+    var A = atrasados(T).length, H = T.filter(function (n) { return n.dias === 0; }).length, V = T.length - A - H;
+    var pills = (A ? '<span class="nt-pill late">' + A + ' em atraso</span>' : '<span class="nt-pill ok">Nada em atraso</span>')
+      + (H ? '<span class="nt-pill hj">' + H + ' hoje</span>' : '') + (V ? '<span class="nt-pill">' + V + ' a vencer</span>' : '');
+    var resta = limiteLista;
+    var sec = function (t, lista) {
+      if (!lista.length || resta <= 0) return '';
+      var ver = lista.slice(0, resta); resta -= ver.length;
+      return '<div class="nt-sec"><span>' + t + '</span><em>' + lista.length + '</em></div>' + ver.map(function (n) { return linha(n, false, lidas); }).join('');
+    };
+    var corpo = sec('Em atraso', atrasados(L)) + sec('Hoje', L.filter(function (n) { return n.dias === 0; })) + sec('Próximos', L.filter(function (n) { return n.dias > 0; }));
+    return '<div class="nt-h"><div><b>Notificações</b><small>' + (T.length ? T.length + (T.length === 1 ? ' pendência' : ' pendências') : 'Tudo em dia') + '</small></div><span class="nt-pills">' + pills + '</span></div>'
+      + fil
       + (nl ? '<div class="nt-rd"><span>' + nl + (nl === 1 ? ' não lida' : ' não lidas') + '</span><button type="button" class="nt-rd-b" data-nlidas>Marcar todas como lidas</button></div>' : '')
       + pushBox()
-      + (L.length ? '<div class="nt-l">' + sec('Em atraso', A) + sec('A vencer', prox) + '</div>'
-        : '<div class="nt-e"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b>Nenhuma notificação no momento</b><span>Você será avisado 2 dias antes de cada entrega, prova e agendamento, e no próprio dia de cada conferência de portal.</span></div>')
+      + (L.length ? '<div class="nt-l">' + corpo + (L.length > limiteLista ? '<button type="button" class="btn sm ghost nt-mais" data-nmais>Mostrar mais ' + Math.min(POR_VEZ, L.length - limiteLista) + '</button>' : '') + '</div>'
+        : '<div class="nt-e"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b>Nenhuma notificação no momento</b><span>Entregas, provas, agendamentos e recebimentos aparecem 2 dias antes. Retornos do CRM e conferências de portal, no próprio dia.</span></div>')
       + '<div class="nt-f"><span>O número no sino mostra as não lidas</span><a href="#/agenda/prazos" data-nclose>Ver agenda <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>';
   }
   function abrirPainel() {
     var p = $('notifPanel'), b = $('btnNotif');
+    filtro = ''; limiteLista = POR_VEZ;
     var L = itens(); contar(L);
     p._html = painelHTML(L); p.innerHTML = p._html; p.hidden = false; b.setAttribute('aria-expanded', 'true');
     fecharAlerta(true);
@@ -415,9 +478,10 @@
   /* Eventos */
   function acao(el) {
     var act = el.getAttribute('data-nact'); if (!act) return;
-    var card = el.closest('[data-nkey]'); if (card) marcarLidas([card.getAttribute('data-nkey')]); // abrir ou resolver conta como lida
+    var card = el.closest('[data-nkey]'), k = card && card.getAttribute('data-nkey');
     fecharPainel(); fecharAlerta(true);
     CA.action(act, el);
+    if (k) marcarLidas([k]); // abrir ou resolver conta como lida (grava depois que o formulário fechar)
   }
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -426,7 +490,9 @@
     if (inP || inA) {
       var el = t.closest('[data-nact]'); if (el) return acao(el);
       var lb = t.closest('[data-nlida]'); if (lb) return marcarLidas([lb.getAttribute('data-nlida')]);
-      if (t.closest('[data-nlidas]')) return marcarLidas(itens().map(chaveLida));
+      if (t.closest('[data-nlidas]')) return marcarLidas(doFiltro(itens()).map(chaveLida));
+      var fb = t.closest('[data-nfil]'); if (fb) { filtro = fb.getAttribute('data-nfil'); limiteLista = POR_VEZ; refreshPainel(); var ls = document.querySelector('#notifPanel .nt-l'); if (ls) ls.scrollTop = 0; var fo = document.querySelector('#notifPanel [data-nfil="' + filtro + '"]'); if (fo) fo.focus({ preventScroll: true }); return; }
+      if (t.closest('[data-nmais]')) { limiteLista += POR_VEZ; return refreshPainel(); }
       if (t.closest('[data-nx]')) return fecharAlerta(true);
       if (t.closest('[data-nall]')) return abrirPainel();
       if (t.closest('[data-nclose]')) return fecharPainel();

@@ -162,7 +162,7 @@
     /* CRM, catálogo e acessos */
     M.crm = arr(d, 'crm').map(function (c) {
       var st = c['Status comercial'] || (c['Etapa do funil'] === 'Fechado' ? 'Convertido/Fechado' : '') || 'Novo contato';
-      return { r: c, uid: c._uid, nome: c.Nome || '', tel: c.WhatsApp || '', servico: c['Serviço de interesse'] || '', status: st, nivel: c['Nível de interesse'] || '', valor: num(c['Valor potencial']), follow: CA.normDate(c['Próximo follow-up']), contato: CA.normDate(c['Data do contato']), obs: c['Observações'] || '' };
+      return { r: c, uid: c._uid, nome: c.Nome || '', tel: c.WhatsApp || '', servico: c['Serviço de interesse'] || '', status: st, nivel: c['Nível de interesse'] || '', valor: num(c['Valor potencial']), follow: CA.normDate(c['Próximo follow-up']), motivo: String(c['Motivo do retorno'] || '').trim(), contato: CA.normDate(c['Data do contato']), obs: c['Observações'] || '' };
     }).sort(function (a, b) { return (b.contato || '').localeCompare(a.contato || ''); });
     M.catalog = arr(d, 'serviceCatalog').map(function (c) {
       return { r: c, uid: c._uid, id: c['ID Serviço Catálogo'] || '', nome: c['Serviço'] || '', cat: c.Categoria || 'Outros', valor: num(c['Valor Referência']), promo: c['Preço Promocional'] === '' || c['Preço Promocional'] == null ? null : num(c['Preço Promocional']), status: c.Status || 'Ativo', obs: c['Observações'] || '' };

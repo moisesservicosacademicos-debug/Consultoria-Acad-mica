@@ -17,6 +17,11 @@ const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
   ['taxa de manutenção', 'js/actions.js', 'formTaxa'],
   ['página principal nunca reaproveitada do histórico', 'sw.js', "cache: 'no-store'"],
   ['janela antiga se atualiza', 'js/instalar.js', 'telaLivre'],
+  ['central integrada por fontes (4.40)', 'js/notify.js', 'CA.fontesNotif'],
+  ['retorno do CRM na central', 'js/notify.js', "mod: 'crm'"],
+  ['concluir e reagendar retorno', 'js/actions.js', 'formRetorno'],
+  ['protocolo permanente de qualidade', 'CLAUDE.md', 'Protocolo permanente de qualidade'],
+  ['sair apaga a sessão do aparelho', 'js/core.js', 'removeItem(CHAVE)'],
   ['falta de rede não encerra a sessão', 'js/core.js', 'AuthRetryableFetchError']
 ];
 const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
