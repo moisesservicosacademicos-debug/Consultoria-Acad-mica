@@ -121,11 +121,16 @@
     S.user = session && session.user ? { id: session.user.id, email: session.user.email } : null;
     carregando(true); // só o aviso de carga: a tela em que a pessoa está não muda
     try {
+      /* Sessão que já passou pelo segundo fator: a base é pedida junto com a conferência do acesso, e não depois dela
+         (cada ida ao servidor leva cerca de 0,6 s). Quem decide continua sendo o banco, que recusa o pedido se o segundo fator
+         não valer; e a resposta só é usada depois de "liberado". Se não for liberada, é descartada sem ser guardada. */
+      var cedo = CA.acesso && CA.acesso.completa(session) ? CA.api.pull(null) : null;
+      if (cedo) cedo.catch(function () {}); // o erro é tratado abaixo, em CA.pull; aqui só evita aviso duplicado
       // segundo fator: sem ele a base nem é pedida (e o banco recusaria)
       if (CA.acesso && !(await CA.acesso.liberado(session))) { entrando = false; religar.parar(); S.user = null; return CA.acesso.abrir(enter); }
       // a base demora? depois da identidade confirmada, o esqueleto do sistema ocupa o lugar da tela de acesso (sem nenhum dado)
       if (!silencioso) Ab.aoFim(function () { clearTimeout(esqT); esqT = setTimeout(function () { if (entrando && !S.data) sairDoAcesso(esqueleto); }, 450); });
-      await CA.pull(true);
+      await CA.pull(true, cedo);
     } catch (e) {
       entrando = false;
       var m = CA.errMsg(e);

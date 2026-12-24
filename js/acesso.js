@@ -157,5 +157,5 @@
     if (k === 'copiar') { try { await navigator.clipboard.writeText(fator.totp.secret); b.textContent = 'Copiado'; } catch (x) { getSelection().selectAllChildren($('mfaChave')); } }
     if (k === 'depois') { var ses = await CA.api.getSession(); adiado = true; if (ses) entrar(ses); else CA.mostrarLogin(); }
   });
-  CA.acesso = { liberado: liberado, abrir: abrir, fechar: fechar };
+  CA.acesso = { completa: function (ses) { return nivel(ses) === 'aal2'; }, liberado: liberado, abrir: abrir, fechar: fechar };
 })(window.CA);
