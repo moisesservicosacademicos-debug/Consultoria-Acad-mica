@@ -122,7 +122,7 @@ with sync_playwright() as p:
     pg4 = c4.new_page(); err4 = []
     pg4.on('pageerror', lambda e: err4.append(str(e)))
     pg4.goto(DEV + '/')
-    ok(pg4.evaluate("getComputedStyle(document.getElementById('splash')).backgroundColor") == 'rgb(31, 78, 158)', 'abertura do sistema no mesmo azul da abertura do Android')
+    ok(pg4.evaluate("getComputedStyle(document.getElementById('splash')).backgroundColor") == 'rgb(2, 22, 48)', 'abertura do sistema no azul-marinho da marca (no app instalado, uma camada no azul do aparelho faz a passagem)')
     pg4.fill('#lgEmail', 'teste@exemplo.dev'); pg4.fill('#lgPass', 'senha-teste'); pg4.click('#lgBtn')
     pg4.wait_for_function("CA.S.data && !document.getElementById('app').hidden")
     # desde a v4.25.1 a animação da abertura no celular termina a passada inteira antes de sair (até ~3,5 s);

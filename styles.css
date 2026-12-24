@@ -170,7 +170,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   background: radial-gradient(40% 50% at 20% 30%, rgba(99, 91, 255, .28), transparent 70%), radial-gradient(35% 40% at 45% 85%, rgba(201, 165, 90, .2), transparent 70%), var(--navy);
 }
 .login-brand { display: grid; place-items: center; padding: 48px; }
-.login-brand img { width: min(320px, 70%); height: auto; }
+
 .login-card {
   align-self: center; justify-self: center; width: min(420px, calc(100% - 32px));
   background: var(--surface); border-radius: var(--radius-l); padding: 32px; box-shadow: var(--shadow-pop);
@@ -184,7 +184,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 @media (max-width: 820px) {
   .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .login-brand { padding: 28px 16px 8px; }
-  .login-brand img { width: 150px; }
+
   .login-card { align-self: start; }
 }
 
@@ -452,12 +452,11 @@ button.row:hover { background: var(--surface-2); }
 .search-res b { display: block; font-weight: 650; }
 .search-res span { display: block; font-size: var(--fs-xs); color: var(--muted); }
 
-/* ---------- Toast / splash ---------- */
+/* ---------- Toast ---------- */
 .toasts { position: fixed; z-index: 90; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; width: min(520px, calc(100% - 24px)); }
 .toast { background: var(--navy); color: #fff; padding: 12px 18px; border-radius: var(--radius); box-shadow: var(--shadow-pop); font-weight: 600; font-size: var(--fs-s); border-left: 4px solid var(--in); animation: pop2 .2s ease-out; width: 100%; }
 .toast.err { border-left-color: var(--out); }
 @keyframes pop2 { from { transform: translateY(8px); opacity: 0; } }
-.splash { position: fixed; inset: 0; z-index: 100; background: var(--navy); color: rgba(255, 255, 255, .8); display: grid; place-items: center; align-content: center; gap: 14px; font-weight: 600; font-size: var(--fs-s); }
 
 /* ---------- Bottom nav (celular) ---------- */
 .bottomnav { display: none; }
@@ -2349,11 +2348,6 @@ details.grp > summary:hover { background: color-mix(in srgb, var(--surface-2) 60
 @media (min-width: 1001px) and (max-width: 1300px) { .top-actions .sync { font-size: 0; gap: 0; min-width: 0; } }
 
 /* ===================== Aplicativo instalado (PWA) ===================== */
-/* Abertura: mesma cor e mesma logo da abertura do Android, para a troca entre as duas não aparecer */
-.splash { background: #1F4E9E; color: rgba(255, 255, 255, .78); transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
-.splash img { width: 96px; height: auto; animation: none; }
-.splash.sai { opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .splash, .splash img, .splash span { animation: none; transition: none; } .splash span { opacity: 1; } }
 
 /* Áreas seguras do iPhone (relógio e entalhe) quando o app abre em tela cheia; nos demais aparelhos vale 0 */
 :root { --sat: env(safe-area-inset-top, 0px); }
@@ -2900,52 +2894,12 @@ body:has(> #overlay:not([hidden])) > .pnt-dock, body:has(> #modal:not([hidden]))
   .ar-tabs button { min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
 }
 
-/* ===== Abertura do aplicativo (v4.17.1): o monograma fica parado e sem efeitos do primeiro ao último quadro,
-   no mesmo tamanho e lugar da abertura do Android; só o fio fino abaixo dele indica o carregamento.
-   Indo para o sistema, a abertura inteira esmaece com o monograma parado. ===== */
-.splash .sp-m { position: relative; width: 96px; height: 85px; }
-.splash .sp-m .sp-logo { display: block; width: 96px; height: 85px; }
-.splash span { top: calc(50% + 80px); }
-.splash .sp-m { transform: translateY(var(--y0, 0px)); }
-.splash.sai.p-login .sp-m { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1)); opacity: 0;
-  transition: transform .64s cubic-bezier(.22, .85, .2, 1), opacity .14s linear .78s; }
-/* indo para o login, só o azul esmaece; o monograma segue inteiro até pousar e trocar de lugar com o logo */
-.splash.p-login { transition: background-color .5s cubic-bezier(.33, 0, .2, 1) .08s; }
-.splash.sai.p-login { opacity: 1; background-color: rgba(31, 78, 158, 0); }
-/* vindo da abertura, o logo do login não sobe: aparece no lugar exato onde o monograma pousa */
-.login.de-abertura:not([hidden]) .login-brand img { animation: lgFade .24s linear .52s both; }
-.login.de-abertura:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .3s both; }
-@keyframes lgFade { from { opacity: 0; } to { opacity: 1; } }
-.splash.sai { transition-delay: .1s; }
-.splash.sai span { opacity: 0 !important; transition: opacity .2s; }
-.splash { transition: opacity .42s cubic-bezier(.33, 0, .2, 1); }
-/* tela de login chega em seguida, a marca primeiro e o formulário logo depois */
-.login:not([hidden]) .login-brand img { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .16s both; }
-.login:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .26s both; }
-@keyframes lgEnt { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .login:not([hidden]) .login-brand img, .login:not([hidden]) .login-card { animation: none; } .splash.sai .sp-m { transform: none; }
-}
-
 /* O aviso de pendências nunca passa da altura da tela (celular deitado, janela baixa):
    a lista rola por dentro e os botões "Depois" e "Ver notificações" ficam sempre à vista. */
 .nt-alert:not([hidden]) { display: flex; flex-direction: column; max-height: calc(100dvh - var(--hdr-h) - 24px - var(--sat, 0px) - var(--sab, 0px)); }
 .nt-alert .na-h, .nt-alert .na-f { flex: none; }
 .nt-alert .na-l { flex: 1 1 auto; min-height: 0; }
 @media (min-width: 1001px) { .nt-alert:not([hidden]) { max-height: calc(100dvh - 36px); } }
-
-/* Aplicativo instalado (v4.16.5): a abertura começa idêntica à do Android (mesmo tamanho e posição do
-   monograma), sem repetir a entrada; a troca entre as duas fica invisível. */
-html.app .splash { --y0: -12px; } /* centro abaixo da barra de status, igual ao ícone da abertura do Android */
-html.app .splash .sp-m, html.app .splash .sp-m .sp-logo { width: 150px; height: 132px; }
-html.app .splash span { top: calc(50% + 88px); }
-/* fundo do login no celular: luz suave atrás da marca, sem manchas */
-@media (max-width: 900px) {
-  .login { background: radial-gradient(90% 42% at 50% 10%, rgba(255, 255, 255, .11), rgba(255, 255, 255, 0) 70%), radial-gradient(120% 60% at 50% 110%, rgba(8, 20, 60, .22), rgba(8, 20, 60, 0) 70%), #1F4E9E; }
-}
-
-/* Tela cheia (v4.16.6): sem barra de status, a abertura do Android fica no centro exato da tela, e a nossa também */
-html.app.cheia .splash { --y0: 0px; } /* tela cheia: centro da tela */
 
 /* Estabilidade (v4.16.7): na troca de tema tudo muda no mesmo quadro */
 html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transition: none !important; }
@@ -2969,44 +2923,6 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 /* textos que só valem para o mouse ("Clique para…"): no toque quem detalha é o botão do card */
 #ftip.fixo .so-mouse { display: none; }
 #ftip.fixo .ft-c { overflow-y: auto; overscroll-behavior: contain; }
-
-/* Abertura estável (v4.17.1): a abertura é uma camada própria da placa de vídeo desde o primeiro quadro.
-   Antes ela só virava camada quando começava a esmaecer, e essa troca podia redesenhar o monograma
-   meio pixel ao lado (o "tremido" na saída). */
-.splash { will-change: opacity; }
-
-/* ===== Abertura com ondas (v4.18.0), no modelo pedido: a janela abre lisa, o monograma acende no lugar
-   (sem crescer nem se mover), duas ondas saem dele e se apagam, um brilho suave chega aos cantos e a
-   assinatura aparece embaixo; depois tudo fica parado até o sistema estar pronto.
-   Só opacidade e transformação: a placa de vídeo anima sozinha, sem disputar o processador que carrega a base. ===== */
-.splash { overflow: hidden; }
-.splash span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; animation: none; opacity: 1; } /* aviso só para leitor de tela */
-/* o monograma fica numa camada própria do primeiro ao último quadro e num deslocamento inteiro de pixels:
-   antes, ao terminar o esmaecer de entrada, ele saía da camada e era redesenhado 1 px abaixo (o tremido) */
-.splash .sp-m { will-change: transform, opacity; animation: spAcende .26s cubic-bezier(.3, 0, .2, 1) backwards; }
-.splash .sp-gl { position: absolute; inset: 0; pointer-events: none; will-change: opacity;
-  background: radial-gradient(75% 42% at -8% 34%, rgba(120, 170, 255, .34), rgba(120, 170, 255, 0) 70%),
-              radial-gradient(80% 46% at 108% 96%, rgba(217, 184, 118, .26), rgba(217, 184, 118, 0) 70%),
-              radial-gradient(60% 40% at 50% 60%, rgba(8, 24, 70, .22), rgba(8, 24, 70, 0) 75%);
-  animation: spAcende .8s ease-out .24s backwards; }
-.splash .sp-o { position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: 240px; height: 240px; margin: -120px 0 0 -120px;
-  border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform, opacity; }
-.splash .sp-o1 { border: 3px solid rgba(217, 184, 118, .9); animation: spOnda1 .62s cubic-bezier(.25, .6, .35, 1) .26s both; }
-.splash .sp-o2 { border: 1.5px solid rgba(255, 255, 255, .6); animation: spOnda2 .9s cubic-bezier(.25, .6, .35, 1) .38s both; }
-.splash .sp-ass { position: absolute; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: 150px; height: auto; margin-left: -75px;
-  pointer-events: none; animation: spAcende .5s ease-out .5s backwards; }
-@keyframes spAcende { from { opacity: 0; } }
-@keyframes spOnda1 { 0% { opacity: 0; transform: scale(.9); } 10% { opacity: 1; } 100% { opacity: 0; transform: scale(4.4); } }
-@keyframes spOnda2 { 0% { opacity: 0; transform: scale(.66); } 12% { opacity: .9; } 100% { opacity: 0; transform: scale(3.2); } }
-/* saindo: brilho e assinatura esmaecem junto com a abertura (indo para o login, enquanto o monograma pousa no logo) */
-.splash.sai .sp-gl, .splash.sai .sp-ass { opacity: 0; transition: opacity .22s ease; }
-@media (prefers-reduced-motion: reduce) { .splash .sp-o { display: none; } .splash .sp-m, .splash .sp-gl, .splash .sp-ass { animation: none; } }
-/* Computador (v4.18.2): a abertura é só o monograma parado no azul, sem ondas, brilho, assinatura nem esmaecer
-   de entrada. Vale para mouse/touchpad (inclusive o app instalado no computador); celular e tablet seguem com a abertura animada. */
-@media (hover: hover) and (pointer: fine) {
-  .splash .sp-o, .splash .sp-gl, .splash .sp-ass { display: none; }
-  .splash .sp-m { animation: none; }
-}
 
 /* ===== Contraste de leitura (v4.19.0, WCAG AA). As cores de status (positivo, atraso, atenção), o cinza de apoio
    e o azul de ação ficavam abaixo de 4,5:1 quando usados como texto no tema claro. Mesma família de cor, só o tom
@@ -3272,38 +3188,6 @@ html.troca-tema *, html.troca-tema *::before, html.troca-tema *::after { transit
 .chart-box svg .ln3 { fill: none; opacity: .16; stroke-linejoin: round; stroke-linecap: round; }
 [data-theme="dark"] .chart-box svg .ln3 { opacity: .28; stroke: #000 !important; }
 
-/* ===== Logomarca animada na abertura (v4.34.0). A página começa idêntica à tela do Android (só o monograma grande).
-   Quando o sistema está de fato carregando a base, o main.js põe a classe "cena": o notebook surge, o monograma pousa
-   na capa do livro fechado e, a partir daí, o js/abertura-livro.js desenha tudo (abrir, folhear, escrever).
-   Sem sessão (login), sem rede ou com movimento reduzido, a cena não é mostrada.
-   --k: tamanho da cena; --mk: monograma na capa (42 unidades) em relação ao monograma da página (96 px, ou 150 no app). ===== */
-.splash { --k: 1; --mk: .4375; }
-html.app .splash { --mk: .28; }
-@media (min-width: 700px) and (min-height: 620px) { .splash { --k: 1.4; } }
-@media (min-width: 1100px) and (min-height: 760px) { .splash { --k: 1.6; } }
-.splash .sp-cena { visibility: hidden; position: absolute; left: 50%; top: calc(50% + var(--y0, 0px)); width: calc(240px * var(--k)); height: calc(200px * var(--k)); margin: calc(-100px * var(--k)) 0 0 calc(-120px * var(--k)); pointer-events: none; }
-.splash.cena .sp-cena { visibility: visible; }
-.splash .sp-cn { position: absolute; inset: 0; opacity: 0; }
-.splash .sp-cn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.splash .sp-cn canvas { position: absolute; left: -10%; top: -25%; width: calc(290px * var(--k)); height: calc(256px * var(--k)); }
-.splash.cena .sp-cn { animation: spEntra .5s cubic-bezier(.2, .7, .2, 1) .1s both; }
-.splash.cena .sp-o { display: none; }
-.splash .sp-m { z-index: 1; }
-/* pousa exatamente sobre o monograma da capa (mesmo tamanho e cor) e só então some: a troca não aparece */
-.splash.cena .sp-m { transform: translate(calc(2.75px * var(--k)), calc(-16px * var(--k) + var(--y0, 0px))) scale(calc(var(--mk) * var(--k))); transition: transform .56s cubic-bezier(.65, 0, .25, 1); animation: spPousa .06s linear .62s both !important; }
-.splash.sai .sp-cena { opacity: 0; transition: opacity .22s ease; }
-@keyframes spPousa { from { opacity: 1; } to { opacity: 0; } }
-@keyframes spEntra { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
-/* celular deitado ou janela baixa: a assinatura sai para não encostar na cena */
-@media (max-height: 540px) { .splash.cena .sp-ass { display: none; } }
-/* App instalado: a tela do Android já mostra o monograma (o Android 12+ sempre desenha o ícone na abertura),
-   então a página continua com ele aceso desde o primeiro quadro, sem acender de novo (evita um piscar na troca). */
-html.app .splash .sp-m { animation: none; }
-/* Monograma em relevo dourado (v4.37.0): imagem pronta por cima do vetor, no mesmo contorno (a folga em volta é a sombra).
-   Se ela não carregar, fica o vetor de sempre. Ao pousar na capa do livro o relevo se desfaz na impressão plana da capa. */
-.splash .sp-m .sp-3d { position: absolute; left: -4.854%; top: -5.51%; width: 109.709%; height: 111.019%; max-width: none; }
-.splash.cena .sp-m .sp-3d { opacity: 0; transition: opacity .26s linear .28s; }
-
 /* ===== Escala tipográfica única (v4.26.0). A auditoria encontrou ~40 tamanhos diferentes (muitos fracionados,
    como 11,52, 12,48, 13,44, 21,6 e 27,36 px), herdados de versões sucessivas. Agora cada papel tem um tamanho:
      10  números em bolhas (contadores)        11  rótulos mínimos (atalhos, barra inferior, selos)
@@ -3416,3 +3300,179 @@ html .nbell .nb-c.mx { font-size: 9.5px !important; }
 .tbl td.act.tx .btn-ghost { white-space: nowrap; }
 @media (max-width: 1000px) { .tbl td.act.tx { white-space: normal; } }
 @media (max-width: 760px) { .tbl.stack td.act.tx { grid-column: 1 / -1; } .tbl.stack tr:has(> td.act.tx) { grid-template-columns: minmax(0, 1fr) auto; } }
+
+/* ===== Marca, papel de parede e abertura institucional (v4.38.0).
+   .fd     papel de parede em camadas (base, painéis e linhas douradas), igual na abertura e no login; parado depois da abertura.
+   .marca  logomarca oficial: monograma em relevo e letras vetorizadas da própria logo. O livro nunca se move.
+           Na horizontal o subtítulo fica em uma linha; na vertical, em duas (as duas composições oficiais da marca).
+   O estado normal de tudo aqui é o final, já parado. A animação só existe enquanto o boot.js mantém "abre" no <html>:
+   se algo falhar, a marca estática está na tela. Só transform e opacity são animados (placa de vídeo). ===== */
+.fd { --u: min(100vw, 177.7vh); position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(60% 75% at 55% 48%, #07254B, #021630 62%, #000D23); }
+.fd i { position: absolute; display: block; }
+.fd .fd-b { inset: 0; background: url(assets/abertura/fundo-h.webp) 0 0 / 100% 100% no-repeat; }
+.fd .fd-sd { right: 0; top: 0; width: calc(var(--u) * .46172); aspect-ratio: 772 / 440; }
+.fd .fd-ie { left: 0; bottom: 0; width: calc(var(--u) * .46651); aspect-ratio: 780 / 511; }
+.fd .fd-p { background: 0 0 / 100% 100% no-repeat; }
+.fd .fd-p.fd-sd { background-image: url(assets/abertura/painel-h-sd.webp); }
+.fd .fd-p.fd-ie { background-image: url(assets/abertura/painel-h-ie.webp); }
+.fd .fd-l { overflow: hidden; }
+.fd .fd-l > i { inset: 0; background: 0 0 / 100% 100% no-repeat; }
+.fd .fd-l.fd-sd > i { background-image: url(assets/abertura/linhas-h-sd.svg); }
+.fd .fd-l.fd-ie > i { background-image: url(assets/abertura/linhas-h-ie.svg); }
+/* luz sobre a linha dourada: repousa no ponto de brilho do papel de parede */
+.fd .fd-g { --gx: 80.8%; --gy: 41.5%; --ga: 32deg; transform-origin: var(--gx) var(--gy); }
+.fd .fd-g.fd-ie { --gx: 34.1%; --gy: 61.7%; --ga: 28deg; }
+.fd .fd-g::before { content: ''; position: absolute; left: var(--gx); top: var(--gy); width: calc(var(--u) * .17); height: calc(var(--u) * .062); transform: translate(-50%, -50%) rotate(var(--ga));
+  background: radial-gradient(closest-side, rgba(255, 226, 168, .5), rgba(236, 178, 104, .2) 38%, rgba(214, 150, 80, .06) 70%, rgba(214, 150, 80, 0)); }
+.marca { --mw: 320px; --e: calc(var(--mw) / 1050); position: relative; width: var(--mw); height: calc(var(--e) * 820); }
+.mk-defs { position: absolute; }
+.marca .mk-f, .marca .mk-a { position: absolute; inset: 0; }
+.marca .mk-a { display: none; }
+.marca .mk-ms { position: absolute; left: calc(var(--e) * 159.8); top: calc(var(--e) * -25.2); width: calc(var(--e) * 727.4); height: calc(var(--e) * 649.5); max-width: none; }
+.marca .mk-ms.mk-vet { left: calc(var(--e) * 192); top: calc(var(--e) * 7); width: calc(var(--e) * 663); height: calc(var(--e) * 585); }
+.marca .mk-tx { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--e) * 900); overflow: visible; fill: #FBF3E2; stroke: none; }
+.marca .mk-2l { display: none; }
+@media (orientation: portrait), (max-width: 500px) {
+  .fd { --u: clamp(60vw, 56.28vh, 100vw); }
+  .fd .fd-b { background-image: url(assets/abertura/fundo-v.webp); }
+  .fd .fd-sd { width: calc(var(--u) * .64931); aspect-ratio: 611 / 480; }
+  .fd .fd-ie { width: calc(var(--u) * .82891); aspect-ratio: 780 / 592; }
+  .fd .fd-p.fd-sd { background-image: url(assets/abertura/painel-v-sd.webp); }
+  .fd .fd-p.fd-ie { background-image: url(assets/abertura/painel-v-ie.webp); }
+  .fd .fd-l.fd-sd > i { background-image: url(assets/abertura/linhas-v-sd.svg); }
+  .fd .fd-l.fd-ie > i { background-image: url(assets/abertura/linhas-v-ie.svg); }
+  .fd .fd-g { --gx: 81.8%; --gy: 64.6%; --ga: 29deg; }
+  .fd .fd-g.fd-ie { --gx: 20.8%; --gy: 52.3%; --ga: 27deg; }
+  .fd .fd-g::before { width: calc(var(--u) * .3); height: calc(var(--u) * .11); }
+  .marca { height: calc(var(--e) * 900); }
+  .marca .mk-1l { display: none; } .marca .mk-2l { display: inline; } .marca div.mk-2l { display: block; }
+}
+
+/* --- abertura --- */
+.splash { position: fixed; inset: 0; z-index: 100; overflow: hidden; display: grid; place-items: center; background: #021630; color: #FBF3E2; transition: opacity .5s cubic-bezier(.4, 0, .2, 1); will-change: opacity; -webkit-tap-highlight-color: transparent; user-select: none; }
+.splash > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.splash .marca { --mw: min(36vw, 64vh, 900px); z-index: 2; }
+@media (orientation: portrait), (max-width: 500px) { .splash .marca { --mw: min(80vw, 50vh, 560px); } }
+.splash .sp-an, .splash .sp-ponte { display: none; }
+.splash.sai { opacity: 0; pointer-events: none; }
+.splash.sai .marca { transform: scale(1.025); transition: transform .5s cubic-bezier(.4, 0, 1, 1); }
+/* entrando com a senha: caminho inverso, a marca volta do login para o centro */
+.splash.volta { background: none; } .splash.volta .fd { display: none; }
+.splash.volta .marca { will-change: transform; transition: transform .7s cubic-bezier(.3, .05, .15, 1); }
+.splash.parado, .splash.parado .marca { transition: none !important; }
+/* indo para o login o papel de parede é o mesmo e está no mesmo lugar: só a marca viaja, até onde o login a mostra */
+.splash.sai.p-login { opacity: 1; background: none; }
+.splash.sai.p-login .fd, .splash.sai.p-login .sp-esp { display: none; }
+.splash.sai.p-login .marca { will-change: transform; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1)); transition: transform .72s cubic-bezier(.3, .05, .15, 1); }
+/* base demorando: um fio dourado discreto abaixo da marca, só depois que a abertura terminou */
+.splash .sp-esp { position: absolute; z-index: 2; left: 50%; top: calc(50% + min(24vh, 17vw, 300px) + 44px); width: 120px; height: 1px; margin-left: -60px; overflow: hidden; opacity: 0; background: rgba(235, 192, 131, .22); transition: opacity .4s; }
+.splash .sp-esp::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255, 226, 168, 0), #EBC083, rgba(255, 226, 168, 0)); transform: translateX(-100%); }
+.splash.espera .sp-esp { opacity: 1; }
+.splash.espera .sp-esp::before { animation: abEspera 1.6s ease-in-out infinite; }
+@media (orientation: portrait), (max-width: 500px) { .splash .sp-esp { top: calc(50% + min(35vw, 22vh, 245px) + 44px); } }
+
+/* --- animação: existe só com html.abre; começa com html.vai (imagens prontas) --- */
+html.abre .splash { --ps: paused; --d: cubic-bezier(.16, 1, .3, 1); }
+html.abre.vai .splash { --ps: running; }
+html.abre .splash .fd-p.fd-sd { --ax: 9%; --ay: -14%; animation: abPainel 1.9s var(--d) .1s both var(--ps); }
+html.abre .splash .fd-p.fd-ie { --ax: -11%; --ay: 13%; animation: abPainel 2.1s var(--d) .4s both var(--ps); }
+/* linhas: a máscara corre pela tela e o conteúdo compensa, então a linha se revela parada no lugar; o conjunto deriva devagar */
+html.abre .splash .fd-l.fd-sd { animation: abDesce 2.2s cubic-bezier(.5, .05, .3, 1) .35s both var(--ps); }
+html.abre .splash .fd-l.fd-sd > i { animation: abDesceI 2.2s cubic-bezier(.5, .05, .3, 1) .35s both var(--ps); }
+html.abre .splash .fd-l.fd-ie { animation: abAvanca 2.2s cubic-bezier(.5, .05, .3, 1) .65s both var(--ps); }
+html.abre .splash .fd-l.fd-ie > i { animation: abAvancaI 2.2s cubic-bezier(.5, .05, .3, 1) .65s both var(--ps); }
+html.abre .splash .fd-g.fd-sd { animation: abLuz-h-sd 2.2s linear .35s both var(--ps); }
+html.abre .splash .fd-g.fd-ie { animation: abLuz-h-ie 2.2s linear .65s both var(--ps); }
+@media (orientation: portrait), (max-width: 500px) {
+  html.abre .splash .fd-g.fd-sd { animation-name: abLuz-v-sd; }
+  html.abre .splash .fd-g.fd-ie { animation-name: abLuz-v-ie; }
+}
+/* órbitas douradas fora de foco, só nos cantos opostos aos painéis (recortes pequenos: camadas do tamanho da tela pesavam no computador) */
+html.abre .splash .sp-an { display: block; position: absolute; z-index: 1; width: 62vmax; height: 26vmax; pointer-events: none; background: 0 0 / 100% 100% no-repeat; }
+html.abre .splash .sp-an1 { left: -4vmax; top: -3vmax; background-image: url(assets/abertura/orbita-a.svg); --r0: -26deg; --r1: -9deg; transform-origin: 78vmax 32vmax; animation: abOrbita 2.6s cubic-bezier(.25, .5, .4, 1) both var(--ps); }
+html.abre .splash .sp-an2 { right: -4vmax; bottom: -3vmax; background-image: url(assets/abertura/orbita-b.svg); --r0: -22deg; --r1: -7deg; transform-origin: -16vmax -6vmax; animation: abOrbita 2.6s cubic-bezier(.25, .5, .4, 1) .25s both var(--ps); }
+html.abre .marca .mk-a { display: block; }
+html.abre .splash .mk-a { animation: abSome .001s linear 3.4s both var(--ps); }
+html.abre .splash .mk-f { animation: abSurge .001s linear 3.4s both var(--ps); }
+/* monograma: M pela esquerda, S pela direita, em máscaras de borda suave; o livro só recebe luz */
+.mk-p, .mk-p > i, .mk-p b, .mk-livro, .mk-b, .mk-b > i, .mk-h { position: absolute; display: block; }
+.mk-p { left: calc(var(--e) * 159.8); top: calc(var(--e) * -25.2); width: calc(var(--e) * 727.4); height: calc(var(--e) * 649.5); }
+.mk-p > i { left: 0; top: 0; width: 160%; height: 100%; -webkit-mask: linear-gradient(100deg, #000 70%, transparent 96%); mask: linear-gradient(100deg, #000 70%, transparent 96%); }
+.mk-p b { left: 0; top: 0; width: 62.5%; height: 100%; background: 0 0 / 100% 100% no-repeat; }
+.mk-s > i { left: auto; right: 0; -webkit-mask-image: linear-gradient(-80deg, #000 70%, transparent 96%); mask-image: linear-gradient(-80deg, #000 70%, transparent 96%); }
+.mk-s b { left: auto; right: 0; }
+.mk-m { --ax: -100%; --bx: 100%; } .mk-s { --ax: 100%; --bx: -100%; }
+html.abre .splash .mk-p > i { animation: abMasc 1.35s cubic-bezier(.45, .05, .2, 1) .6s both var(--ps); }
+html.abre .splash .mk-p b { animation: abMascI 1.35s cubic-bezier(.45, .05, .2, 1) .6s both var(--ps); }
+html.abre .splash .mk-s > i, html.abre .splash .mk-s b { animation-delay: .88s; }
+.mk-livro { background: url(assets/abertura/ms-livro.webp) 0 0 / 100% 100% no-repeat; }
+html.abre .splash .mk-livro { animation: abSurge .8s cubic-bezier(.4, 0, .4, 1) 1.45s both var(--ps); }
+/* nome: cada letra vem de um plano um pouco diferente e desacelera até a posição exata */
+.marca .lt { position: absolute; left: calc(var(--e) * var(--x)); top: calc(var(--e) * var(--y)); width: calc(var(--e) * var(--w)); height: calc(var(--e) * var(--h)); overflow: visible; fill: #FBF3E2; stroke: none; }
+html.abre .splash .mk-n .lt { --z: 1.22; animation: abLetra .95s var(--d) calc(1.5s + var(--i) * .05s) both var(--ps); }
+html.abre .splash .mk-n .lt:nth-child(odd) { --z: 1.12; }
+/* subtítulo: revelação da esquerda para a direita enquanto o espaço entre as letras se abre */
+html.abre .splash .mk-u .lt { animation: abEspaco 1s var(--d) calc(2.05s + var(--i) * .026s) both var(--ps); }
+/* luz de consolidação: um halo largo atrás e um reflexo contido dentro do metal */
+.mk-h { left: -60%; top: -25%; width: 130%; height: 150%; background: radial-gradient(closest-side, rgba(255, 214, 150, .1), rgba(255, 214, 150, .045) 45%, rgba(255, 214, 150, 0)); }
+html.abre .splash .mk-h { animation: abHalo 2.4s cubic-bezier(.4, 0, .3, 1) .75s both var(--ps); }
+.mk-b { overflow: hidden; -webkit-mask: url(assets/marca/monograma-3d.webp) 0 0 / 100% 100% no-repeat; mask: url(assets/marca/monograma-3d.webp) 0 0 / 100% 100% no-repeat; }
+.mk-b > i { left: 0; top: -10%; width: 34%; height: 120%; background: linear-gradient(90deg, rgba(255, 250, 232, 0), rgba(255, 250, 232, .62), rgba(255, 250, 232, 0)); }
+html.abre .splash .mk-b { z-index: 3; animation: none; }
+html.abre .splash .mk-b > i { animation: abReflexo 1.05s cubic-bezier(.45, 0, .35, 1) 2.3s both var(--ps); }
+/* app instalado: a página começa no azul da tela que o próprio aparelho mostra ao abrir (com o monograma, no Android) e escurece para o ambiente da marca */
+html.abre.app .splash .sp-ponte { display: grid; place-items: center; position: absolute; inset: 0; z-index: 4; background: #1F4E9E; pointer-events: none; animation: abApaga .6s cubic-bezier(.4, 0, .5, 1) .04s both var(--ps); }
+.splash .sp-ponte img { display: none; width: 164.6px; height: 146.5px; }
+html.app.android .splash .sp-ponte img { display: block; transform: translateY(-12px); }
+html.app.android.cheia .splash .sp-ponte img { transform: none; }
+/* aparelho modesto: sem órbitas, sem luz correndo e com nome e subtítulo entrando em bloco (12 camadas em vez de 50) */
+html.abre.leve .splash .sp-an, html.abre.leve .splash .mk-h, html.abre.leve .splash .mk-b { display: none; }
+html.abre.leve .splash .mk-n .lt, html.abre.leve .splash .mk-u .lt { animation: none; }
+html.abre.leve .splash .fd-g { animation: abSurge .8s linear 1.4s both var(--ps); }
+html.abre.leve .splash .mk-n { animation: abBloco .9s var(--d) 1.5s both var(--ps); }
+html.abre.leve .splash .mk-u { animation: abBloco .9s var(--d) 2s both var(--ps); }
+
+@keyframes abPainel { from { opacity: 0; transform: translate(var(--ax), var(--ay)); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes abDesce { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes abDesceI { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes abAvanca { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes abAvancaI { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes abOrbita { 0% { opacity: 0; transform: rotate(var(--r0)); } 28% { opacity: .85; } 62% { opacity: .85; } 100% { opacity: 0; transform: rotate(var(--r1)); } }
+@keyframes abMasc { from { transform: translateX(var(--ax)); } to { transform: none; } }
+@keyframes abMascI { from { transform: translateX(calc(var(--bx) * 1.6)); } to { transform: none; } }
+@keyframes abSurge { from { opacity: 0; } to { opacity: 1; } }
+@keyframes abSome { from { opacity: 1; } to { opacity: 0; } }
+@keyframes abApaga { from { opacity: 1; } to { opacity: 0; } }
+@keyframes abLetra { from { opacity: 0; transform: translate(calc(var(--e) * 46), calc(var(--e) * 16)) scale(var(--z)); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes abEspaco { from { opacity: 0; transform: translateX(calc(var(--e) * var(--o))); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes abBloco { from { opacity: 0; transform: translateX(calc(var(--e) * 40)); } to { opacity: 1; transform: none; } }
+@keyframes abHalo { from { opacity: 0; transform: none; } 25% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translateX(70%); } }
+@keyframes abReflexo { from { transform: translateX(-130%) skewX(-16deg); } to { transform: translateX(330%) skewX(-16deg); } }
+@keyframes abEspera { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes abLuz-h-sd { 0.0% { transform: translate(-22.44%, -41.52%) rotate(31.4deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-22.20%, -40.66%) rotate(31.0deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-21.69%, -38.96%) rotate(29.7deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-20.84%, -36.29%) rotate(27.6deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-19.43%, -32.31%) rotate(24.5deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-17.05%, -26.49%) rotate(20.1deg); opacity: 1.00; animation-timing-function: linear; } 30.0% { transform: translate(-13.10%, -18.47%) rotate(14.1deg); opacity: 1.00; animation-timing-function: linear; } 35.0% { transform: translate(-6.54%, -8.05%) rotate(6.2deg); opacity: 1.00; animation-timing-function: linear; } 40.0%, 100% { transform: none; opacity: 1; } }
+@keyframes abLuz-h-ie { 0.0% { transform: translate(-34.04%, -18.61%) rotate(-17.0deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-33.18%, -18.36%) rotate(-16.7deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-31.55%, -17.85%) rotate(-15.8deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-28.83%, -16.91%) rotate(-14.3deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-24.78%, -15.30%) rotate(-12.2deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-19.06%, -12.60%) rotate(-9.2deg); opacity: 1.00; animation-timing-function: linear; } 30.0% { transform: translate(-11.03%, -7.98%) rotate(-5.2deg); opacity: 1.00; animation-timing-function: linear; } 35.0% { transform: translate(-0.61%, -0.49%) rotate(-0.2deg); opacity: 1.00; animation-timing-function: linear; } 40.0%, 100% { transform: none; opacity: 1; } }
+@keyframes abLuz-v-sd { 0.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 30.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 35.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 40.0% { transform: translate(-15.55%, -17.04%) rotate(17.1deg); opacity: 1.00; animation-timing-function: linear; } 45.0% { transform: translate(-6.97%, -6.82%) rotate(10.8deg); opacity: 1.00; animation-timing-function: linear; } 50.0%, 100% { transform: none; opacity: 1; } }
+@keyframes abLuz-v-ie { 0.0% { transform: translate(-20.72%, -9.89%) rotate(-13.6deg); opacity: 0.00; animation-timing-function: linear; } 5.0% { transform: translate(-19.88%, -9.63%) rotate(-13.2deg); opacity: 0.42; animation-timing-function: linear; } 10.0% { transform: translate(-18.21%, -9.08%) rotate(-12.0deg); opacity: 0.83; animation-timing-function: linear; } 15.0% { transform: translate(-15.53%, -8.10%) rotate(-10.3deg); opacity: 1.00; animation-timing-function: linear; } 20.0% { transform: translate(-11.52%, -6.42%) rotate(-7.6deg); opacity: 1.00; animation-timing-function: linear; } 25.0% { transform: translate(-5.72%, -3.49%) rotate(-3.7deg); opacity: 1.00; animation-timing-function: linear; } 30.0%, 100% { transform: none; opacity: 1; } }
+
+/* --- login: mesma marca e mesmo papel de parede da abertura --- */
+.login { position: relative; background: #021630; }
+.login .login-brand, .login .login-card { position: relative; z-index: 1; }
+.login-brand .marca { --mw: min(32vw, 58vh, 560px); }
+@media (max-width: 820px), (orientation: portrait) { .login-brand .marca { --mw: min(56vw, 27vh, 260px); } }
+@media (max-width: 820px) and (orientation: landscape) { .login-brand .marca { --mw: min(40vw, 58vh, 260px); } }
+/* celular pequeno deitado: marca e cartão lado a lado */
+@media (min-width: 500.02px) and (max-width: 820px) and (max-height: 500px) and (orientation: landscape) { .login { grid-template-columns: 1fr 1.3fr; grid-template-rows: auto; } .login-brand { padding: 12px; } .login-brand .marca { --mw: min(34vw, 58vh, 260px); } }
+.login .login-card { background: rgba(255, 255, 255, .95); } /* sobre o azul-marinho, 86% deixava o cartão acinzentado */
+[data-theme="dark"] .login .login-card { background: rgba(21, 32, 54, .9); }
+/* na vertical, marca e cartão descem para o meio quando sobra altura: a marca fica fora das curvas do alto */
+@media (max-width: 820px) and (orientation: portrait) { .login-brand { padding-top: clamp(24px, calc((100vh - 620px) * .42), 220px); } }
+.login.de-abertura .login-brand .marca { visibility: hidden; }
+.login.de-abertura.pousou .login-brand .marca { visibility: visible; }
+.login:not([hidden]) .login-card { animation: lgEnt .7s cubic-bezier(.16, 1, .3, 1) .16s both; }
+.login.coberto:not([hidden]) .login-card { animation: none; opacity: 0; }
+.login.indo .login-card { transition: opacity .3s; opacity: 0; animation: none; }
+@keyframes lgEnt { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .splash, .splash.sai .marca, .splash.sai.p-login .marca { transition: none; } .splash.espera .sp-esp::before { animation-duration: 3.2s; }
+  .login:not([hidden]) .login-card { animation: none; }
+}
