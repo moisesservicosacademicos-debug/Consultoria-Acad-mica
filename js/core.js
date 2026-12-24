@@ -6,7 +6,7 @@ window.CA = window.CA || {};
     url: 'https://teemhlpfcnhfwveedmym.supabase.co',
     key: 'sb_publishable_DQ9AGXIkznhUj_bg-whWFg_YjYlmMtl',
     ws: 'nova_empresa_main',
-    version: '4.39.0',
+    version: '4.39.1',
     poll: 30000
   };
 
@@ -122,8 +122,8 @@ window.CA = window.CA || {};
   }
   function makeApi() {
     if (window.CA_API) return window.CA_API; // usado só no ambiente de teste local
-    var sb = window.supabase.createClient(CFG.url, CFG.key, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ca2_auth', detectSessionInUrl: false }
+    var CHAVE = 'ca2_auth', sb = window.supabase.createClient(CFG.url, CFG.key, {
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: CHAVE, detectSessionInUrl: false }
     });
     function rpcErr(error) {
       var m = (error && (error.message || error.hint || error.details)) || 'Falha de comunicação com o banco.';
@@ -181,7 +181,15 @@ window.CA = window.CA || {};
         var r = await sb.auth.signInWithPassword({ email: email, password: password });
         if (r.error) throw r.error; return r.data.session;
       },
-      signOut: async function () { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} },
+      /* Sair apaga a sessão deste aparelho sempre. Com o acesso vencido e sem rede, a biblioteca tenta renovar antes de sair, desiste
+         e deixa a sessão guardada: ao recarregar com internet, o sistema entrava sem pedir a senha. Aqui a saída no servidor tem até 3 s
+         (nada, sem rede); depois a sessão que estava guardada é apagada, menos se já for outra (a pessoa entrou de novo nesse intervalo). */
+      signOut: async function () {
+        var ler = function () { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } }, antes = ler();
+        var saida = sb.auth.signOut({ scope: 'local' }).catch(function () {});
+        if (navigator.onLine !== false) await Promise.race([saida, new Promise(function (ok) { setTimeout(ok, 3000); })]);
+        if (antes && ler() === antes) try { localStorage.removeItem(CHAVE); } catch (e) {}
+      },
       onAuth: function (fn) { sb.auth.onAuthStateChange(function (ev, s) { fn(ev, s); }); },
       pull: function (after) { return call('consultoria_workspace_pull_v500', { p_workspace_id: CFG.ws, p_after_revision: after == null ? null : after }); },
       mutate: function (ops, mid) { return call('consultoria_workspace_mutate_v500', { p_workspace_id: CFG.ws, p_operations: ops, p_mutation_id: mid, p_device_id: deviceId() }); },
@@ -201,12 +209,13 @@ window.CA = window.CA || {};
   /* ---------- Estado ---------- */
   var S = CA.S = { data: null, revision: null, updatedAt: null, user: null, busy: false, offline: false, lastPull: 0, route: { area: 'painel', sub: '' }, ui: {} };
 
-  CA.pull = async function (full) {
+  // pronta: pedido da base já em andamento (abertura do sistema), usado no lugar de um pedido novo
+  CA.pull = async function (full, pronta) {
     if (!CA.api) return;
     // conferência rápida (a cada 30 s) não pisca o indicador: "Sincronizando…" só aparece se demorar
     var aviso = setTimeout(function () { setSync('busy', 'Sincronizando…'); }, 700);
     try {
-      var r = await CA.api.pull(full || S.revision == null ? null : S.revision);
+      var r = await (pronta || CA.api.pull(full || S.revision == null ? null : S.revision));
       clearTimeout(aviso);
       if (!S.user) return false; // a sessão foi encerrada enquanto o pedido estava no ar
       // uma resposta atrasada nunca substitui uma base mais nova que já está na tela

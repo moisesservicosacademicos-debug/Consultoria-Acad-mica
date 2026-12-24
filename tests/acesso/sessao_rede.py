@@ -19,7 +19,10 @@ def rota(r):
         if est.get('recusa'): return r.fulfill(status=400,headers=CORS,json={'code':'refresh_token_not_found','message':'Invalid Refresh Token: Refresh Token Not Found'})
         return r.fulfill(status=200,headers=CORS,json=ses(int(time.time())+3600))
     if 'logout' in u: est['logout']+=1; return r.fulfill(status=204,headers=CORS)
+    if 'pull_v500' in u: est['pulls']=est.get('pulls',0)+1
+    if 'pull_v500' in u and est.get('nega'): return r.fulfill(status=403,headers=CORS,json={'code':'42501','message':'Acesso administrativo não autorizado.'})
     if 'pull_v500' in u: return r.fulfill(status=200,headers=CORS,json={'changed':True,'workspace':{'data':DATA,'revision':1,'updated_at':'2026-12-23T10:00:00Z'}})
+    if 'acesso_situacao' in u and est.get('semfator'): return r.fulfill(status=200,headers=CORS,json={'exigido':True,'liberado':False,'fator':'f1','prova':False,'email':'t•••@e.dev'})
     if 'acesso_situacao' in u: return r.fulfill(status=200,headers=CORS,json={'liberado':True})
     return r.fulfill(status=200,headers=CORS,json={})
 n=[0,0]
@@ -50,5 +53,29 @@ with sync_playwright() as p:
     # segurança: sessão recusada de verdade pelo servidor continua sendo encerrada
     c,pg=entrar(); est['recusa']=True; pg.evaluate("CA.pull(false).catch(()=>0)"); pg.wait_for_timeout(4000); e=pg.evaluate(E)
     ok(e['login'] and not e['app'] and not e['sessaoGuardada'] and pg.evaluate("CA.S.data===null"),'sessão recusada pelo servidor: encerra e limpa os dados'); c.close()
+    # sair apaga a sessão do aparelho mesmo com o acesso vencido e sem rede (antes, recarregar com internet entrava sem senha)
+    for modo in ('sem rede','rede caiu, mas o navegador não sabe','servidor não responde'):
+        c,pg=entrar()
+        if modo=='sem rede': est['rede']=False; c.set_offline(True)
+        elif modo[0]=='r': est['rede']=False
+        else: c.route('**/logout**',lambda r: None)
+        pg.evaluate("CA.sairDaConta()"); pg.wait_for_timeout(300 if modo=='sem rede' else 3600); g=pg.evaluate("()=>!!localStorage.getItem('ca2_auth')")
+        est['rede']=True; c.set_offline(False); pg.reload(); pg.wait_for_timeout(3500); e=pg.evaluate(E)
+        ok(not g and e['login'] and not e['app'],'sair com %s: sessão apagada e o login volta a ser pedido'%modo); c.close()
+    # sair e entrar de novo logo em seguida não perde a sessão nova
+    c,pg=entrar(); c.route('**/logout**',lambda r: None); pg.evaluate("CA.sairDaConta()"); pg.wait_for_timeout(800); nova=json.dumps(ses(int(time.time())+3500)); pg.evaluate(EXP,nova); pg.wait_for_timeout(3500)
+    ok(pg.evaluate("()=>localStorage.getItem('ca2_auth')")==nova,'entrar de novo durante a saída lenta: a sessão nova é preservada'); c.close()
+    # a base é pedida junto com a conferência do segundo fator (4.39.1): sem "liberado", nada dela pode ficar na página
+    M="()=>({mfa:!document.getElementById('mfaForm').hidden, dados:CA.S.data===null&&CA.S.revision===null, app:document.getElementById('app').hidden, vazio:!document.getElementById('view').textContent.trim(), falhas:window.__f||0})"
+    def abrir(aal,**k):
+        est.update(rede=True,recusa=False,refresh=0,logout=0,nega=False,semfator=False,pulls=0); est.update(k); DATA['clients']=[{'Nome':'Pessoa Fictícia','ID Cliente':'CR-001','_uid':'x'}]
+        x=ses(int(time.time())+3600); x['access_token']=jwt(int(time.time())+3600,aal)
+        c=b.new_context(service_workers='block',bypass_csp=True); c.route('**://teemhlpfcnhfwveedmym.supabase.co/**',rota)
+        c.add_init_script("window.__f=0;addEventListener('unhandledrejection',()=>window.__f++);localStorage.setItem('ca2_auth',%s);localStorage.setItem('ca2_idle_last',String(Date.now()));"%json.dumps(json.dumps(x)))
+        pg=c.new_page(); pg.goto(U); pg.wait_for_timeout(4500); e=pg.evaluate(M); g=pg.evaluate("Object.entries(localStorage).concat(Object.entries(sessionStorage)).some(x=>x[1].includes('Pessoa Fict'))"); n=est['pulls']; c.close(); return e,g,n
+    e,g,n_=abrir('aal2',semfator=True); ok(e['mfa'] and e['dados'] and e['app'] and e['vazio'] and not g and not e['falhas'],'segundo fator não liberado, mesmo com a base respondida: pede o código e descarta a base (%s)'%e)
+    e,g,n_=abrir('aal2',semfator=True,nega=True); ok(e['mfa'] and e['dados'] and e['app'] and not e['falhas'] and n_<=2,'banco recusa a base: pede o código, sem erro solto nem repetição (%d pedidos)'%n_)
+    e,g,n_=abrir('aal1',semfator=True); ok(e['mfa'] and n_==0,'só com a senha (aal1): a base nem é pedida')
+    e,g,n_=abrir('aal2'); ok(not e['app'] and n_==1,'sessão liberada: entra com um único pedido da base (%d)'%n_)
     b.close()
 print('%d verificações aprovadas, %d com falha.'%tuple(n)); raise SystemExit(1 if n[1] else 0)
