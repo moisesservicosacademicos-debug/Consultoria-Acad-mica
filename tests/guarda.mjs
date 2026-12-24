@@ -5,10 +5,9 @@ import { readFileSync as ler, readdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 process.chdir(new URL('..', import.meta.url).pathname);
 const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
-  ['animação do livro na abertura', 'js/main.js', 'js/abertura-livro.js?v='],
-  ['motor da animação do livro', 'js/abertura-livro.js', 'Livro'],
+  ['abertura institucional', 'boot.js', 'window.Abertura'],
+  ['papel de parede da marca', 'index.html', 'class="fd"'],
   ['monograma em relevo na abertura', 'index.html', 'monograma-3d.webp'],
-  ['ondas da abertura', 'index.html', 'sp-o1'],
   ['transições entre telas', 'js/transicoes.js', 'startViewTransition'],
   ['Acessos de portal agrupados por instituição', 'js/views.js', 'porInst'],
   ['aviso de instituição em branco no fim', 'js/views.js', 'Instituição não informada'],
@@ -22,6 +21,8 @@ const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
 ];
 const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
   ['abertura baseada no vídeo (4.35.0)', /ABERTURA_MS|focarLogin/],
+  ['animação do livro na abertura (retirada na 4.38.0)', /abertura-livro|window\.Livro|sp-cena|sp-cn\b/],
+  ['ondas da abertura', /spOnda|sp-o1/],
   ['primeira animação da abertura', /@keyframes (breathe|splash-txt)\b/],
   ['blocos antigos sem uso', /\.(an-d|aq|arg|anl|ap-n|cli-k6|cli-tb|ek-n|evneedle|pnt-bars|pnt-det|pnt-dr)(?![\w-])/]
 ];

@@ -1,145 +1,94 @@
-"""Sequência da abertura (v4.34.0, livro animado). Registra o estado da abertura em TODOS os quadros desde o primeiro
-e confere: a página nasce só com o monograma (igual à tela do Android); a cena nunca aparece no
-caminho do login ou com movimento reduzido; quando aparece, roda inteira e sai com o livro aberto e o texto completo;
-nada pisca. Cenários: abertura a frio, recarga, reabertura do app, base rápida/lenta, login digitado, sem rede.
-Uso: servidor de testes ligado (porta 8099); python3 tests/sistema/abertura.py"""
-import sys
+"""Abertura institucional (v4.38.0). Confere, em todos os tamanhos pedidos: marca inteira na tela, centralizada, sem rolagem
+lateral, login sem cortes nem sobreposição; e o comportamento: toca uma vez, dispensa com toque/tecla, não reinicia ao entrar,
+navegar ou sair, movimento reduzido, aparelho modesto, imagens com falha, rede lenta, segundo plano, sem conteúdo antes do login.
+Uso: servidor de testes ligado (porta 8099); python3 tests/sistema/abertura.py [pasta de imagens]"""
+import sys, os
 from playwright.sync_api import sync_playwright
-URL = 'http://127.0.0.1:8099/'
+URL = 'http://127.0.0.1:8099/'; SAIDA = sys.argv[1] if len(sys.argv) > 1 else None
 ok = falhas = 0
-def chk(nome, cond, extra=''):
+def chk(n, c, x=''):
     global ok, falhas
-    if cond: ok += 1
-    else: falhas += 1; print('FALHOU:', nome, extra)
-
-# registro por quadro + atraso artificial nas chamadas à base (fetch fora dos arquivos estáticos)
-INIT = r'''(() => {
-  const f0 = window.fetch;
-  window.fetch = function (u, o) {
-    const atraso = +(sessionStorage.getItem('teste_atraso') || 0), semRede = sessionStorage.getItem('teste_semrede') === '1';
-    const url = String(u && u.url || u);
-    const estat = /\.(js|css|html|webp|png|svg|woff2?|webmanifest|ico)(\?|$)/.test(url) || url.endsWith('/');
-    if (estat) return f0.apply(this, arguments);
-    if (semRede) return new Promise((_, rej) => setTimeout(() => rej(new TypeError('Failed to fetch')), 30));
-    return new Promise(r => setTimeout(r, atraso)).then(() => f0(u, o));
-  };
-  window.__q = [];
-  const passo = () => {
-    const s = document.getElementById('splash');
-    if (s && document.getElementById('app') && document.getElementById('login')) {
-      const cn = s.querySelector('.sp-cn'), m = s.querySelector('.sp-m');
-      const visCena = cn && getComputedStyle(cn.parentNode).visibility === 'visible' && getComputedStyle(cn.parentNode).display !== 'none' ? +getComputedStyle(cn).opacity : 0;
-      const mo = m ? +getComputedStyle(m).opacity : 0;
-      // na saída: lê o desenho e confere monograma na página esquerda e fim da última linha
-      let fim = null;
-      if (s.classList.contains('sai') && !window.__lido) { window.__lido = 1; const cv = cn && cn.querySelector('canvas');
-        if (cv && s.classList.contains('cena')) { const e = cv.width / 290, x = document.createElement('canvas'); x.width = cv.width; x.height = cv.height; const g = x.getContext('2d'); g.drawImage(cv, 0, 0);
-          const p = (u, v) => Array.from(g.getImageData(Math.round((u + 24) * e), Math.round((v + 50) * e), 1, 1).data), l = p(140, 100.5), f = p(158, 100.5), pg_ = p(60, 120);
-          const azul = k => k[0] > 120 && k[0] < 165 && k[2] > 170; fim = azul(l) && azul(f) && pg_[0] > 235; } }
-      __q.push({ t: performance.now(), oculto: s.hidden, sai: s.classList.contains('sai'), cena: s.classList.contains('cena'), visCena, fim,
-        mw: m ? m.getBoundingClientRect().width : 0, mo,
-        app: !document.getElementById('app').hidden, login: !document.getElementById('login').hidden });
-    }
-    requestAnimationFrame(passo);
-  };
-  requestAnimationFrame(passo);
-})();'''
-
-def analisar(q):
-    """inícios e fins da cena visível, e se ela piscou (apareceu e sumiu antes de uma passada)"""
-    vis = [x for x in q if x['visCena'] > .02 and not x['oculto']]
-    if not vis: return {'cena': False}
-    t_ini = vis[0]['t']; ativos = [x for x in q if x['cena']]
-    fim = max(x['t'] for x in vis)
-    sai = [x for x in q if x['sai']]
-    t_sai = sai[0]['t'] if sai else None
-    lp_sai = any(x['fim'] for x in sai)
-    return {'cena': True, 'dur': (t_sai or fim) - t_ini, 'lpSai': lp_sai, 't_ini': t_ini}
-
-def completo(v): return v is True
-
+    if c: ok += 1
+    else: falhas += 1; print('FALHOU:', n, x)
+PC = [(1280, 720), (1366, 768), (1440, 900), (1920, 1080), (2560, 1440), (3840, 2160), (2560, 1080), (3440, 1440), (1097, 614), (1024, 768), (960, 540)]
+CEL = [(320, 568), (360, 800), (375, 667), (390, 844), (393, 852), (412, 915), (430, 932), (437, 914), (600, 960), (768, 1024), (820, 1180), (1024, 1366), (568, 320), (667, 375), (844, 390), (915, 412), (1180, 820)]
+FORTE = "for (const k of ['hardwareConcurrency', 'deviceMemory']) Object.defineProperty(navigator, k, { get: () => 8 });"
+GRAVA = """(() => { window.__q = []; const p = () => { const s = document.getElementById('splash'), l = document.getElementById('login'), a = document.getElementById('app');
+  if (s && l && a) __q.push({ t: performance.now(), on: !s.hidden, sai: s.classList.contains('sai'), h: document.documentElement.className, login: !l.hidden, app: !a.hidden, op: +getComputedStyle(s).opacity, v: document.getElementById('view') ? document.getElementById('view').textContent.length : 0, z: document.elementFromPoint(5, innerHeight / 2) ? !!document.elementFromPoint(5, innerHeight / 2).closest('#splash') : false }); requestAnimationFrame(p); }; requestAnimationFrame(p); })();"""
+LIVRE = "() => { const s = document.getElementById('splash'), l = document.getElementById('login'); return s && l && s.hidden && !l.hidden; }"
+APP = "() => { const s = document.getElementById('splash'), a = document.getElementById('app'); return s && a && s.hidden && !a.hidden && window.CA && CA.S.data; }"
 with sync_playwright() as p:
-    b = p.chromium.launch()
-    erros = []
-    def ctx(w=390, h=844, mob=True, red=False, app=True):
-        c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob, reduced_motion='reduce' if red else 'no-preference')
-        if app: c.add_init_script("new MutationObserver((m, o) => { if (document.documentElement) { document.documentElement.classList.add('app'); o.disconnect(); } }).observe(document, { childList: true })")
-        c.add_init_script(INIT); return c
-    def pagina(c):
-        pg = c.new_page(); pg.on('pageerror', lambda e: erros.append(str(e))); return pg
-    def logar(pg):
-        pg.goto(URL); pg.wait_for_function("!document.getElementById('login').hidden", timeout=20000)
-        pg.fill('#lgEmail', 't@e.dev'); pg.fill('#lgPass', 'senha-teste'); pg.click('#lgBtn')
-        pg.wait_for_function("window.CA && CA.S.data && !document.getElementById('app').hidden && document.getElementById('splash').hidden", timeout=20000)
-    def ate_fim(pg, alvo):
-        pg.wait_for_function(f"document.getElementById('splash').hidden && !document.getElementById('{alvo}').hidden", timeout=30000)
-        pg.wait_for_timeout(200)
-        return pg.evaluate('__q')
+    b = p.chromium.launch(); erros = []
+    def ctx(w=390, h=844, mob=True, forte=True, **k):
+        c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=mob, has_touch=mob, **k)
+        if forte: c.add_init_script(FORTE)
+        c.add_init_script(GRAVA); return c
+    def pag(c, fala=True):
+        g = c.new_page(); g.on('pageerror', lambda e: erros.append(str(e)))
+        if fala: g.on('console', lambda m: erros.append(m.text) if m.type == 'error' and 'fetching the script' not in m.text else None) # o ambiente de teste não serve o sw.js
+        return g
+    def entrar(g):
+        g.fill('#lgEmail', 't@e.dev'); g.fill('#lgPass', 'senha-teste'); g.click('#lgBtn'); g.wait_for_function(APP, timeout=20000)
 
-    # 1) abertura a frio sem sessão: só monograma, nunca a cena, segue para o login
-    for w, h, mob, nome in ((390, 844, True, 'celular'), (768, 1024, True, 'tablet'), (1440, 900, False, 'computador')):
-        c = ctx(w, h, mob, app=mob); pg = pagina(c); pg.goto(URL); q = ate_fim(pg, 'login')
-        r = analisar(q)
-        chk(f'{nome} sem sessão: cena nunca aparece', not r['cena'], str(r))
-        chk(f'{nome} sem sessão: primeiro quadro só com o monograma grande', q and q[0]['mw'] >= 90, str(q[:1]))
+    # 1) tamanhos: marca na abertura e tela de login
+    for (w, h), mob in [(x, False) for x in PC] + [(x, True) for x in CEL]:
+        c = ctx(w, h, mob); g = pag(c); g.goto(URL); n = f'{w}x{h}'
+        g.wait_for_function("document.documentElement.classList.contains('vai') || !document.documentElement.classList.contains('abre')"); g.evaluate("CA.splash = function () {}"); g.wait_for_timeout(120)
+        r = g.evaluate("""() => { const q = [...document.querySelectorAll('#spMarca .mk-ms, #spMarca .mk-f use')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+          const m = document.getElementById('spMarca').getBoundingClientRect(); return { e: Math.min(...q.map(r => r.left)), d: Math.max(...q.map(r => r.right)), a: Math.min(...q.map(r => r.top)), f: Math.max(...q.map(r => r.bottom)), cx: m.left + m.width / 2, cy: m.top + m.height / 2, w: innerWidth, h: innerHeight, sw: document.documentElement.scrollWidth } }""")
+        chk(n + ': marca inteira com margem', r['e'] >= 12 and r['d'] <= r['w'] - 12 and r['a'] >= 8 and r['f'] <= r['h'] - 8, r)
+        chk(n + ': marca centralizada', abs(r['cx'] - r['w'] / 2) < 1 and abs(r['cy'] - r['h'] / 2) < 1, r); chk(n + ': sem rolagem lateral', r['sw'] <= r['w'], r['sw'])
+        g.wait_for_function(LIVRE, timeout=15000); g.wait_for_timeout(800)
+        l = g.evaluate("""() => { const R = s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }; return { m: R('#lgMarca'), c: R('#loginForm'), b: R('#lgBtn'), w: innerWidth, h: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight } }""")
+        M, C = l['m'], l['c']; chk(n + ': login sem sobreposição', M[2] <= C[0] + 1 or M[3] <= C[1] + 1, l); chk(n + ': login dentro da largura', M[0] >= 0 and C[0] >= 0 and C[2] <= l['w'] and M[2] <= l['w'] and l['sw'] <= l['w'], l)
+        if h >= 560: chk(n + ': botão Entrar à vista', l['b'][3] <= l['h'], l)
+        else: chk(n + ': botão Entrar alcançável', l['b'][3] <= l['sh'] + 1, l)
+        if SAIDA: os.makedirs(SAIDA, exist_ok=True); g.screenshot(path=f'{SAIDA}/login_{n}.png')
         c.close()
 
-    # 2) com sessão: recarga com base rápida, média e lenta; reabertura (nova aba); login digitado
-    c = ctx(); pg = pagina(c); logar(pg)
-    GRANDE = pg.evaluate("document.documentElement.classList.contains('app') ? 140 : 90")
-    print('html:', pg.evaluate("document.documentElement.className"))
-    for atraso in (0, 400, 1500, 5000):
-        pg.evaluate(f"sessionStorage.setItem('teste_atraso','{atraso}')")
-        pg.reload(); q = ate_fim(pg, 'app'); r = analisar(q)
-        primeiro = q[0] if q else {}
-        chk(f'recarga atraso {atraso}: primeiro quadro só monograma grande', primeiro.get('mw', 0) >= GRANDE and primeiro.get('visCena', 1) == 0, str(primeiro))
-        chk(f'recarga atraso {atraso}: monograma aceso desde o primeiro quadro (continua a tela do Android)', primeiro.get('mo', 0) > .99, str(primeiro.get('mo')))
-        if r['cena']:
-            chk(f'recarga atraso {atraso}: cena roda uma passada inteira (≥ 4,2 s)', r['dur'] >= 4200, '%.0f ms' % r['dur'])
-            chk(f'recarga atraso {atraso}: sai com o livro aberto e o texto completo', completo(r['lpSai']), r['lpSai'])
-            chk(f'recarga atraso {atraso}: cena começa depois da tela do Android (≥ 280 ms)', r['t_ini'] >= 280, '%.0f' % r['t_ini'])
-        else:
-            chk(f'recarga atraso {atraso}: base pronta antes da cena, sem cena', atraso < 300, 'base lenta sem cena')
-        # nenhuma piscada: depois que a cena fica visível, ela não some e volta
-        vis = [x['visCena'] > .02 for x in q if not x['sai'] and not x['oculto']]
-        trocas = sum(1 for a_, b_ in zip(vis, vis[1:]) if a_ != b_)
-        chk(f'recarga atraso {atraso}: sem piscadas', trocas <= 1, str(trocas))
-        if atraso >= 1500: chk(f'recarga atraso {atraso}: cena mostrada', r['cena'])
-    # reabertura do app: outra aba com a sessão salva
-    pg.evaluate("sessionStorage.setItem('teste_atraso','800')")
-    pg2 = pagina(c); pg2.add_init_script("sessionStorage.setItem('teste_atraso','800')"); pg2.goto(URL); q = ate_fim(pg2, 'app'); r = analisar(q)
-    chk('reabertura: cena com passada inteira', r['cena'] and r['dur'] >= 4200 and completo(r['lpSai']), str(r))
-    pg2.close()
-    # login digitado: abertura cobre o carregamento sem piscar
-    pg.evaluate("CA.api.signOut()"); pg.evaluate("sessionStorage.setItem('teste_atraso','600')"); pg.reload()
-    pg.wait_for_function("!document.getElementById('login').hidden && document.getElementById('splash').hidden", timeout=20000)
-    pg.evaluate("__q.length = 0; window.__lido = 0")
-    pg.fill('#lgEmail', 't@e.dev'); pg.fill('#lgPass', 'senha-teste'); pg.click('#lgBtn'); q = ate_fim(pg, 'app'); r = analisar(q)
-    chk('login digitado: cena com passada inteira e texto completo', r['cena'] and r['dur'] >= 4200 and completo(r['lpSai']), str(r))
-    # sem rede com sessão: vai para o aviso, sem cena pela metade
-    pg.evaluate("sessionStorage.setItem('teste_semrede','1')"); pg.reload(); q = ate_fim(pg, 'login'); r = analisar(q)
-    msg = pg.evaluate("document.getElementById('login').textContent")
-    chk('sem rede: avisa a falta de conexão', 'conexão' in msg.lower(), msg[:120])
-    chk('sem rede: cena não aparece pela metade', (not r['cena']) or (r['dur'] >= 4200 and completo(r['lpSai'])), str(r))
-    # tentativas automáticas de reconexão não abrem a abertura
-    pg.evaluate("__q.length = 0; window.__lido = 0"); pg.wait_for_timeout(5000)
-    q = pg.evaluate('__q'); chk('reconexão em segundo plano não reabre a abertura', not any(not x['oculto'] for x in q), str(sum(1 for x in q if not x['oculto'])))
-    pg.evaluate("sessionStorage.removeItem('teste_semrede')")
-    c.close()
+    # 2) toca uma vez, some por completo, e não volta ao entrar, navegar, sair ou entrar de novo
+    c = ctx(1440, 900, False); g = pag(c); g.goto(URL); g.wait_for_function(LIVRE, timeout=15000); q = g.evaluate('__q')
+    vai = [x['t'] for x in q if 'vai' in x['h']]; dur = vai[-1] - vai[0]
+    chk('apresentação dura de 3 a 5 s', 3000 <= dur <= 5000, dur); chk('nenhuma animação sobra no login', g.evaluate("(async()=>{await new Promise(r=>setTimeout(r,900));return document.getAnimations().filter(a=>a.playState==='running').length})()") == 0)
+    chk('sem conteúdo do sistema antes do login', all(not x['app'] and x['v'] == 0 for x in q)); chk('abertura cobre a tela do primeiro quadro até a saída', all(x['z'] for x in q if x['on'] and not x['sai']))
+    g.evaluate('__q.length = 0'); entrar(g); g.wait_for_timeout(300)
+    chk('login errado/certo não reinicia a apresentação', not any('abre' in x['h'] for x in g.evaluate('__q')))
+    g.evaluate('__q.length = 0'); rotas = g.evaluate("CA.AREAS.flatMap(a => a.subs.map(s => a.id + '/' + s[0]))")
+    for r in rotas: g.evaluate(f"location.hash = '#/{r}'"); g.wait_for_timeout(120)
+    q = g.evaluate('__q'); chk(f'navegar por {len(rotas)} telas não mostra a abertura', not any(x['on'] or 'abre' in x['h'] for x in q))
+    g.evaluate('__q.length = 0; CA.sairDaConta()'); g.wait_for_function(LIVRE); g.wait_for_timeout(500); q = g.evaluate('__q')
+    chk('sair volta ao login com a marca à vista, sem apresentação', not any('abre' in x['h'] for x in q) and g.evaluate("getComputedStyle(document.querySelector('#lgMarca')).visibility") == 'visible')
+    chk('dados saem da tela ao encerrar a sessão', g.evaluate("document.getElementById('view').textContent.trim().length") == 0)
+    g.fill('#lgEmail', 't@e.dev'); g.fill('#lgPass', 'errada-errada'); g.click('#lgBtn'); g.wait_for_function("!document.getElementById('lgErr').hidden"); chk('senha errada: aviso e login no lugar', g.evaluate(LIVRE)); entrar(g)
+    # 3) sessão já autenticada: apresentação e entrada direta no sistema; toque ou tecla dispensa
+    g.reload(); g.wait_for_function(APP, timeout=15000); q = g.evaluate('__q')
+    chk('sessão salva: apresentação inteira e login nunca aparece', not any(x['login'] for x in q) and any('vai' in x['h'] for x in q))
+    ops = [x['op'] for x in q if x['on']]; chk('saída contínua (opacidade só diminui)', all(b_ <= a_ + .001 for a_, b_ in zip(ops, ops[1:]))); chk('sem intervalo entre abertura e sistema', all(x['app'] for x in q if not x['on']))
+    for gesto in ('toque', 'tecla'):
+        g.reload(); g.wait_for_function("document.documentElement.classList.contains('vai') && window.CA && CA.S.data"); t = g.evaluate('performance.now()')
+        g.mouse.click(700, 450) if gesto == 'toque' else g.keyboard.press('Enter')
+        g.wait_for_function(APP); d = g.evaluate('performance.now()') - t; chk(f'{gesto} dispensa a abertura em menos de 1 s', d < 1000, d)
+    # recarga automática de versão nova não repete a apresentação
+    g.evaluate("sessionStorage.setItem('ca2_sem_abertura', '1')"); g.reload(); g.wait_for_function(APP); chk('recarga automática: sem apresentação', not any('abre' in x['h'] for x in g.evaluate('__q')))
+    g.reload(); g.wait_for_function(APP); chk('recarga comum: apresentação normal', any('vai' in x['h'] for x in g.evaluate('__q')))
+    # segundo plano no meio da abertura
+    g.reload(); g.wait_for_function("document.documentElement.classList.contains('vai')"); g.evaluate("Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"); chk('segundo plano encerra a apresentação', not g.evaluate('Abertura.ativa()'))
+    g.evaluate("Object.defineProperty(document, 'visibilityState', { get: () => 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"); g.wait_for_function(APP); chk('volta do segundo plano sem repetir', not g.evaluate("document.documentElement.classList.contains('abre')"))
+    # base lenta: marca parada, fio discreto e nada de conteúdo
+    g.add_init_script("const f0 = window.fetch; window.fetch = (u, o) => /pull/.test(u) ? new Promise(r => setTimeout(r, 6500)).then(() => f0(u, o)) : f0(u, o)"); g.reload(); g.wait_for_function("document.getElementById('splash').classList.contains('espera')", timeout=15000)
+    chk('base lenta: aviso discreto depois da apresentação', g.evaluate("!document.documentElement.classList.contains('abre') && document.getElementById('app').hidden")); g.wait_for_function(APP, timeout=20000); c.close()
 
-    # 3) computador e tablet com sessão: a mesma cena; movimento reduzido: nunca; sem Worker gráfico: o mesmo desenho na página
-    for nome, kw, sem in (('computador', dict(w=1440, h=900, mob=False, app=False), ''), ('tablet', dict(w=768, h=1024), ''), ('sem worker', dict(), 'delete HTMLCanvasElement.prototype.transferControlToOffscreen'), ('worker falha', dict(), 'window.Worker = function () { throw new Error("x") }')):
-        c = ctx(**kw); sem and c.add_init_script(sem); pg = pagina(c); logar(pg); pg.evaluate("sessionStorage.setItem('teste_atraso','1500')")
-        pg.reload(); q = ate_fim(pg, 'app'); r = analisar(q); chk(f'{nome}: cena inteira', r['cena'] and r['dur'] >= 4200 and completo(r['lpSai']), str(r)); c.close()
-    # motor indisponível: entra direto, sem cena e sem travar
-    c = ctx(); pg = pagina(c); logar(pg); c.route('**/abertura-livro.js*', lambda r_: r_.abort()); pg.evaluate("sessionStorage.setItem('teste_atraso','1500')")
-    pg.reload(); q = ate_fim(pg, 'app'); chk('motor indisponível: entra sem cena', not analisar(q)['cena']); c.close()
-    for nome, kw in (('reduzido', dict(red=True)),):
-        c = ctx(**kw); pg = pagina(c); logar(pg); pg.evaluate("sessionStorage.setItem('teste_atraso','1500')")
-        pg.reload(); q = ate_fim(pg, 'app'); r = analisar(q)
-        chk(f'{nome}: sem cena', not r['cena'], str(r))
-        c.close()
-    chk('sem erros de JavaScript', not erros, str(erros[:3]))
-    b.close()
-print(f'abertura: {ok}/{ok + falhas}')
-sys.exit(1 if falhas else 0)
+    # 4) movimento reduzido, aparelho modesto, falhas
+    c = ctx(reduced_motion='reduce'); g = pag(c); g.goto(URL); g.wait_for_function(LIVRE, timeout=5000); q = g.evaluate('__q'); chk('movimento reduzido: sem apresentação', not any('abre' in x['h'] for x in q)); c.close()
+    c = ctx(forte=False); c.add_init_script("Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 })"); g = pag(c); g.goto(URL); g.wait_for_function("document.documentElement.classList.contains('vai')"); n = g.evaluate("document.getAnimations().filter(a => a.effect.target.closest('#splash')).length"); chk('aparelho modesto: versão leve (até 18 animações)', g.evaluate("document.documentElement.classList.contains('leve')") and n <= 18, n); g.wait_for_function(LIVRE); c.close()
+    c = ctx(); g = pag(c, False); c.route('**/assets/**', lambda r: r.abort()); g.goto(URL); g.wait_for_function(LIVRE, timeout=15000); g.wait_for_timeout(300)
+    chk('todas as imagens falham: nome da marca visível, login utilizável', g.evaluate("document.querySelector('#lgMarca use').getBoundingClientRect().width > 5 && !document.getElementById('lgBtn').disabled")); c.close()
+    c = ctx(); g = pag(c, False); c.route('**/monograma-3d.webp', lambda r: r.abort()); g.goto(URL); g.wait_for_function(LIVRE, timeout=15000); g.wait_for_timeout(300)
+    chk('relevo falha: entra o vetor original', g.evaluate("(i => !!i && /monograma-ms/.test(i.src) && i.naturalWidth > 0)(document.querySelector('#spMarca .mk-ms'))")); c.close()
+    c = ctx(); g = pag(c, False); c.route('**/boot.js*', lambda r: r.abort()); g.goto(URL); g.wait_for_function(LIVRE, timeout=8000); chk('sem o boot.js: marca estática e acesso normal', True); c.close()
+    # 5) rotação e teclado virtual
+    c = ctx(); g = pag(c); g.goto(URL); g.wait_for_function(LIVRE, timeout=15000)
+    for w, h, n in ((844, 390, 'deitado'), (390, 844, 'em pé'), (390, 480, 'teclado aberto')):
+        g.set_viewport_size({'width': w, 'height': h}); g.wait_for_timeout(250); g.focus('#lgPass'); s = g.evaluate("(() => { const r = document.getElementById('lgPass').getBoundingClientRect(); return [r.top, r.bottom, innerHeight, document.documentElement.scrollWidth, innerWidth] })()"); chk(f'{n}: campo alcançável e sem rolagem lateral', s[0] >= 0 and s[1] <= s[2] and s[3] <= s[4], s)
+    c.close(); chk('sem erros no console', not erros, erros[:4]); b.close()
+print(f'abertura: {ok}/{ok + falhas}'); sys.exit(1 if falhas else 0)
