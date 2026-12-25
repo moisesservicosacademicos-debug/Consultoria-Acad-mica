@@ -115,7 +115,7 @@
     ponto(); var d = D(), h = d.hoje.slice(0, 7), ym = mesSel(d), G = E.diagnostico(d, ym), dias = CA.days(d.hoje, CA.monthEnd(h)), px = CA.ymAdd(h, 1);
     var sub = { passado: 'Mês encerrado: resultados registrados.', atual: 'Mês em andamento, até ' + dbr(d.hoje).slice(0, 5) + '.', futuro: 'Mês futuro: os números são projeções.' }[G.tempo];
     var out = head('Planejamento estratégico', sub, navMes(ym, h));
-    if (ym === h && dias <= 10 && !E.planoDe(d, px)) out += '<button type="button" class="pe-dica" data-act="esMes" data-v="' + px + '">' + ic('cal') + '<span>' + (dias === 0 ? CA.MES[+h.slice(5) - 1] + ' termina hoje' : 'Faltam ' + dias + (dias === 1 ? ' dia' : ' dias') + ' para ' + mesNome(h) + ' acabar') + '. <b>Definir a estratégia de ' + mesNome(px) + '</b></span>' + ic('chev') + '</button>';
+    if (ym === h && dias <= 10 && !E.planoDe(d, px)) out += '<button type="button" class="pe-dica" data-act="esMes" data-v="' + px + '">' + ic('cal') + '<span>' + (dias === 0 ? CA.MES[+h.slice(5) - 1] + ' termina hoje' : (dias === 1 ? 'Falta 1 dia' : 'Faltam ' + dias + ' dias') + ' para ' + mesNome(h) + ' acabar') + '. <b>Definir a estratégia de ' + mesNome(px) + '</b></span>' + ic('chev') + '</button>';
     return '<div class="pe">' + out + blDiag(d, G) + blEstr(d, G) + blPlano(d, G) + blAcomp(d, G) + blConf(d) + '</div>';
   };
 
