@@ -919,6 +919,12 @@
               var e2 = err(m); e2.textContent = 'Já existe ' + nome + ' de ' + brl(v) + ' em ' + dbr(d) + '. Se for outra despesa igual, toque de novo para lançar.'; e2.hidden = false;
               b.disabled = false; b.textContent = 'Lançar mesmo assim'; return;
             }
+            var rj = CA.despRecorrenteNoMes && CA.despRecorrenteNoMes(data, nome, d);
+            if (rj && m.getAttribute('data-ok') !== sig) {
+              m.setAttribute('data-ok', sig);
+              var e3 = err(m); e3.textContent = nome + ' já foi lançada sozinha em ' + dbr(rj.Data) + ', no valor de ' + brl(num(rj['Despesa/Custo'])) + ' (despesa recorrente). Se for outra despesa, toque de novo para lançar.'; e3.hidden = false;
+              b.disabled = false; b.textContent = 'Lançar mesmo assim'; return;
+            }
             var ts = CA.ts(), mi = +d.slice(5, 7) - 1, uid = 'financeEntries_web_despesa_' + CA.slug(nome) + '_' + CA.stamp8(d) + '_' + Math.round(v) + '_' + CA.rnd(4);
             var obs = nome + ' paga via ' + f + ' em ' + dbr(d) + '.' + (val(m, 'dO') ? ' ' + val(m, 'dO') : '');
             var fe = Object.assign({ _uid: uid, ID: CA.maxNum(data.financeEntries, 'ID') + 1, Ano: +d.slice(0, 4), Data: d, 'Mês': MES[mi], 'Mês Nº': mi + 1, Status: 'Pago', 'Serviço': nome, 'Despesa/Custo': v, 'Valor Líquido': -v, 'Receita Recebida': 0, 'Taxas/Descontos': 0, 'Tipo da Despesa': CA.DESP_FIXAS.indexOf(nome) >= 0 ? 'Fixa' : 'Variável', 'Grupo da Despesa': g, 'Observações': obs, 'Forma de Pagamento': f, 'Considerar no DRE?': 1, 'Natureza do Movimento': 'Operacional', 'Classificação Financeira': 'Despesa operacional', _createdAt: ts, _editedAt: ts }, CA.creator());
@@ -932,7 +938,7 @@
   async function undoDespesa(uid) {
     var f = findBy(CA.M().fin, 'uid', uid); if (!f) { CA.toast('Despesa não encontrada.', true); return; }
     if (f.link) { CA.toast('Este lançamento está ligado a um recebimento. Estorne pelo recebimento.', true); return; }
-    if (!(await CA.confirm('Estornar despesa', 'Vou apagar <b>' + esc(f.desc) + '</b> de ' + brl(f.desp) + ' paga em ' + dbr(f.data) + '.', 'Estornar', true))) return;
+    if (!(await CA.confirm('Estornar despesa', 'Vou apagar <b>' + esc(f.desc) + '</b> de ' + brl(f.desp) + ' paga em ' + dbr(f.data) + '.' + (CA.despAuto && CA.despAuto(f.r) ? ' É um lançamento automático: ele sai de todos os cálculos, não volta a ser criado, e os próximos meses continuam normalmente.' : ''), 'Estornar', true))) return;
     try {
       var data = await CA.fresh(), r = recordOf(data, 'financeEntries', uid); if (!r) fail('A despesa já não existe na base.');
       if (r._linkDs || num(r['Receita Recebida']) > 0) fail('Este lançamento não é uma despesa avulsa.');
@@ -1010,6 +1016,8 @@
         + field('lV', 'Valor potencial', money('lV', c ? c.valor : ''))
         + field('lSt', 'Etapa', sel('lSt', opts(CA.FUNIL, c ? (CA.FUNIL.indexOf(c.status) >= 0 ? c.status : 'Novo contato') : 'Novo contato')))
         + field('lI', 'Interesse', sel('lI', opts(['Frio', 'Morno', 'Quente', 'Muito quente'], c ? c.nivel : 'Morno')))
+        + field('lOr', 'De onde veio', sel('lOr', opts([['', 'Não informado']].concat(window.ESTRATEGIA.CANAIS), c ? c.origem : '')))
+        + field('lCa', 'Campanha', sel('lCa', opts([['', 'Nenhuma']].concat(CA.campanhasAbertas ? CA.campanhasAbertas(c && c.campanha) : []), c ? c.campanha : '')))
         + field('lC', 'Data do contato', inp('lC', 'date', c ? c.contato : CA.today())) + '<div id="lfBox">' + field('lF', 'Próximo retorno', inp('lF', 'date', c ? c.follow : '')) + '</div>'
         + '<div class="full" id="lmBox">' + field('lM', 'Motivo do retorno', inp('lM', 'text', c ? c.motivo : '', ' maxlength="160" placeholder="Opcional: o que falar no retorno"')) + '</div>'
         + field('lO', 'Observações', txt('lO', c ? c.obs : ''), 'full') + '</div>' + (c ? historicoRetornos(c.r) : '') + ERR,
@@ -1028,7 +1036,7 @@
             else rec = Object.assign({ _uid: 'crm_web_' + CA.slug(nome) + '_' + CA.rnd(5), _clientKey: CA.chaveCli(nome, tel), _createdAt: ts }, CA.creator());
             var dC = val(m, 'lC'), fNovo = encerrado() ? '' : val(m, 'lF');
             if (c && fNovo !== CA.normDate(rec['Próximo follow-up'])) anotarRetorno(rec, encerrado() ? 'Negociação encerrada' : fNovo ? 'Reagendado' : 'Retirado', fNovo, '', ts);
-            Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': fNovo, 'Motivo do retorno': fNovo ? val(m, 'lM') : '', 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
+            Object.assign(rec, { Nome: nome, WhatsApp: tel ? CA.telFmt(tel) : '', 'Serviço de interesse': val(m, 'lS'), 'Valor potencial': isNaN(vv) ? 0 : vv, 'Status comercial': st, 'Etapa do funil': st === 'Convertido/Fechado' ? 'Fechado' : st === 'Perdido' ? 'Perdido' : 'Negociação', 'Nível de interesse': val(m, 'lI'), 'Data do contato': dC, 'Próximo follow-up': fNovo, 'Motivo do retorno': fNovo ? val(m, 'lM') : '', 'Origem do contato': val(m, 'lOr'), _campanhaUid: val(m, 'lCa'), 'Observações': val(m, 'lO'), Ano: CA.isISO(dC) ? +dC.slice(0, 4) : '', 'Mês': CA.isISO(dC) ? MES[+dC.slice(5, 7) - 1] : '', 'Data de fechamento': st === 'Convertido/Fechado' ? (rec['Data de fechamento'] || CA.today()) : (rec['Data de fechamento'] || '') }, CA.editor(ts));
             await CA.commit([{ type: 'upsert', dataset: 'crm', uid: rec._uid, record: rec }], 'crm', c ? 'Contato atualizado.' : 'Contato adicionado.');
             CA.closeLayers();
             if (st === 'Convertido/Fechado') await avisarCliente(rec._uid);

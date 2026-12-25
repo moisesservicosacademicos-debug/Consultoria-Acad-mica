@@ -65,15 +65,18 @@ async function rpc(uid, fn, args) {
 async function workspace() { var r = await pool.query("select data, revision, updated_at from public.app_workspace where id = 'nova_empresa_main'"); return r.rows[0]; }
 
 /* Mesma lista de conjuntos aceitos pelo motor oficial (public.consultoria_workspace_mutate_v496,
-   com 'resources' da migração 20261213180000_central_recursos.sql e 'notificationReads' da 20261221100000_notificacoes_lidas.sql). Conjunto fora da lista: o banco
+   com 'resources' da migração 20261213180000_central_recursos.sql 'notificationReads' da 20261221100000_notificacoes_lidas.sql e os dois últimos da 20261225150000_planejamento_conjuntos.sql). Conjunto fora da lista: o banco
    ignora a operação e a conferência final falha; aqui a gravação é recusada do mesmo jeito. */
-var CONJUNTOS = ['clients', 'serviceCatalog', 'crm', 'access', 'schedules', 'deadlines', 'recurringClients', 'recurringPayments', 'services', 'servicePayments', 'financeEntries', 'whatsappManualHistory', 'portals', 'resources', 'notificationReads'];
+var CONJUNTOS = ['clients', 'serviceCatalog', 'crm', 'access', 'schedules', 'deadlines', 'recurringClients', 'recurringPayments', 'services', 'servicePayments', 'financeEntries', 'whatsappManualHistory', 'portals', 'resources', 'notificationReads', 'recurringExpenses', 'strategy'];
 function aplicarOps(d, ops) {
   var conf = [];
   ops.forEach(function (o) {
     if ((o.type === 'upsert' || o.type === 'delete') && CONJUNTOS.indexOf(o.dataset) < 0) throw new Error('A alteração foi processada, mas a conferência final do registro não correspondeu ao pedido.');
     if (o.type === 'upsert' || o.type === 'delete') {
       var a = Array.isArray(d[o.dataset]) ? d[o.dataset] : (d[o.dataset] = []), k = a.findIndex(function (x) { return x && x._uid === o.uid; });
+      var mt = d.meta || (d.meta = {}), mortos = mt.deletedRecordsV496 || (mt.deletedRecordsV496 = {}), ch = o.dataset + ':' + o.uid; // lançamento excluído não volta, como no motor oficial (nos demais conjuntos os testes recriam registros de propósito)
+      if (o.type === 'upsert' && k < 0 && o.dataset === 'financeEntries' && mortos[ch]) throw new Error('Este registro já foi excluído e não pode ser recriado automaticamente por uma cópia antiga do sistema.');
+      if (o.type === 'delete' && k >= 0) mortos[ch] = { dataset: o.dataset, uid: o.uid };
       if (o.type === 'upsert') { if (k >= 0) a[k] = o.record; else a.push(o.record); conf.push({ type: 'upsert', dataset: o.dataset, uid: o.uid, record: o.record }); }
       else { if (k >= 0) a.splice(k, 1); conf.push({ type: 'delete', dataset: o.dataset, uid: o.uid }); }
     } else if (o.type === 'set_top') { d[o.key] = o.value; conf.push({ type: 'set_top', key: o.key, exists: true, value: o.value }); }

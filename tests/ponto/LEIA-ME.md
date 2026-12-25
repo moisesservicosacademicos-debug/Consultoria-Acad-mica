@@ -35,3 +35,9 @@ troca só a conexão (`window.CA_API`). Para simular falha de rede: `/__teste/re
 - Testes: `python3 tests/pwa/servir.py . 8202 &` (servidor com os cabeçalhos do vercel.json) e, com o ambiente de dev no ar,
   `python3 tests/pwa/pwa.py`.
 - Versão: a mesma em `js/core.js`, nos `?v=` do `index.html` e em `VERSAO` do `sw.js` (o teste confere).
+
+## Planejamento Estratégico e despesas recorrentes
+
+- Contas: `node tests/estrategia.test.js`.
+- Rotina do banco, numa base vazia: `psql -v ON_ERROR_STOP=1 -d <base> -f tests/sistema/recorrentes.sql`.
+- Telas: `python3 tests/sistema/planejamento.py`, com o servidor de testes ligado. Ele instala a rotina no Postgres local e devolve a base como estava.

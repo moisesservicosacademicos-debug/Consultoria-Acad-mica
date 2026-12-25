@@ -249,7 +249,7 @@
   function openMenu() {
     var mn = $('menu'), dark = document.documentElement.getAttribute('data-theme') === 'dark', priv = document.documentElement.hasAttribute('data-private');
     mn.innerHTML = '<div class="who"><b>' + esc((S.user && S.user.email) || 'Administrador') + '</b>Revisão da base ' + esc(S.revision == null ? '—' : S.revision) + ' · versão ' + CA.CFG.version + '</div>'
-      + '<a href="#/agenda" class="m-only">' + ic('cal') + 'Agenda</a><a href="#/ponto/hoje" class="m-only">' + ic('clock') + 'Ponto e horas</a><a href="#/produtividade" class="m-only">' + ic('gauge') + 'Produtividade</a><a href="#/crm" class="m-only">' + ic('target') + 'CRM</a><a href="#/recursos" class="m-only">' + ic('grid') + 'Central de Recursos</a>'
+      + '<a href="#/agenda" class="m-only">' + ic('cal') + 'Agenda</a><a href="#/ponto/hoje" class="m-only">' + ic('clock') + 'Ponto e horas</a><a href="#/produtividade" class="m-only">' + ic('gauge') + 'Produtividade</a><a href="#/crm" class="m-only">' + ic('target') + 'CRM</a><a href="#/estrategia" class="m-only">' + ic('rota') + 'Planejamento estratégico</a><a href="#/recursos" class="m-only">' + ic('grid') + 'Central de Recursos</a>'
       + '<button data-m="theme">' + ic(dark ? 'sun' : 'moon') + (dark ? 'Modo claro' : 'Modo escuro') + '</button>'
       + '<button data-m="priv">' + ic('eye') + (priv ? 'Mostrar valores' : 'Ocultar valores') + '</button>'
       + '<button data-m="refresh">' + ic('refresh') + 'Atualizar a base</button>'

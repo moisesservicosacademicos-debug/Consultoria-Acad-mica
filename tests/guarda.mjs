@@ -22,7 +22,10 @@ const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
   ['concluir e reagendar retorno', 'js/actions.js', 'formRetorno'],
   ['protocolo permanente de qualidade', 'CLAUDE.md', 'Protocolo permanente de qualidade'],
   ['sair apaga a sessão do aparelho', 'js/core.js', 'removeItem(CHAVE)'],
-  ['falta de rede não encerra a sessão', 'js/core.js', 'AuthRetryableFetchError']
+  ['falta de rede não encerra a sessão', 'js/core.js', 'AuthRetryableFetchError'],
+  ['despesas recorrentes (4.41)', 'js/recorrentes.js', "VIEWS['financeiro/recorrentes']"],
+  ['planejamento estratégico (4.41)', 'js/estrategia.js', "V['estrategia/visao']"],
+  ['origem do contato no CRM (4.41)', 'js/actions.js', "'Origem do contato'"]
 ];
 const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
   ['categoria "eventual" escrita na tela (virou "pontual" na 4.40.1; internamente continua igual)', /'Eventua(l|is)'|Serviços eventuais|Novos eventuais|' eventuais'|'eventual', 'Serviço eventual'|Cliente eventual:|' event\.[)<]/],
