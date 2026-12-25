@@ -1,4 +1,4 @@
--- PENDENTE DE AUTORIZAÇÃO (não aplicada).
+-- APLICADA em produção em 25/12/2026, com autorização do proprietário.
 -- Despesas recorrentes (4.41.0): rotina do banco que lança cada despesa no dia do vencimento, com o aplicativo fechado.
 -- Cria uma função interna e um agendamento. Não altera tabelas, políticas (RLS) nem funções existentes.
 --

@@ -1,4 +1,4 @@
--- PENDENTE DE AUTORIZAÇÃO (não aplicada).
+-- APLICADA em produção em 25/12/2026, com autorização do proprietário.
 -- Planejamento Estratégico e despesas recorrentes (4.41.0): libera os conjuntos "recurringExpenses" e "strategy"
 -- no motor oficial de gravação. Alteração única e não destrutiva: acrescenta os dois nomes à lista de conjuntos aceitos por
 -- public.consultoria_workspace_mutate_v496. Nenhuma tabela, política (RLS), permissão ou dado existente muda.
