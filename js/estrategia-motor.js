@@ -278,20 +278,24 @@
   }
 
   /* ---------- Necessidade do mês e catálogo ---------- */
-  function necessidade(D) {
-    var ym = D.hoje.slice(0, 7), a = ym + '-01', b = fimMes(ym), meta = metaDe(D, 'receita', ym), o = { ym: ym, dias: dif(D.hoje, b) + 1, origem: meta ? 'definida' : null, alvo: meta ? meta.valor : null };
+  function necessidade(D, mes) {
+    var ymH = D.hoje.slice(0, 7), ym = mes || ymH, fut = ym > ymH, a = ym + '-01', b = fimMes(ym), meta = metaDe(D, 'receita', ym), o = { ym: ym, futuro: fut, dias: dif(fut ? a : D.hoje, b) + 1, origem: meta ? 'definida' : null, alvo: meta ? meta.valor : null };
     if (!meta) { // sem meta mensal: referência calculada a partir da meta maior, sempre identificada como cálculo
       var y = ym.slice(0, 4), m = +ym.slice(5), cands = [y + '-T' + Math.ceil(m / 3), y + '-S' + (m <= 6 ? 1 : 2), y];
       for (var i = 0; i < cands.length && !o.origem; i++) {
         var q = metaDe(D, 'receita', cands[i]); if (!q) continue;
-        var P = periodo(q.periodo), S = base(D).S, falta = q.valor - receitaEntre(D, P.a, add(a, -1)), rest = P.meses.filter(function (k) { return k >= ym; });
+        var P = periodo(q.periodo), S = base(D).S, falta = q.valor - receitaEntre(D, P.a, fut ? D.hoje : add(a, -1)), rest = P.meses.filter(function (k) { return k >= (fut ? (P.meses[0] > ymH ? P.meses[0] : ymH) : ym); });
         o.alvo = r2(Math.max(0, falta) * idxMes(S, ym) / soma(rest, function (k) { return idxMes(S, k); })); o.origem = 'calculada'; o.de = P.nome; o.metaDe = q.valor;
       }
     }
-    o.recebido = receitaEntre(D, a, D.hoje);
-    var rec = base(D).rec.taxa; o.mensAberto = r2(soma(ativosHoje(D), function (x) { return ehData(x.prox) && x.prox <= b ? x.aberto : 0; }));
-    o.mensEsperado = r2(o.mensAberto * (rec == null ? 1 : rec));
-    o.contratado = r2(soma(D.serv, function (s) { return !s.cancel ? s.saldo : 0; }));
+    o.recebido = fut ? 0 : receitaEntre(D, a, D.hoje);
+    if (fut) { // mês que ainda não começou: mensalidades pela projeção de referência; contratado, só o que tem pagamento marcado para ele
+      var pr = projetar(D, 'ref', ym).filter(function (x) { return x.ym === ym; })[0]; o.mensAberto = o.mensEsperado = pr.mens; o.contratado = pr.contratado;
+    } else {
+      var rec = base(D).rec.taxa; o.mensAberto = r2(soma(ativosHoje(D), function (x) { return ehData(x.prox) && x.prox <= b ? x.aberto : 0; }));
+      o.mensEsperado = r2(o.mensAberto * (rec == null ? 1 : rec));
+      o.contratado = r2(soma(D.serv, function (s) { return !s.cancel ? s.saldo : 0; }));
+    }
     if (o.alvo == null) return o;
     o.falta = r2(Math.max(0, o.alvo - o.recebido)); o.faltaNovo = r2(Math.max(0, o.falta - o.mensEsperado - o.contratado));
     return o;
@@ -437,87 +441,238 @@
     atraso: { nome: 'mensalidades em atraso', estoque: true, menor: true, f: function (D) { return atrasados(D).length; } },
     parados: { nome: 'contatos abertos sem retorno marcado', estoque: true, menor: true, f: function (D) { return parados(D).length; } },
     saldoEntregue: { nome: 'saldo de serviços já entregues', estoque: true, menor: true, dinheiro: true, f: function (D) { return r2(soma(entreguesDevendo(D), function (s) { return s.saldo; })); } },
+    saidas: { nome: 'mensalistas que saíram ou pausaram', menor: true, limite: true, f: function (D, a, b) { return movimento(D, a, b).saidas; } },
+    despesas: { nome: 'despesas lançadas', dinheiro: true, menor: true, limite: true, f: function (D, a, b) { return despEntre(D, a, b); } },
     grupo: { nome: 'membros no grupo', estoque: true, f: function (D) { return grupoEm(D, D.hoje); } }
   };
-  function medir(D, k, a, b) { var m = MEDIDAS[k]; return m ? m.f(D, a, b < D.hoje ? b : D.hoje) : null; }
+  function medir(D, k, a, b) { var m = MEDIDAS[k]; if (m && !m.estoque && a > D.hoje) return 0; return m ? m.f(D, a, b < D.hoje ? b : D.hoje) : null; }
 
-  /* ---------- Recomendações ----------
-     Cada regra só fala quando os dados sustentam. O texto cita os números usados. "regra" identifica a ideia; "chave", a ideia no mês. */
-  function recomendar(D) {
-    var B = base(D), h = D.hoje, ym = h.slice(0, 7), fim = fimMes(ym), out = [], tu = taxaUsada(D), nec = necessidade(D), rest = dif(h, fim) + 1;
-    var prazo = function (n) { return add(h, n); }, semanas = Math.max(1, Math.round(rest / 7));
-    var por = function (r) { r.chave = r.regra + '|' + ym; r.inicio = h; if (!r.ate) r.ate = prazo(14); r.base = MEDIDAS[r.medida].estoque ? medir(D, r.medida, h, h) : 0; out.push(r); };
-    var mm = metaDe(D, 'mensalistas', ym), am = mm && avaliarMeta(D, mm), px = !mm && metas(D).filter(function (m) { return m.indicador === 'mensalistas' && periodo(m.periodo).tipo === 'mes' && m.periodo > ym; }).sort(function (a, b) { return a.periodo < b.periodo ? -1 : 1; })[0];
-    if (!am && px && dif(h, px.periodo + '-01') <= 31) am = avaliarMeta(D, px);
+  /* ---------- Ações recomendadas para um mês ----------
+     Cada regra só fala quando os dados sustentam e cita os números usados. "regra" identifica a ideia; "chave", a ideia no mês.
+     acao = o que fazer, em uma frase; passos = como executar. Pendências de hoje (cobranças, retornos) só entram no mês atual. */
+  function comoDivulgar(D) { // canais em uso na consultoria: o melhor medido na frente; sem medição, divide para poder comparar
+    var m = melhorCanal(D); return m ? 'Comece por ' + m.canal + ', que converte ' + pc(m.conv.taxa) + ' dos contatos medidos.' : 'Divida metade entre indicações e Status no WhatsApp e metade nos grupos do Telegram, marcando a origem no CRM: ainda não há medição que aponte o melhor canal.';
+  }
+  function recomendar(D, mes) {
+    var ymH = D.hoje.slice(0, 7), ym = mes || ymH, fut = ym > ymH, B = base(D), h = fut ? ym + '-01' : D.hoje, fim = fimMes(ym), out = [], tu = taxaUsada(D), nec = necessidade(D, ym), rest = dif(h, fim) + 1; if (ym < ymH) return [];
+    var prazo = function (n) { return add(h, n); }, semanas = Math.max(1, Math.round(rest / 7)), at0 = ativosHoje(D);
+    var por = function (r) { r.chave = r.regra + '|' + ym; r.inicio = h; if (!r.ate) r.ate = prazo(14); r.base = MEDIDAS[r.medida].estoque || MEDIDAS[r.medida].limite ? (r.base != null ? r.base : medir(D, r.medida, D.hoje, D.hoje)) : 0; out.push(r); };
+    var mm = metaDe(D, 'mensalistas', ym), am = mm && avaliarMeta(D, mm);
 
-    /* 1. Mensalistas: quantos contatos são necessários para a meta do mês */
+    /* mensalistas: quantos contatos a meta do mês pede */
     if (am && am.resta > 0 && am.ritmo) {
-      var liq = teto(am.ritmo.liquido), br = Math.max(liq, am.ritmo.brutos || 0), n = tu.taxa ? teto(br / tu.taxa) : null, sem = Math.max(1, Math.round(am.ritmo.dias / 7));
-      var dados = ['Hoje: ' + pl(ativosHoje(D).length, 'mensalista ativo', 'mensalistas ativos') + '; meta de ' + am.P.nome.toLowerCase() + ': ' + am.planejado + '.'];
+      var liq = teto(am.ritmo.liquido), br = Math.max(liq, am.ritmo.brutos || 0), n = tu.taxa ? teto(br / tu.taxa) : null, sem = Math.max(1, Math.round(Math.min(am.ritmo.dias, rest) / 7)), emDia = at0.filter(function (x) { return !(x.dias < 0); }).length;
+      var dados = ['Hoje: ' + pl(at0.length, 'mensalista ativo', 'mensalistas ativos') + '; meta de ' + am.P.nome.toLowerCase() + ': ' + am.planejado + '.'];
       if (am.ritmo.repor != null) dados.push('Média recente de saídas: ' + pc(B.cart.txSaida) + ' da carteira por mês (últimos ' + B.cart.n + ' meses completos). Por isso são ' + br + ' entradas para ' + pl(liq, 'mensalista líquido', 'mensalistas líquidos') + '.');
-      if (B.cart.liquido != null) dados.push('Crescimento líquido médio recente: ' + String(r2(B.cart.liquido)).replace('.', ',') + ' por mês.');
       dados.push(tu.fonte === 'medida' ? 'Conversão medida no CRM: ' + pc(tu.taxa) + ' (' + tu.c.fechados + ' de ' + tu.c.n + ').' : tu.fonte === 'premissa' ? 'Conversão de ' + pc(tu.taxa) + ' é premissa sua, não medição.' : 'A conversão do CRM ainda não é confiável, então a quantidade de contatos não foi calculada.');
-      if (B.cart.novos != null && br / Math.max(0.5, am.ritmo.dias / 30.4) > Math.max(2, B.cart.novos * 3)) dados.push('Atenção: a média recente é de ' + String(r2(B.cart.novos)).replace('.', ',') + ' entradas por mês. Um ritmo mais de três vezes maior é improvável; se não houver ação nova que o sustente, vale revisar a meta.');
-      var est = { regra: 'captar-mensalistas', area: 'Mensalistas', titulo: 'Captar ' + pl(br, 'mensalista', 'mensalistas') + ' até ' + dbr(am.P.b).slice(0, 5), diag: am.sit === 'atrasada' ? 'A carteira está abaixo do ritmo planejado para ' + am.P.nome.toLowerCase() + '.' : 'A meta de ' + am.P.nome.toLowerCase() + ' ainda depende de novas entradas.', dados: dados,
-        prioridade: am.sit === 'atrasada' || am.ritmo.dias <= 15 ? 'alta' : 'media', ate: am.P.b, inicioMeta: am.P.a };
-      if (n) { var melhor = melhorCanal(D); Object.assign(est, { acao: 'Apresentar a mensalidade a ' + n + ' contatos qualificados' + (melhor ? ', começando por ' + melhor.canal + ' (conversão de ' + pc(melhor.conv.taxa) + ')' : ', por indicação de clientes, Status e grupo próprio') + '.', quantidade: n + ' contatos, cerca de ' + teto(n / sem) + ' por semana', objetivo: pl(br, 'nova entrada', 'novas entradas') + ' de mensalista', medida: 'entradas', alvo: br, planejado: n }); }
-      else Object.assign(est, { acao: 'Pedir uma indicação a cada mensalista em dia e registrar no CRM todo contato que aparecer, inclusive quem não fechar.', quantidade: pl(ativosHoje(D).filter(function (x) { return !(x.dias < 0); }).length, 'pedido de indicação', 'pedidos de indicação') + ' em 7 dias', objetivo: pl(br, 'nova entrada', 'novas entradas') + ' de mensalista', medida: 'entradas', alvo: br, planejado: ativosHoje(D).filter(function (x) { return !(x.dias < 0); }).length });
-      est.criterio = 'Mensalistas novos ou reativados até ' + dbr(am.P.b) + ', contra ' + br + ' necessários.'; est.alternativa = 'Trocar o canal principal e oferecer a mensalidade a quem já contratou serviço pontual, que conhece o trabalho.';
-      por(est);
+      if (B.cart.novos != null && br / Math.max(0.5, am.ritmo.dias / 30.4) > Math.max(2, B.cart.novos * 3)) dados.push('Atenção: a média recente é de ' + String(r2(B.cart.novos)).replace('.', ',') + ' entradas por mês. Um ritmo mais de três vezes maior é improvável sem ação nova; se não houver, vale revisar a meta.');
+      por({ regra: 'captar-mensalistas', area: 'Mensalistas', titulo: 'Captar ' + pl(br, 'mensalista', 'mensalistas'), diag: am.sit === 'atrasada' ? 'A carteira está abaixo do ritmo planejado para o mês.' : 'A meta do mês depende de novas entradas.', dados: dados, prioridade: am.sit === 'atrasada' || am.ritmo.dias <= 15 ? 'alta' : 'media', ate: am.P.b,
+        acao: n ? 'Apresentar a mensalidade a ' + n + ' contatos qualificados pelo WhatsApp e Telegram.' : 'Pedir uma indicação, pelo WhatsApp, a cada um dos ' + emDia + ' mensalistas em dia.',
+        passos: [n ? comoDivulgar(D) : 'Mande mensagem individual, citando algo que você já resolveu para o aluno, e peça o contato de um colega de turma.', 'Publique no Status e no grupo próprio o que a mensalidade cobre, em dias diferentes dos grupos do Telegram.', 'Registre cada interessado no CRM no mesmo dia, com origem e data de retorno.'],
+        quantidade: n ? n + ' contatos, cerca de ' + teto(n / sem) + ' por semana' : pl(emDia, 'pedido de indicação', 'pedidos de indicação'), objetivo: pl(br, 'nova entrada', 'novas entradas') + ' de mensalista', medida: 'entradas', alvo: br, planejado: n || emDia, criterio: 'Mensalistas novos ou reativados até ' + dbr(am.P.b) + ', contra ' + br + ' necessários.', alternativa: 'Oferecer a mensalidade a quem já contratou serviço pontual e conhece o trabalho, em vez de buscar contato frio.' });
     }
 
-    /* 2. Reativar pausados */
-    var pz = pausados(D); if (pz.length && am && am.resta > 0) por({ regra: 'reativar-pausados', area: 'Mensalistas', titulo: 'Retomar contato com ' + pl(pz.length, 'mensalista pausado', 'mensalistas pausados'), diag: 'Há clientes que já pagaram mensalidade e estão pausados enquanto a meta da carteira está aberta.', dados: ['Pausados: ' + pz.map(function (x) { return x.nome; }).slice(0, 6).join(', ') + (pz.length > 6 ? ' e mais ' + (pz.length - 6) : '') + '.', 'Valor mensal somado: ' + brl(soma(pz, function (x) { return x.valor; })) + '.'],
-      acao: 'Falar com cada um, um a um, perguntando sobre o calendário do próximo período letivo antes de falar em valor.', quantidade: pl(pz.length, 'conversa', 'conversas') + ' em 10 dias', objetivo: 'Reativar pelo menos ' + pl(Math.max(1, Math.round(pz.length / 4)), 'mensalista', 'mensalistas'), medida: 'reativacoes', alvo: Math.max(1, Math.round(pz.length / 4)), planejado: pz.length, premissa: 'O alvo de um em cada quatro é premissa: a base não guarda histórico suficiente de reativações.', ate: prazo(21), prioridade: /-(01|02|07|08)$/.test(ym) || am.sit === 'atrasada' ? 'alta' : 'media', criterio: 'Reativações registradas no prazo.', alternativa: 'Oferecer retorno com a taxa de manutenção já prevista nas suas regras, se o aluno estiver em recesso.' });
+    /* reativar pausados */
+    var pz = pausados(D), voltaAula = /-(01|02|07|08)$/.test(ym); if (pz.length && (voltaAula || (am && am.resta > 0))) { var alvR = Math.max(1, Math.round(pz.length / 4)); por({ regra: 'reativar-pausados', area: 'Mensalistas', titulo: 'Reativar ' + pl(pz.length, 'mensalista pausado', 'mensalistas pausados'), diag: 'Quem já foi mensalista conhece o trabalho e não precisa ser convencido do zero.', dados: ['Pausados: ' + pz.map(function (x) { return x.nome; }).slice(0, 6).join(', ') + (pz.length > 6 ? ' e mais ' + (pz.length - 6) : '') + '.', 'Valor mensal somado: ' + brl(soma(pz, function (x) { return x.valor; })) + '.'],
+      acao: 'Falar com cada pausado pelo WhatsApp sobre o próximo período letivo.', passos: ['Pergunte primeiro quando as aulas voltam e quais disciplinas o aluno terá.', 'Mostre o que a mensalidade cobriria nesse período e proponha a data de retomada.', 'Se ainda estiver em recesso, ofereça a taxa de manutenção que já existe nas suas regras.'],
+      quantidade: pl(pz.length, 'conversa', 'conversas'), objetivo: 'Pelo menos ' + pl(alvR, 'reativação', 'reativações'), medida: 'reativacoes', alvo: alvR, planejado: pz.length, premissa: 'O alvo de um em cada quatro é premissa: a base não guarda histórico suficiente de reativações.', ate: prazo(Math.min(20, rest - 1)), prioridade: voltaAula || (am && am.sit === 'atrasada') ? 'alta' : 'media', criterio: 'Reativações registradas no prazo.', alternativa: 'Oferecer o retorno com a taxa de manutenção no primeiro mês.' }); }
 
-    /* 3. Inadimplência */
-    var at = atrasados(D); if (at.length) por({ regra: 'cobrar-atrasados', area: 'Recebimentos', titulo: 'Regularizar ' + pl(at.length, 'mensalidade em atraso', 'mensalidades em atraso'), diag: 'Há mensalidade vencida e não paga. Recuperar valor já contratado custa menos do que vender de novo.', dados: at.slice(0, 5).map(function (x) { return x.nome + ': ' + brl(x.aberto) + ', ' + pl(-x.dias, 'dia', 'dias') + ' de atraso.'; }).concat(at.length > 5 ? ['E mais ' + (at.length - 5) + '.'] : []),
-      acao: 'Enviar lembrete individual aos vencidos, do mais antigo ao mais recente, e combinar data de pagamento.', quantidade: pl(at.length, 'contato', 'contatos') + ' em 3 dias', objetivo: 'Receber ' + brl(soma(at, function (x) { return x.aberto; })) + ' e zerar os atrasos', medida: 'atraso', alvo: 0, planejado: at.length, ate: prazo(10), prioridade: 'alta', criterio: 'Mensalidades em atraso no fim do prazo, contra ' + at.length + ' hoje.', alternativa: 'Propor pagamento parcial com data para o restante, registrado no sistema.' });
+    /* reter: saídas recentes pedem conversa antes do próximo vencimento */
+    var s60 = movimento(D, add(D.hoje, -60), D.hoje).saidas; if (s60 >= 2 || (B.cart.txSaida >= 0.08 && at0.length >= 5)) { var bs = Math.max(1, Math.round((B.cart.txSaida || 0) * at0.length), Math.round(s60 / 2)); por({ regra: 'reter-carteira', area: 'Mensalistas', titulo: 'Segurar a carteira atual', diag: pl(s60, 'mensalista saiu ou pausou', 'mensalistas saíram ou pausaram') + ' nos últimos 60 dias. Cada saída anula uma captação.', dados: ['Saídas ou pausas em 60 dias: ' + s60 + '.'].concat(B.cart.txSaida != null ? ['Média dos últimos ' + B.cart.n + ' meses completos: ' + pc(B.cart.txSaida) + ' da carteira por mês.'] : []),
+      acao: 'Falar com cada mensalista ativo antes do vencimento e perguntar o motivo a quem saiu.', passos: ['Mande a cada ativo, pelo WhatsApp, o que foi feito no mês e o que vem no próximo.', 'Pergunte a quem saiu o que pesou: recesso, preço, fim do curso ou atendimento.', 'Anote o motivo nas observações do cliente, para o sistema de decisão deixar de depender de suposição.'],
+      quantidade: pl(at0.length + s60, 'conversa', 'conversas'), objetivo: bs > 1 ? 'No máximo ' + pl(bs - 1, 'saída', 'saídas') + ' no período' : 'Nenhuma saída no período', medida: 'saidas', base: bs, alvo: bs - 1, planejado: at0.length + s60, ate: fim, prioridade: s60 >= 2 ? 'alta' : 'media', criterio: 'Saídas e pausas até ' + dbr(fim) + '.', alternativa: 'Usar a taxa de manutenção no recesso, em vez de deixar o aluno pausar.' }); }
 
-    /* 4. Serviços entregues e não pagos */
-    var ed = entreguesDevendo(D), se = r2(soma(ed, function (s) { return s.saldo; })); if (ed.length) por({ regra: 'receber-entregues', area: 'Recebimentos', titulo: 'Receber ' + brl(se) + ' de serviços já entregues', diag: 'O trabalho foi concluído, mas o dinheiro não entrou: a meta operacional andou e a financeira não.', dados: ed.slice(0, 5).map(function (s) { return s.nome + ', ' + s.servico + ': ' + brl(s.saldo) + '.'; }).concat(ed.length > 5 ? ['E mais ' + (ed.length - 5) + '.'] : []),
-      acao: 'Cobrar o saldo de cada serviço concluído, com o valor e a data de entrega.', quantidade: pl(ed.length, 'cobrança', 'cobranças') + ' em 3 dias', objetivo: 'Receber ' + brl(se), medida: 'saldoEntregue', alvo: 0, planejado: ed.length, ate: prazo(10), prioridade: 'alta', criterio: 'Saldo de serviços entregues no fim do prazo, contra ' + brl(se) + ' hoje.', alternativa: 'Nos próximos contratos, condicionar a entrega final ao pagamento do saldo.' });
+    if (!fut) {
+      /* inadimplência */
+      var at = atrasados(D); if (at.length) por({ regra: 'cobrar-atrasados', area: 'Recebimentos', titulo: 'Receber ' + pl(at.length, 'mensalidade atrasada', 'mensalidades atrasadas'), diag: 'É dinheiro já contratado: recuperar custa menos do que vender de novo.', dados: at.slice(0, 5).map(function (x) { return x.nome + ': ' + brl(x.aberto) + ', ' + pl(-x.dias, 'dia', 'dias') + ' de atraso.'; }).concat(at.length > 5 ? ['E mais ' + (at.length - 5) + '.'] : []),
+        acao: 'Cobrar individualmente pelo WhatsApp, do atraso mais antigo ao mais recente.', passos: ['Envie valor, vencimento e chave Pix na mesma mensagem.', 'Combine uma data para quem não puder pagar hoje.', 'Registre pagamento parcial no sistema quando houver.'], quantidade: pl(at.length, 'cobrança', 'cobranças'), objetivo: 'Receber ' + brl(soma(at, function (x) { return x.aberto; })), medida: 'atraso', alvo: 0, planejado: at.length, ate: prazo(7), prioridade: 'alta', criterio: 'Mensalidades em atraso no fim do prazo, contra ' + at.length + ' hoje.', alternativa: 'Propor pagamento parcial com data marcada para o restante.' });
+      /* serviços entregues e não pagos */
+      var ed = entreguesDevendo(D), se = r2(soma(ed, function (s) { return s.saldo; })); if (ed.length) por({ regra: 'receber-entregues', area: 'Recebimentos', titulo: 'Receber serviços já entregues', diag: 'O trabalho foi concluído, mas o dinheiro não entrou.', dados: ed.slice(0, 5).map(function (s) { return s.nome + ', ' + s.servico + ': ' + brl(s.saldo) + '.'; }).concat(ed.length > 5 ? ['E mais ' + (ed.length - 5) + '.'] : []),
+        acao: 'Cobrar o saldo de ' + pl(ed.length, 'serviço concluído', 'serviços concluídos') + '.', passos: ['Envie o valor, a data de entrega e a chave Pix.', 'Combine data para quem não puder pagar agora.', 'Nos próximos contratos, entregue a versão final depois do saldo.'], quantidade: pl(ed.length, 'cobrança', 'cobranças'), objetivo: 'Receber ' + brl(se), medida: 'saldoEntregue', alvo: 0, planejado: ed.length, ate: prazo(7), prioridade: 'alta', criterio: 'Saldo de serviços entregues no fim do prazo, contra ' + brl(se) + ' hoje.', alternativa: 'Condicionar a entrega final ao pagamento do saldo.' });
+      /* contatos parados */
+      var pr = parados(D); if (pr.length) { var vp = r2(soma(pr, function (c) { return c.valor; })); por({ regra: 'retomar-parados', area: 'CRM', titulo: 'Retomar ' + pl(pr.length, 'contato parado', 'contatos parados'), diag: 'Contatos em aberto estão sem data de retorno ou com o retorno vencido.', dados: [pr.slice(0, 5).map(function (c) { return c.nome; }).join(', ') + (pr.length > 5 ? ' e mais ' + (pr.length - 5) : '') + '.', vp > 0 ? 'Valor potencial informado: ' + brl(vp) + ' (é potencial, não receita).' : 'Nenhum deles tem valor potencial informado.'],
+        acao: 'Responder a todos e definir o próximo passo de cada um.', passos: ['Retome pela dúvida que a pessoa trouxe, não pelo preço.', 'No mesmo dia, feche, marque nova data ou registre como perdido.'], quantidade: pl(pr.length, 'retorno', 'retornos'), objetivo: 'Nenhum contato sem próxima data', medida: 'parados', alvo: 0, planejado: pr.length, ate: prazo(5), prioridade: vp > 0 || pr.length >= 5 ? 'alta' : 'media', criterio: 'Contatos abertos sem retorno marcado no fim do prazo.', alternativa: 'Encerrar como perdido quem não respondeu a duas tentativas, para a conversão ficar real.' }); }
+    }
 
-    /* 5. Contatos parados */
-    var pr = parados(D); if (pr.length) { var vp = r2(soma(pr, function (c) { return c.valor; })); por({ regra: 'retomar-parados', area: 'CRM', titulo: 'Dar retorno a ' + pl(pr.length, 'contato parado', 'contatos parados'), diag: 'Contatos em aberto estão sem data de retorno ou com o retorno vencido.', dados: [pr.slice(0, 5).map(function (c) { return c.nome; }).join(', ') + (pr.length > 5 ? ' e mais ' + (pr.length - 5) : '') + '.', vp > 0 ? 'Valor potencial informado: ' + brl(vp) + ' (é potencial, não receita).' : 'Nenhum deles tem valor potencial informado.'],
-      acao: 'Fazer o retorno e, no mesmo dia, fechar, marcar nova data ou registrar como perdido.', quantidade: pl(pr.length, 'retorno', 'retornos') + ' em 3 dias', objetivo: 'Nenhum contato aberto sem próxima data', medida: 'parados', alvo: 0, planejado: pr.length, ate: prazo(7), prioridade: vp > 0 || pr.length >= 5 ? 'alta' : 'media', criterio: 'Contatos abertos sem retorno marcado no fim do prazo.', alternativa: 'Encerrar como perdido quem não respondeu a duas tentativas, para a taxa de conversão ficar real.' }); }
-
-    /* 6. Serviços pontuais para a receita do mês */
+    /* serviços pontuais para a receita do mês */
     if (nec.alvo != null && nec.faltaNovo > 0) {
       var cb = combinacoes(D, nec.faltaNovo)[0], cp = capacidade(D);
-      if (cb) { var nc = tu.taxa ? teto(cb.n / tu.taxa) : null, folga = am && (am.sit === 'adiantada'), txt = cb.itens.map(function (x) { return x.n + ' × ' + x.c.nome + ' (' + brl(x.c.preco) + ')'; }).join(', ');
-        por({ regra: 'servicos-pontuais', area: 'Serviços', titulo: 'Contratar ' + pl(cb.n, 'serviço pontual', 'serviços pontuais') + ' neste mês', diag: (folga ? 'A captação de mensalistas está adiantada, então o esforço rende mais em serviços pontuais. ' : '') + 'Mesmo recebendo o que já está contratado, faltam ' + brl(nec.faltaNovo) + ' para a ' + (nec.origem === 'definida' ? 'meta' : 'referência') + ' do mês.',
-          dados: [(nec.origem === 'definida' ? 'Meta do mês: ' : 'Referência calculada a partir da meta de ' + nec.de.toLowerCase() + ' (não é meta definida por você): ') + brl(nec.alvo) + '; recebido: ' + brl(nec.recebido) + '.', 'Ainda esperado: ' + brl(nec.mensEsperado) + ' de mensalidades e ' + brl(nec.contratado) + ' de serviços contratados.', 'Preços: ' + cb.itens.map(function (x) { return x.c.nome + ', ' + x.c.fonte; }).join('; ') + '.'].concat(cb.vezes > 2 ? ['Atenção: isso é ' + String(r2(cb.vezes)).replace('.', ',') + ' vezes o ritmo mensal recente de contratações. A meta do mês pode estar acima do que a procura atual sustenta.'] : []).concat(cp.ok && cb.horas != null && cb.horas > cp.livres ? ['Atenção: exige ' + cb.horas + ' h e há ' + cp.livres + ' h livres.'] : []),
-          acao: 'Oferecer ' + txt + (nc ? ' a cerca de ' + nc + ' contatos qualificados' : ' aos mensalistas e a ex-clientes de serviços') + '.', quantidade: pl(cb.n, 'contratação paga', 'contratações pagas') + ' em ' + pl(rest, 'dia', 'dias') + ' (' + teto(cb.n / semanas) + ' por semana)', objetivo: brl(cb.total) + ' recebidos em serviços novos', medida: 'receitaServicos', alvo: r2(cb.total + nec.contratado), planejado: nc || cb.n, ate: fim, prioridade: cb.vezes > 2 || rest <= 10 ? 'alta' : 'media', criterio: 'Recebido em serviços até ' + dbr(fim) + ', incluindo os já contratados.', alternativa: 'Concentrar em um único serviço de maior procura e revisar a meta do mês.' }); }
+      if (cb) { var nc = tu.taxa ? teto(cb.n / tu.taxa) : null, tops = cb.itens.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 3).map(function (x) { return x.c.nome; });
+        por({ regra: 'servicos-pontuais', area: 'Serviços', titulo: 'Vender ' + pl(cb.n, 'serviço pontual', 'serviços pontuais'), diag: 'Mesmo recebendo o que já está contratado, faltam ' + brl(nec.faltaNovo) + ' para a ' + (nec.origem === 'definida' ? 'meta' : 'referência') + ' do mês.',
+          dados: [(nec.origem === 'definida' ? 'Meta do mês: ' : 'Referência calculada a partir da meta de ' + nec.de.toLowerCase() + ' (não é meta definida por você): ') + brl(nec.alvo) + '; recebido: ' + brl(nec.recebido) + '.', 'Ainda esperado: ' + brl(nec.mensEsperado) + ' de mensalidades e ' + brl(nec.contratado) + ' de serviços contratados.', 'Combinação usada: ' + cb.itens.map(function (x) { return x.n + ' × ' + x.c.nome + ' a ' + brl(x.c.preco) + ' (' + x.c.fonte + ')'; }).join('; ') + '.'].concat(cb.vezes > 2 ? ['Atenção: isso é ' + String(r2(cb.vezes)).replace('.', ',') + ' vezes o ritmo mensal recente de contratações. A meta do mês pode estar acima do que a procura atual sustenta.'] : []).concat(cp.ok && cb.horas != null && cb.horas > cp.livres && !fut ? ['Atenção: exige ' + cb.horas + ' h e há ' + cp.livres + ' h livres.'] : []),
+          acao: 'Oferecer ' + tops.join(', ').replace(/, ([^,]*)$/, ' e $1') + (nc ? ' a cerca de ' + nc + ' contatos qualificados.' : ' a mensalistas e a quem já contratou.'), passos: ['Comece por quem já é cliente: pergunte pelo que vence no período (TCC, relatório de estágio, extensão).', 'Anuncie um serviço por vez, com prazo e preço: Status e grupo próprio em um dia, grupos do Telegram no outro.', 'Peça entrada no fechamento, para o valor contar neste mês.'],
+          quantidade: pl(cb.n, 'contratação paga', 'contratações pagas') + ', ' + teto(cb.n / semanas) + ' por semana', objetivo: brl(nec.faltaNovo) + ' em serviços novos', medida: 'receitaServicos', alvo: r2(nec.faltaNovo + nec.contratado), planejado: nc || cb.n, ate: fim, prioridade: cb.vezes > 2 || rest <= 10 ? 'alta' : 'media', criterio: 'Recebido em serviços até ' + dbr(fim) + (nec.contratado > 0 ? ', somando ' + brl(nec.contratado) + ' já contratados' : '') + '.', alternativa: 'Concentrar a divulgação só em ' + tops[0] + ', o mais procurado, e revisar a meta do mês.' }); }
     }
 
-    /* 7. Extras para mensalistas */
-    var d90 = add(h, -90), semX = ativosHoje(D).filter(function (x) { return !(x.dias < 0) && !D.serv.some(function (s) { return s.cid === x.cid && s.dc >= d90; }); }), ex = D.serv.filter(function (s) { return !s.cancel && s.extra && s.dc >= add(h, -180) && s.total > 0; });
-    if (semX.length >= 3 && ex.length >= 3) { var tme = r2(soma(ex, function (s) { return s.total; }) / ex.length), alv = Math.max(1, Math.round(semX.length / 5)); por({ regra: 'extras-mensalistas', area: 'Serviços', titulo: 'Oferecer serviço extra a ' + pl(semX.length, 'mensalista', 'mensalistas'), diag: 'Parte da carteira em dia não contratou nenhum serviço extra nos últimos 90 dias.', dados: ['Extras contratados em 180 dias: ' + ex.length + ', valor médio de ' + brl(tme) + '.', 'Sem extra há 90 dias: ' + semX.length + ' de ' + ativosHoje(D).length + ' mensalistas.'],
-      acao: 'Perguntar a cada um por TCC, relatório de estágio, extensão ou formatação previstos para o período e oferecer o serviço do catálogo que se encaixa.', quantidade: pl(semX.length, 'conversa', 'conversas') + ' em 14 dias', objetivo: pl(alv, 'extra contratado', 'extras contratados') + ', cerca de ' + brl(alv * tme), medida: 'servicos', alvo: alv, planejado: semX.length, premissa: 'O alvo de um em cada cinco é premissa, não medição.', ate: prazo(30), prioridade: nec.faltaNovo > 0 ? 'media' : 'baixa', criterio: 'Serviços contratados no prazo.', alternativa: 'Oferecer só no momento em que o portal do aluno mostrar atividade grande aberta.' }); }
+    /* extras para mensalistas */
+    var d90 = add(D.hoje, -90), semX = at0.filter(function (x) { return !(x.dias < 0) && !D.serv.some(function (s) { return s.cid === x.cid && s.dc >= d90; }); }), ex = D.serv.filter(function (s) { return !s.cancel && s.extra && s.dc >= add(D.hoje, -180) && s.total > 0; });
+    if (semX.length >= 3 && ex.length >= 3) { var tme = r2(soma(ex, function (s) { return s.total; }) / ex.length), alv = Math.max(1, Math.round(semX.length / 5)); por({ regra: 'extras-mensalistas', area: 'Serviços', titulo: 'Oferecer serviço extra a ' + pl(semX.length, 'mensalista', 'mensalistas'), diag: 'Parte da carteira em dia não contratou nenhum extra nos últimos 90 dias.', dados: ['Extras contratados em 180 dias: ' + ex.length + ', valor médio de ' + brl(tme) + '.', 'Sem extra há 90 dias: ' + semX.length + ' de ' + at0.length + ' mensalistas.'],
+      acao: 'Perguntar a cada um que trabalho grande vem no período e oferecer o serviço certo.', passos: ['Confira antes, no portal do aluno, o que está aberto.', 'Ofereça só o serviço do catálogo que se encaixa naquele prazo.'], quantidade: pl(semX.length, 'conversa', 'conversas'), objetivo: pl(alv, 'extra contratado', 'extras contratados') + ', cerca de ' + brl(alv * tme), medida: 'servicos', alvo: alv, planejado: semX.length, premissa: 'O alvo de um em cada cinco é premissa, não medição.', ate: fim, prioridade: nec.faltaNovo > 0 ? 'media' : 'baixa', criterio: 'Serviços contratados no prazo.', alternativa: 'Oferecer só quando o portal do aluno mostrar atividade grande aberta.' }); }
 
-    /* 8. Qualidade dos dados: sem isso, conversão e canal são chute */
-    var c30 = D.crm.filter(function (c) { return c.contato >= add(h, -30); }), cg = tu.c;
-    if (cg.conf !== 'ok' || (D.crm.length >= 5 && marketing(D).semOrigem / D.crm.length > 0.3)) por({ regra: 'registrar-contatos', area: 'Marketing', titulo: 'Registrar todo contato, com a origem', diag: cg.conf === 'vies' ? 'O CRM mostra ' + pc(cg.taxa) + ' de conversão porque quase só entra quem fecha. Com esse número, qualquer meta de contatos sairia baixa demais.' : cg.conf === 'pouca' ? 'Há poucos contatos com desfecho para calcular a conversão.' : 'A maior parte dos contatos não tem origem informada.', dados: ['Contatos com desfecho: ' + cg.n + ' (' + cg.fechados + ' fechados, ' + cg.perdidos + ' perdidos, ' + cg.vencidos + ' abertos há mais de 30 dias).', 'Sem origem: ' + marketing(D).semOrigem + ' de ' + D.crm.length + '.', 'Novos nos últimos 30 dias: ' + c30.length + '.'],
-      acao: 'Lançar no CRM cada pessoa que perguntar preço, no mesmo dia, com a origem. Quem desistir vai para Perdido.', quantidade: 'Todos os contatos, por 30 dias', objetivo: 'Pelo menos 10 contatos novos com origem informada', medida: 'comOrigem', alvo: 10, planejado: 10, ate: prazo(30), prioridade: 'media', criterio: 'Contatos do período com origem preenchida.', alternativa: 'Reservar 5 minutos no fim do dia para lançar os contatos da conversa do WhatsApp.' });
+    /* despesas fora do padrão */
+    var dp = despesas(D, ymH); if (dp.alta) por({ regra: 'conter-despesas', area: 'Despesas', titulo: 'Conter as despesas', diag: 'As despesas subiram ou pesam demais sobre a receita.', dados: ['Últimos 3 meses completos: média de ' + brl(dp.media3) + '; 3 anteriores: ' + brl(dp.media3ant) + '.'].concat(dp.peso != null ? ['Peso sobre a receita: ' + pc(dp.peso) + '.'] : [], dp.maiores.map(function (x) { return x.nome + ': ' + brl(x.v) + ' em 3 meses.'; })), acao: 'Rever as maiores despesas e cortar o que não gera entrega.', passos: ['Confira em Despesas recorrentes o que não foi usado no último mês.', 'Suspenda antes do próximo vencimento o que puder esperar.'], quantidade: pl(dp.maiores.length, 'despesa a rever', 'despesas a rever'), objetivo: 'Voltar a ' + brl(dp.media3ant || dp.media3 * 0.8) + ' por mês', medida: 'despesas', base: dp.media3, alvo: r2(dp.media3ant || dp.media3 * 0.8), planejado: dp.maiores.length, ate: fim, prioridade: dp.peso > 0.4 ? 'alta' : 'media', criterio: 'Despesas lançadas no período.', alternativa: 'Trocar o plano da maior assinatura por um mais barato.' });
 
-    /* 9. Grupo do WhatsApp */
-    var mg = metas(D).filter(function (m) { var P = periodo(m.periodo); return m.indicador === 'grupo' && P.a <= h && P.b >= h; }).sort(function (a, b) { return periodo(a.periodo).b < periodo(b.periodo).b ? -1 : 1; })[0], ag = mg && avaliarMeta(D, mg);
-    if (ag && ag.sit === 'atrasada') { var sg = Math.max(1, ag.diasRestantes / 7); por({ regra: 'crescer-grupo', area: 'Marketing', titulo: 'Levar o grupo a ' + ag.planejado + ' membros', diag: 'O grupo próprio está crescendo abaixo do planejado.', dados: ['Última medição: ' + ag.realizado + ' membros; esperado para hoje: ' + Math.round(ag.esperado) + '.'].concat(ag.previsao ? ['No ritmo atual chega a ' + Math.round(ag.previsao.ref) + '.'] : []), acao: 'Convidar individualmente clientes atendidos e pedir a cada mensalista que indique um colega, sempre com a concordância da pessoa.', quantidade: teto(ag.resta / sg) + ' novos membros por semana', objetivo: ag.planejado + ' membros até ' + dbr(ag.P.b), medida: 'grupo', alvo: ag.planejado, planejado: teto(ag.resta), ate: ag.P.b, prioridade: 'baixa', criterio: 'Medição do grupo na data final.', alternativa: 'Oferecer um conteúdo útil por semana só para o grupo, para dar motivo de entrada.' }); }
+    /* qualidade dos dados: sem isso, conversão e canal são chute */
+    var c30 = D.crm.filter(function (c) { return c.contato >= add(D.hoje, -30); }), cg = tu.c, so = D.crm.filter(function (c) { return !c.origem; }).length;
+    if (cg.conf !== 'ok' || (D.crm.length >= 5 && so / D.crm.length > 0.3)) por({ regra: 'registrar-contatos', area: 'Marketing', titulo: 'Registrar todo contato, com a origem', diag: cg.conf === 'vies' ? 'O CRM mostra ' + pc(cg.taxa) + ' de conversão porque quase só entra quem fecha.' : cg.conf === 'pouca' ? 'Há poucos contatos com desfecho para calcular a conversão.' : 'A maior parte dos contatos não tem origem informada.', dados: ['Contatos com desfecho: ' + cg.n + ' (' + cg.fechados + ' fechados, ' + cg.perdidos + ' perdidos, ' + cg.vencidos + ' abertos há mais de 30 dias).', 'Sem origem: ' + so + ' de ' + D.crm.length + '.', 'Novos nos últimos 30 dias: ' + c30.length + '.'],
+      acao: 'Lançar no CRM cada pessoa que perguntar preço, mesmo que não feche.', passos: ['No fim do dia, passe os contatos do WhatsApp e do Telegram para o CRM, com a origem.', 'Marque como Perdido quem desistir.'], quantidade: 'Todos os contatos do período', objetivo: '10 contatos novos com origem', medida: 'comOrigem', alvo: 10, planejado: 10, ate: fut ? fim : prazo(30), prioridade: 'media', criterio: 'Contatos do período com origem preenchida.', alternativa: 'Lançar só nome e origem na hora, e completar o resto depois.' });
 
-    /* continuidade: a ideia já foi usada? mantém, amplia ou troca conforme o resultado, sem inventar novidade por virar o mês */
+    /* grupo do WhatsApp */
+    var mg = metas(D).filter(function (m) { var P = periodo(m.periodo); return m.indicador === 'grupo' && P.a <= D.hoje && P.b >= h; }).sort(function (a, b) { return periodo(a.periodo).b < periodo(b.periodo).b ? -1 : 1; })[0], ag = mg && avaliarMeta(D, mg);
+    if (ag && ag.sit === 'atrasada') { var sg = Math.max(1, ag.diasRestantes / 7); por({ regra: 'crescer-grupo', area: 'Marketing', titulo: 'Levar o grupo a ' + ag.planejado + ' membros', diag: 'O grupo próprio está crescendo abaixo do planejado.', dados: ['Última medição: ' + ag.realizado + ' membros; esperado para hoje: ' + Math.round(ag.esperado) + '.'].concat(ag.previsao ? ['No ritmo atual chega a ' + Math.round(ag.previsao.ref) + '.'] : []), acao: 'Convidar clientes atendidos e pedir a cada mensalista que indique um colega.', passos: ['Convide um a um, sempre com a concordância da pessoa.', 'Publique no grupo um conteúdo útil por semana, para dar motivo de entrada.'], quantidade: teto(ag.resta / sg) + ' novos membros por semana', objetivo: ag.planejado + ' membros', medida: 'grupo', alvo: ag.planejado, planejado: teto(ag.resta), ate: ag.P.b, prioridade: 'baixa', criterio: 'Medição do grupo na data final.', alternativa: 'Oferecer um conteúdo útil por semana só para o grupo.' }); }
+
+    /* continuidade: a ideia já foi usada? mantém, ajusta ou troca conforme o resultado, sem inventar novidade por virar o mês */
     var hist = doTipo(D, 'estrategia'), ORD = { alta: 0, media: 1, baixa: 2 };
-    out = out.filter(function (r) { return !hist.some(function (e) { return e.regra === r.regra && (e.chave === r.chave || e.situacao === 'aceita' || e.situacao === 'em_execucao' || (e.situacao === 'concluida' && !e.resultado)); }); });
+    out = out.filter(function (r) { return !hist.some(function (e) { return e.regra === r.regra && (e.chave === r.chave || (!fut && (e.situacao === 'aceita' || e.situacao === 'em_execucao')) || (!fut && e.situacao === 'concluida' && !e.resultado)); }); });
     out.forEach(function (r) {
       var u = hist.filter(function (e) { return e.regra === r.regra && e.situacao === 'avaliada'; }).sort(function (a, b) { return a.fim < b.fim ? 1 : -1; })[0]; if (!u) return;
       r.anterior = { fim: u.fim, resultado: u.resultado };
-      if (u.resultado === 'atingiu') r.continuidade = 'Manter: a mesma estratégia atingiu o objetivo no ciclo encerrado em ' + dbr(u.fim) + '.';
+      if (u.resultado === 'atingiu') r.continuidade = 'Manter: a mesma ação atingiu o objetivo no ciclo encerrado em ' + dbr(u.fim) + '.';
       else if (u.resultado === 'parcial') r.continuidade = 'Ajustar: no ciclo encerrado em ' + dbr(u.fim) + ' o resultado foi parcial.' + (u.causas && u.causas[0] ? ' ' + u.causas[0] : '');
-      else if (u.resultado === 'nao') { r.continuidade = 'Trocar a abordagem: no ciclo encerrado em ' + dbr(u.fim) + ' o objetivo não foi atingido.'; r.acaoAnterior = r.acao; r.acao = r.alternativa; }
+      else if (u.resultado === 'nao') { r.continuidade = 'Trocar a abordagem: no ciclo encerrado em ' + dbr(u.fim) + ' o objetivo não foi atingido.'; r.acaoAnterior = r.acao; r.acao = r.alternativa; r.passos = []; }
     });
     // dentro da mesma prioridade, primeiro o que está mais perto de virar dinheiro
-    var PERTO = ['cobrar-atrasados', 'receber-entregues', 'retomar-parados', 'reativar-pausados', 'captar-mensalistas', 'servicos-pontuais'], px2 = function (r) { var i = PERTO.indexOf(r.regra); return i < 0 ? 9 : i; };
+    var PERTO = ['cobrar-atrasados', 'receber-entregues', 'retomar-parados', 'reativar-pausados', 'reter-carteira', 'captar-mensalistas', 'servicos-pontuais'], px2 = function (r) { var i = PERTO.indexOf(r.regra); return i < 0 ? 9 : i; };
     return out.sort(function (a, b) { return ORD[a.prioridade] - ORD[b.prioridade] || px2(a) - px2(b); });
+  }
+
+  /* ---------- Despesas e resultado ----------
+     As despesas vêm do mesmo lançamento do Financeiro, automáticas incluídas. O que ainda vai vencer entra só como estimativa. */
+  function despEntre(D, a, b) { return r2(soma(D.fin, function (f) { return f.data >= a && f.data <= b && f.data <= D.hoje ? f.desp : 0; })); }
+  function mediaMeses(ms, f) { return ms.length ? r2(soma(ms, f) / ms.length) : null; }
+  function mesesAntes(D, ym, n, p) { // meses completos anteriores, a partir do primeiro com lançamentos detalhados
+    var d0 = desdeDetalhe(D), l = []; for (var i = 1 + (p || 0); i <= n + (p || 0); i++) { var m = ymAdd(ym, -i); if (d0 && m >= d0 && m < D.hoje.slice(0, 7)) l.push(m); } return l;
+  }
+  function despesas(D, ym) {
+    var D3 = mesesAntes(D, ym, 3), A3 = mesesAntes(D, ym, 3, 3), tot = function (m) { return despEntre(D, m + '-01', fimMes(m)); }, o = { media3: mediaMeses(D3, tot), media3ant: A3.length === 3 ? mediaMeses(A3, tot) : null }, rec = soma(D3, function (m) { return receitaEntre(D, m + '-01', fimMes(m)); }), by = {};
+    o.peso = rec > 0 && D3.length ? soma(D3, tot) / rec : null;
+    D.fin.forEach(function (f) { if (f.desp > 0 && D3.indexOf(f.ym) >= 0) by[f.nome] = (by[f.nome] || 0) + f.desp; });
+    o.maiores = Object.keys(by).map(function (k) { return { nome: k, v: r2(by[k]) }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 3);
+    o.alta = D3.length === 3 && ((o.peso > 0.4) || (o.media3ant > 0 && o.media3 > o.media3ant * 1.3 && o.media3 - o.media3ant >= 100)); return o;
+  }
+  /* Ainda a vencer no mês: recorrentes não lançadas + média das despesas avulsas (as que não são recorrentes, para não contar duas vezes) */
+  function despPrevista(D, ym) {
+    var ymH = D.hoje.slice(0, 7), rn = {}; (D.recs || []).forEach(function (r) { rn[norm(r.nome)] = 1; });
+    var l3 = mesesAntes(D, ymH, 3), av = mediaMeses(l3, function (m) { return soma(D.fin, function (f) { return f.ym === m && f.desp > 0 && !rn[norm(f.nome)] ? f.desp : 0; }); }) || 0;
+    var rec = r2(soma(D.recs || [], function (r) { return r.pend && r.pend[ym] ? r.valor : 0; })), f = ym === ymH ? dif(D.hoje, fimMes(ym)) / +fimMes(ym).slice(8) : ym > ymH ? 1 : 0;
+    return { recorrentes: rec, avulsas: r2(av * f), total: r2((ym < ymH ? 0 : rec) + av * f) };
+  }
+
+  /* ---------- Diagnóstico de um mês ----------
+     Passado: tudo registrado. Atual: registrado até hoje, comparado com o mesmo dia dos meses anteriores. Futuro: projeção. */
+  function diagnostico(D, ym) {
+    var pc = function (v) { return Math.round(v * 100) + '%'; };
+    var ymH = D.hoje.slice(0, 7), t = ym < ymH ? 'passado' : ym === ymH ? 'atual' : 'futuro', a = ym + '-01', b = fimMes(ym), o = { ym: ym, tempo: t }, ant = mesesAntes(D, t === 'futuro' ? ymH : ym, 3), dia = D.hoje.slice(8);
+    var ate = function (m) { if (t !== 'atual') return fimMes(m); var f = fimMes(m); return dia > f.slice(8) ? f : m + '-' + dia; };
+    var ref = { rec: mediaMeses(ant, function (m) { return receitaEntre(D, m + '-01', ate(m)); }), desp: mediaMeses(ant, function (m) { return despEntre(D, m + '-01', ate(m)); }) }; ref.lucro = ref.rec == null ? null : r2(ref.rec - ref.desp); ref.n = ant.length; o.ref = ref;
+    var pj = t === 'passado' ? null : projetar(D, 'ref', ym).filter(function (x) { return x.ym === ym; })[0], dp = despPrevista(D, ym);
+    if (t === 'futuro') { o.rec = pj.receita; o.desp = dp.total; o.ativos = pj.ativos; o.ativosAntes = ativosHoje(D).length; }
+    else { o.rec = receitaEntre(D, a, b); o.desp = despEntre(D, a, b); o.mov = movimento(D, a, b < D.hoje ? b : D.hoje); o.ativos = ativosEm(D, b < D.hoje ? b : D.hoje); }
+    o.lucro = r2(o.rec - o.desp); o.margem = o.rec > 0 ? o.lucro / o.rec : null;
+    if (t === 'atual') { o.fimRec = pj.receita; o.fimDesp = r2(o.desp + dp.total); o.fimLucro = r2(o.fimRec - o.fimDesp); }
+    o.nec = t === 'passado' ? null : necessidade(D, ym);
+    var mr = metaDe(D, 'receita', ym), mm = metaDe(D, 'mensalistas', ym); o.metaRec = mr && avaliarMeta(D, mr); o.metaMens = mm && avaliarMeta(D, mm);
+    var an = metaDe(D, 'receita', ym.slice(0, 4)); o.metaAno = an && avaliarMeta(D, an);
+
+    /* o que precisa melhorar: cada item com o número que o sustenta */
+    var L = o.pontos = [], por = function (g, tt, d) { L.push({ g: g, t: tt, d: d }); }, cmp = t === 'atual' ? 'no mesmo dia dos ' + ref.n + ' meses anteriores' : 'na média dos ' + ref.n + ' meses anteriores';
+    if (t !== 'futuro' && ref.n >= 2 && ref.rec > 0 && o.rec < ref.rec * 0.9) por(o.rec < ref.rec * 0.7 ? 2 : 1, 'Receita ' + pc(1 - o.rec / ref.rec) + ' abaixo do habitual', brl(o.rec) + ' recebidos, contra ' + brl(ref.rec) + ' ' + cmp + '.');
+    if (t === 'atual' && o.metaRec && o.metaRec.sit === 'atrasada') por(1, 'Meta de receita do mês atrasada', 'Esperado até hoje: ' + brl(o.metaRec.esperado) + '; recebido: ' + brl(o.metaRec.realizado) + '.');
+    if (t === 'futuro' && o.nec.alvo != null && pj.receita < o.nec.alvo * 0.95) por(pj.receita < o.nec.alvo * 0.7 ? 2 : 1, 'Receita projetada ' + pc(1 - pj.receita / o.nec.alvo) + ' abaixo do necessário', 'Projeção de ' + brl(pj.receita) + ' para uma ' + (o.nec.origem === 'definida' ? 'meta' : 'referência calculada') + ' de ' + brl(o.nec.alvo) + '.');
+    if (o.mov && o.mov.liquido < 0) por(o.mov.liquido <= -2 ? 2 : 1, 'Carteira encolheu: ' + pl(-o.mov.liquido, 'mensalista a menos', 'mensalistas a menos'), pl(o.mov.saidas, 'saída ou pausa', 'saídas ou pausas') + ' e ' + pl(o.mov.entradas + o.mov.reativacoes, 'entrada', 'entradas') + ' no mês.');
+    if (o.metaMens && t !== 'passado' && o.metaMens.resta > 0) { var pv = o.metaMens.previsao ? o.metaMens.previsao.ref : null; if (o.metaMens.sit === 'atrasada' || (pv != null && pv < o.metaMens.planejado - 0.5)) por(1, 'Faltam ' + pl(teto(o.metaMens.resta), 'mensalista', 'mensalistas') + ' para a meta de ' + o.metaMens.planejado, 'Hoje são ' + ativosHoje(D).length + (pv != null ? '. No ritmo recente, o mês terminaria com cerca de ' + Math.round(pv) : '') + '.'); }
+    if (t === 'passado' && o.metaMens && o.metaMens.sit === 'nao') por(1, 'Meta de mensalistas não atingida', 'Terminou com ' + o.metaMens.realizado + ' de ' + o.metaMens.planejado + '.');
+    if (t === 'passado' && o.metaRec && o.metaRec.sit === 'nao') por(1, 'Meta de receita não atingida', brl(o.metaRec.realizado) + ' de ' + brl(o.metaRec.planejado) + '.');
+    if (t !== 'futuro' && ref.n >= 2 && o.desp > ref.desp * 1.3 && o.desp - ref.desp >= 50) por(1, 'Despesas acima do habitual', brl(o.desp) + ', contra ' + brl(ref.desp) + ' ' + cmp + '.');
+    if (t !== 'futuro' && o.rec > 0 && o.margem < 0.5) por(o.margem < 0.2 ? 2 : 1, 'Margem de ' + pc(o.margem), 'De cada R$ 100,00 recebidos, sobraram ' + brl(o.margem * 100) + '.');
+    if (t === 'atual') { var ta = atrasados(D), te = entreguesDevendo(D), v = r2(soma(ta, function (x) { return x.aberto; }) + soma(te, function (s) { return s.saldo; })); if (v > 0) por(ref.rec && v > ref.rec * 0.25 ? 2 : 1, brl(v) + ' vencidos e não recebidos', pl(ta.length, 'mensalidade em atraso', 'mensalidades em atraso') + ' e ' + pl(te.length, 'serviço entregue com saldo', 'serviços entregues com saldo') + '.'); }
+    L.sort(function (x, y) { return y.g - x.g; });
+    var pior = L.reduce(function (m, x) { return Math.max(m, x.g); }, 0), semBase = t !== 'futuro' && ref.n < 2;
+    o.nivel = pior === 2 ? 'critico' : pior === 1 ? 'atencao' : semBase ? 'neutro' : 'bom';
+    var mn = MES[+ym.slice(5) - 1]; o.frase = pior === 0 ? (semBase ? mn + ' ainda não tem meses anteriores suficientes para comparação' : mn + (t === 'futuro' ? ' tem projeção compatível com o plano' : t === 'atual' ? ' está dentro do esperado' : ' terminou dentro do esperado')) : (pior === 2 ? mn + (t === 'futuro' ? ' exige reforço' : t === 'atual' ? ' pede ação imediata' : ' terminou abaixo do habitual') : mn + (t === 'futuro' ? ' precisa de reforço para cumprir o plano' : t === 'atual' ? ' pede atenção' : ' terminou com pontos a corrigir'));
+    return o;
+  }
+
+  /* ---------- Estratégia do mês ----------
+     Cada foco recebe pontos pelos dados do mês; vence o maior. O resultado do mesmo foco em meses anteriores pesa na escolha.
+     O calendário acadêmico é premissa geral: cada instituição tem o seu, e a tela diz isso. */
+  var EPOCA = ['recesso e rematrícula', 'volta às aulas', 'primeiras atividades do semestre', 'provas e trabalhos do meio do semestre', 'reta final do semestre, com TCC e relatórios', 'fechamento do semestre e entregas finais', 'recesso e rematrícula', 'volta às aulas', 'primeiras atividades do semestre', 'provas e trabalhos do meio do semestre', 'reta final do ano, com TCC e relatórios', 'entregas finais e início do recesso'];
+  var FOCOS = {
+    receber: { nome: 'Receber antes de vender', regras: ['cobrar-atrasados', 'receber-entregues', 'servicos-pontuais'], medida: 'receita' },
+    reativar: { nome: 'Trazer de volta quem já foi mensalista', regras: ['reativar-pausados', 'reter-carteira', 'captar-mensalistas'], medida: 'entradas' },
+    reter: { nome: 'Segurar a carteira antes de crescer', regras: ['reter-carteira', 'reativar-pausados', 'cobrar-atrasados'], medida: 'saidas' },
+    captar: { nome: 'Crescer a carteira de mensalistas', regras: ['captar-mensalistas', 'reativar-pausados', 'registrar-contatos'], medida: 'entradas' },
+    servicos: { nome: 'Vender serviços pontuais', regras: ['servicos-pontuais', 'extras-mensalistas', 'retomar-parados'], medida: 'receitaServicos' },
+    conter: { nome: 'Recuperar a margem', regras: ['conter-despesas', 'cobrar-atrasados', 'receber-entregues'], medida: 'despesas' },
+    entregar: { nome: 'Entregar com qualidade e não lotar a agenda', regras: ['receber-entregues', 'cobrar-atrasados', 'reter-carteira'], medida: 'receita' },
+    manter: { nome: 'Manter o ritmo e melhorar os registros', regras: ['registrar-contatos', 'extras-mensalistas', 'reter-carteira'], medida: 'receita' }
+  };
+  function estrategias(D, ym) { var B = base(D); B.est = B.est || {}; return B.est[ym] || (B.est[ym] = calcEstrategias(D, ym)); } // a mesma tela consulta mais de uma vez
+  function calcEstrategias(D, ym) {
+    var ymH = D.hoje.slice(0, 7); if (ym < ymH) return [];
+    var fut = ym > ymH, B = base(D), nec = necessidade(D, ym), out = [], at = ativosHoje(D), mm = metaDe(D, 'mensalistas', ym), am = mm && avaliarMeta(D, mm), m = +ym.slice(5), pz = pausados(D), s60 = movimento(D, add(D.hoje, -60), D.hoje), cp = capacidade(D), dp = despesas(D, ymH), ixs = B.S.n[m - 1] ? B.S.idx[m - 1] : null, fim = fimMes(ym), R = recomendar(Object.assign({}, D, { reg: D.reg.filter(function (r) { return r.tipo !== 'estrategia'; }), _b: undefined }), ym);
+    var tick = at.length ? soma(at, function (x) { return x.valor; }) / at.length : 0, vN = B.cfg.mensalidadeNova == null ? tick : B.cfg.mensalidadeNova, ac = function (k) { return R.filter(function (r) { return r.regra === k; })[0]; };
+    var por = function (foco, pts, obj, alvo, pq) { var F = FOCOS[foco]; if (pts > 0) out.push({ foco: foco, nome: F.nome, pontos: Math.min(100, pts), objetivo: obj, medida: F.medida, alvo: alvo, porque: pq.filter(Boolean), regras: F.regras }); };
+    var falta = nec.alvo != null ? nec.falta : 0, necTxt = nec.alvo == null ? '' : (nec.origem === 'definida' ? 'meta' : 'referência calculada') + ' de ' + brl(nec.alvo);
+
+    var ta = atrasados(D), te = entreguesDevendo(D), vence = r2(soma(ta, function (x) { return x.aberto; }) + soma(te, function (s) { return s.saldo; }));
+    if (!fut && vence > 0) { var cob = falta > 0 ? vence / falta : 0.5; por('receber', (vence >= tick ? 45 : 25) + 50 * Math.min(1, cob) + (dif(D.hoje, fim) <= 10 ? 15 : 0), 'Receber ' + brl(vence) + ' já vencidos ou entregues até ' + dbr(fim) + '.', r2(nec.recebido + vence), [pl(ta.length, 'mensalidade em atraso', 'mensalidades em atraso') + ' e ' + pl(te.length, 'serviço entregue com saldo', 'serviços entregues com saldo') + ' somam ' + brl(vence) + '.', falta > 0 ? 'Isso cobre ' + pc(Math.min(1, cob)) + ' do que falta para a ' + necTxt + '.' : '', dif(D.hoje, fim) <= 12 ? (dif(D.hoje, fim) === 0 ? 'O mês termina hoje' : (dif(D.hoje, fim) === 1 ? 'Falta 1 dia' : 'Faltam ' + dif(D.hoje, fim) + ' dias') + ' para o mês acabar') + ': cobrança dá resultado antes de venda nova.' : '']); }
+
+    var cresc = am && am.resta > 0 ? teto(am.resta) : 0;
+    if (pz.length) { var epoca = /^(1|2|7|8)$/.test(String(m)), rv = Math.max(1, Math.round(pz.length / 4)); por('reativar', (epoca ? 58 : 28) + Math.min(22, pz.length * 5) + (cresc ? 8 : 0), 'Reativar pelo menos ' + pl(rv, 'mensalista', 'mensalistas') + ' de ' + pl(pz.length, 'pausado', 'pausados') + (cresc ? ' e completar as ' + Math.max(cresc, am.ritmo && am.ritmo.brutos || 0) + ' entradas da meta com contatos novos' : '') + '.', cresc ? Math.max(cresc, am.ritmo && am.ritmo.brutos || 0) : rv, [pl(pz.length, 'mensalista está pausado', 'mensalistas estão pausados') + '. Juntos valem ' + brl(soma(pz, function (x) { return x.valor; })) + ' por mês.', cresc ? 'A meta do mês pede ' + pl(cresc, 'mensalista', 'mensalistas') + ' a mais que os ' + at.length + ' de hoje; quem já foi cliente é o caminho mais curto.' : '', epoca ? 'Pelo calendário acadêmico, é época de ' + EPOCA[m - 1] + ': o aluno está decidindo como vai estudar.' : '']); }
+
+    if (s60.saidas >= 2 || B.cart.txSaida >= 0.08) por('reter', 40 + Math.min(30, s60.saidas * 8) + (s60.liquido < 0 ? 12 : 0) + Math.min(10, (B.cart.txSaida || 0) * 80), 'Reduzir as saídas em relação à média recente e saber o motivo de cada uma.', Math.max(0, Math.round(Math.max((B.cart.txSaida || 0) * at.length, s60.saidas / 2)) - 1), [pl(s60.saidas, 'saída ou pausa', 'saídas ou pausas') + ' em 60 dias, contra ' + pl(s60.entradas + s60.reativacoes, 'entrada', 'entradas') + '.', s60.liquido < 0 ? 'A carteira está encolhendo: captar sem reter só repõe quem sai.' : '', 'Cada mensalista que sai tira cerca de ' + brl(tick) + ' por mês.']);
+
+    if (cresc) { var br = Math.max(cresc, am.ritmo && am.ritmo.brutos || 0); por('captar', 45 + 25 * Math.min(1, cresc / Math.max(1, am.planejado - (am.partida || at.length))) - (s60.liquido < 0 ? 10 : 0) - (pz.length ? 6 : 0) - (!fut && dif(D.hoje, fim) <= 10 ? 25 : 0), 'Conquistar ' + pl(br, 'mensalista', 'mensalistas') + ', cerca de ' + brl(br * vN) + ' a mais por mês.', br, ['A meta é ' + am.planejado + ' mensalistas e hoje são ' + at.length + '.', B.cart.liquido != null ? 'O crescimento líquido médio recente foi de ' + String(r2(B.cart.liquido)).replace('.', ',') + ' por mês.' : 'Ainda não há meses suficientes para medir o crescimento médio.', br > cresc ? 'São ' + br + ' entradas porque parte só repõe as saídas previstas.' : '']); }
+
+    if (nec.faltaNovo > 0) { var a1 = ac('servicos-pontuais'), top = catalogo(D).filter(function (c) { return c.preco > 0 && c.n6 > 0; }).sort(function (x, y) { return y.n6 - x.n6; }).slice(0, 2).map(function (c) { return c.nome; }); if (a1) por('servicos', 42 + 30 * Math.min(1, nec.faltaNovo / nec.alvo) + (am && am.resta <= 0 ? 12 : 0) + (ixs >= 1.1 ? 8 : 0) + (/^(5|6|11)$/.test(String(m)) ? 8 : 0) - (!fut && dif(D.hoje, fim) <= 10 ? 25 : 0), 'Fechar ' + brl(nec.faltaNovo) + ' em serviços novos' + (nec.contratado > 0 ? ', além de receber ' + brl(nec.contratado) + ' já contratados' : '') + '.', r2(nec.faltaNovo + nec.contratado), ['Somando recebido, mensalidades e contratos em aberto, ainda faltam ' + brl(nec.faltaNovo) + ' para a ' + necTxt + '.', top.length ? 'Mais procurados nos últimos 6 meses: ' + top.join(' e ') + '.' : '', 'Pelo calendário acadêmico, é época de ' + EPOCA[m - 1] + '.']); }
+
+    if (dp.alta) por('conter', dp.peso > 0.4 ? 85 : 62, 'Trazer as despesas de volta para ' + brl(dp.media3ant || dp.media3 * 0.8) + ' por mês.', r2(dp.media3ant || dp.media3 * 0.8), ['Despesas médias de ' + brl(dp.media3) + ' nos últimos 3 meses' + (dp.media3ant ? ', contra ' + brl(dp.media3ant) + ' nos 3 anteriores' : '') + '.', dp.peso != null ? 'Elas consomem ' + pc(dp.peso) + ' da receita.' : '']);
+    if (!fut && cp.ok && cp.uso >= 0.9) por('entregar', 92, 'Concluir os serviços abertos no prazo antes de aceitar novos.', nec.alvo || nec.recebido, ['Os serviços abertos ocupam ' + pc(Math.min(1, cp.uso)) + ' das horas que restam no mês.', 'Vender mais agora aumenta o risco de atraso.']);
+    por('manter', 20, 'Repetir o que funcionou e fechar as lacunas de registro.', nec.alvo || 0, ['Nenhum sinal dos dados pede mudança de rumo neste mês.', B.S.n[m - 1] && ixs < 0.9 ? 'O mês costuma render ' + pc(1 - ixs) + ' abaixo da média: é época de preparar, não de forçar venda.' : '']);
+
+    /* o que já aconteceu com cada foco */
+    doTipo(D, 'plano').filter(function (p) { return p.ym < ym; }).sort(function (a, b) { return a.ym < b.ym ? -1 : 1; }).forEach(function (p) {
+      var e = out.filter(function (x) { return x.foco === p.foco; })[0], r = avaliarPlano(D, p); if (!e || !r.fechado) return; e.antes = { ym: p.ym, r: r.resultado };
+    });
+    out.forEach(function (e) {
+      if (!e.antes) return; var q = ymNome(e.antes.ym).toLowerCase();
+      if (e.antes.r === 'atingiu') { e.pontos = Math.min(100, e.pontos * 1.12); e.porque.push('Funcionou em ' + q + ': o objetivo foi atingido.'); } else if (e.antes.r === 'nao') { e.pontos *= 0.7; e.porque.push('Em ' + q + ' este foco não atingiu o objetivo, por isso perdeu peso na escolha.'); }
+    });
+    out.forEach(function (e) { e.ym = ym; e.acoes = e.regras.filter(function (k) { return R.some(function (r) { return r.regra === k; }); }); if (ixs != null && Math.abs(ixs - 1) >= 0.1 && e.foco !== 'manter') e.porque.push('Pelo histórico, ' + MES[m - 1].toLowerCase() + ' rende cerca de ' + pc(Math.abs(ixs - 1)) + (ixs > 1 ? ' acima' : ' abaixo') + ' da média.'); });
+    return out.sort(function (a, b) { return b.pontos - a.pontos; });
+  }
+  function planoDe(D, ym) { return doTipo(D, 'plano').filter(function (p) { return p.ym === ym; })[0] || null; }
+  function avaliarPlano(D, p) {
+    var a = p.ym + '-01', b = fimMes(p.ym), M = MEDIDAS[p.medida], v = medir(D, p.medida, a, b), al = +p.alvo || 0, o = { atual: v, M: M, fechado: D.hoje > b, comecou: D.hoje >= a };
+    o.pct = v == null ? null : M.menor ? (v <= al ? 1 : al > 0 ? lim(al / v, 0, 1) : 0) : al > 0 ? v / al : null; o.resultado = o.pct == null ? null : o.pct >= 0.995 ? 'atingiu' : o.pct >= 0.5 ? 'parcial' : 'nao';
+    var L = dif(a, b) + 1; o.tempo = !o.comecou ? 0 : o.fechado ? 1 : (dif(a, D.hoje) + 1) / L; o.desvio = o.pct == null || M.menor ? null : o.pct - o.tempo; return o;
+  }
+
+  /* Acompanhamento de uma ação: está no ritmo? o que ajustar? */
+  function acompanhar(D, e) {
+    var a = avaliarEstrategia(D, e), fez = +e.feito || 0, pl0 = +e.planejado || 0, L = Math.max(1, dif(e.inicio, e.fim) + 1), t = D.hoje < e.inicio ? 0 : D.hoje > e.fim ? 1 : (dif(e.inicio, D.hoje) + 1) / L, x = pl0 ? Math.min(1, fez / pl0) : 0, rest = dif(D.hoje, e.fim), o = { a: a, exec: x, tempo: t, fez: fez, planejado: pl0, st: 'ritmo', ajuste: '' };
+    if (e.situacao === 'avaliada' || e.situacao === 'nao_executada') { o.st = e.situacao; return o; }
+    if (D.hoje < e.inicio) { o.st = 'espera'; o.ajuste = 'Começa em ' + dbr(e.inicio) + '.'; return o; }
+    if (a.pode) { o.st = 'avaliar'; o.ajuste = 'O prazo terminou ou o objetivo foi atingido: avalie o resultado.'; if (e.situacao !== 'concluida') o.ajuste = a.resultado === 'atingiu' ? 'Objetivo atingido. Conclua a ação.' : 'O prazo terminou. Conclua a ação para avaliar.'; return o; }
+    if (rest < 0) { o.st = 'atrasada'; o.ajuste = 'Prazo encerrado sem execução registrada. Registre o que foi feito ou encerre a ação.'; return o; }
+    if (x < 1 && t - x > 0.25) { o.st = 'atrasada'; o.ajuste = 'Faltam ' + (pl0 - fez) + ' de ' + pl0 + ' em ' + pl(rest + 1, 'dia', 'dias') + ': cerca de ' + teto((pl0 - fez) / Math.max(1, rest + 1)) + ' por dia.'; return o; }
+    if (x >= 1 && a.pct != null && a.pct < 0.5 && !(a.M && a.M.limite)) { o.st = 'semResultado'; o.ajuste = 'A ação foi feita e o resultado ainda não veio.' + (e.alternativa ? ' Alternativa: ' + e.alternativa.charAt(0).toLowerCase() + e.alternativa.slice(1) : ''); return o; }
+    if (!fez && t > 0.1) o.ajuste = 'Ainda sem andamento registrado.'; return o;
+  }
+
+  /* ---------- Confiabilidade ---------- */
+  function conferencia(D) {
+    var dup = [], man = {}, B = base(D), cv = conversao(D, D.crm), l = [], aut = D.fin.filter(function (f) { return f.auto; });
+    D.fin.forEach(function (f) { if (f.desp > 0 && !f.auto) man[f.ym + '|' + norm(f.nome)] = f; });
+    aut.forEach(function (f) { var x = man[f.ym + '|' + norm(f.nome)]; if (x) dup.push({ nome: f.nome, ym: f.ym, auto: f.desp, manual: x.desp }); });
+    if (dup.length) l.push('Possível despesa em dobro: ' + dup.map(function (x) { return x.nome + ' em ' + ymNome(x.ym).toLowerCase() + ' (automática de ' + brl(x.auto) + ' e manual de ' + brl(x.manual) + ')'; }).join('; ') + '. Se for a mesma, desfaça uma delas no Financeiro.');
+    var nc = aut.filter(function (f) { return !f.conf; }); if (nc.length) l.push(pl(nc.length, 'despesa automática conta', 'despesas automáticas contam') + ' no resultado sem pagamento conferido, somando ' + brl(soma(nc, function (f) { return f.desp; })) + '.');
+    if (cv.conf !== 'ok') l.push(cv.conf === 'vies' ? 'A conversão do CRM não é usada: ' + cv.fechados + ' de ' + cv.n + ' contatos com desfecho fecharam, sinal de que quem desiste não é registrado.' : 'Ainda não há contatos com desfecho suficientes para medir a conversão.');
+    if (B.cart.conf !== 'boa') l.push(B.cart.conf === 'insuficiente' ? 'Não há meses completos suficientes para medir entradas e saídas de mensalistas; a carteira projetada fica constante.' : 'O ritmo da carteira usa só ' + B.cart.n + ' meses completos, porque antes disso os recebimentos estão consolidados.');
+    if (B.S.meses < 12) l.push(B.S.meses ? 'A sazonalidade tem histórico para ' + B.S.meses + ' dos 12 meses.' : 'Ainda não há histórico para medir sazonalidade.'); else l.push('A sazonalidade usa poucos anos de histórico, por isso entra com peso reduzido.');
+    if (!capacidade(D).ok) l.push('Sem as horas disponíveis por mês, o sistema não avalia se a agenda comporta o plano.');
+    return { duplicadas: dup, aConferir: nc.length, limites: l };
   }
   function melhorCanal(D) { return marketing(D).canais.filter(function (c) { return c.canal !== 'Não informado' && c.canal !== 'Outro' && c.conv.conf === 'ok'; }).sort(function (a, b) { return b.conv.taxa - a.conv.taxa; })[0] || null; }
 
@@ -532,7 +687,7 @@
     if (e.situacao === 'nao_executada' || e.situacao === 'aceita') { o.pode = false; o.motivo = 'Ainda não foi executada: não há o que avaliar.'; }
     else if (e.situacao === 'avaliada') o.pode = false;
     else if (!fez) { o.pode = false; o.motivo = 'Registre quanto da ação foi feito antes de avaliar.'; }
-    else if (!o.encerrou && o.pct < 1) { o.pode = false; o.motivo = 'O período de avaliação termina em ' + dbr(e.fim) + '.'; }
+    else if (!o.encerrou && (o.pct < 1 || M.limite)) { o.pode = false; o.motivo = 'O período de avaliação termina em ' + dbr(e.fim) + '.'; }
     else o.pode = true;
     o.resultado = o.pct >= 0.995 ? 'atingiu' : o.pct >= 0.5 ? 'parcial' : 'nao';
     o.causas = [];
@@ -566,17 +721,7 @@
     return out.sort(function (p, q) { return (p.nivel === 'alta' ? 0 : 1) - (q.nivel === 'alta' ? 0 : 1); });
   }
 
-  /* Foco do mês, em uma frase, para o plano mensal */
-  function foco(D) {
-    var ym = D.hoje.slice(0, 7), mm = metaDe(D, 'mensalistas', ym), a = mm && avaliarMeta(D, mm), n = necessidade(D);
-    if (a && a.sit === 'atrasada') return { t: 'Recuperar o ritmo de mensalistas', d: 'A carteira está ' + pl(Math.max(1, Math.round(-a.desvio)), 'mensalista', 'mensalistas') + ' abaixo do esperado para hoje.' };
-    if (a && a.sit === 'adiantada' && n.faltaNovo > 0) return { t: 'Concentrar em serviços pontuais', d: 'A carteira está adiantada e a receita ainda depende de ' + brl(n.faltaNovo) + ' em contratos novos.' };
-    if (n.alvo != null && n.faltaNovo > 0) return { t: 'Mensalistas e serviços pontuais, juntos', d: 'Faltam ' + brl(n.faltaNovo) + ' em contratos novos para a ' + (n.origem === 'definida' ? 'meta' : 'referência') + ' do mês.' };
-    if (n.alvo != null) return { t: 'Receber o que já está contratado', d: 'O que já entrou somado ao contratado cobre ' + brl(n.alvo) + '. O risco agora é de recebimento.' };
-    return { t: 'Organizar o ponto de partida', d: 'Ainda não há meta de receita que inclua este mês.' };
-  }
-
   return { periodo: periodo, config: config, CENARIOS: CENARIOS, IND: IND, CANAIS: CANAIS, MEDIDAS: MEDIDAS, SIT: SIT, metas: metas, metaDe: metaDe, avaliarMeta: avaliarMeta, serie: serie, composicao: composicao, projetar: projetar, base: base,
     ativosEm: ativosEm, movimento: movimento, intervalos: intervalos, necessidade: necessidade, catalogo: catalogo, quantos: quantos, combinacoes: combinacoes, capacidade: capacidade, marketing: marketing, conversao: conversao, taxaUsada: taxaUsada,
-    qualificado: qualificado, precos: precos, recomendar: recomendar, avaliarEstrategia: avaliarEstrategia, medir: medir, foco: foco, riscos: riscos, fmt: fmt, ymAdd: ymAdd, fimMes: fimMes, add: add, brl: brl, dbr: dbr };
+    qualificado: qualificado, precos: precos, recomendar: recomendar, avaliarEstrategia: avaliarEstrategia, medir: medir, riscos: riscos, diagnostico: diagnostico, estrategias: estrategias, planoDe: planoDe, avaliarPlano: avaliarPlano, acompanhar: acompanhar, conferencia: conferencia, despesas: despesas, despPrevista: despPrevista, FOCOS: FOCOS, EPOCA: EPOCA, fmt: fmt, ymAdd: ymAdd, fimMes: fimMes, add: add, brl: brl, dbr: dbr };
 });

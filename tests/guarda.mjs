@@ -25,6 +25,8 @@ const APROVADOS = [ // [o que é, arquivo, trecho que precisa existir]
   ['falta de rede não encerra a sessão', 'js/core.js', 'AuthRetryableFetchError'],
   ['despesas recorrentes (4.41)', 'js/recorrentes.js', "VIEWS['financeiro/recorrentes']"],
   ['planejamento estratégico (4.41)', 'js/estrategia.js', "V['estrategia/visao']"],
+  ['estratégia do mês aprovada pelo gestor (4.42)', 'js/estrategia.js', "'strategy_plano_'"],
+  ['conferência de despesas em dobro (4.42)', 'js/estrategia-motor.js', 'function conferencia'],
   ['origem do contato no CRM (4.41)', 'js/actions.js', "'Origem do contato'"]
 ];
 const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
@@ -34,6 +36,7 @@ const REMOVIDOS = [ // [o que é, padrão que não pode voltar]
   ['animação do livro na abertura (retirada na 4.38.0)', /abertura-livro|window\.Livro|sp-cena|sp-cn\b/],
   ['ondas da abertura', /spOnda|sp-o1/],
   ['primeira animação da abertura', /@keyframes (breathe|splash-txt)\b/],
+  ['telas separadas de marketing e recomendações (unidas na 4.42)', /V\['estrategia\/(marketing|recomendacoes)'\]/],
   ['blocos antigos sem uso', /\.(an-d|aq|arg|anl|ap-n|cli-k6|cli-tb|ek-n|evneedle|pnt-bars|pnt-det|pnt-dr)(?![\w-])/]
 ];
 const erros = [], ok = (c, t) => { if (!c) erros.push(t); };
