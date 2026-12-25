@@ -61,7 +61,7 @@
     out += '<div class="groups es-gap"><details class="grp" data-k="rec-lanc"' + (conf.length ? ' open' : '') + '><summary><span class="tone out"></span>' + ic('chev').replace('<svg', '<svg class="chev"') + '<span class="t">Lançamentos automáticos<small>Desfazer um deles não cancela os próximos</small></span><span class="count">' + auto.length + '</span></summary>'
       + (auto.length ? '<div class="tbl-wrap"><table class="tbl stack"><thead><tr><th>Vencimento</th><th>Despesa</th><th>Situação</th><th class="r">Valor</th><th></th></tr></thead><tbody>' + auto.slice(0, 60).map(function (f) {
         var c = f['Pagamento conferido em'], u = ' data-uid="' + esc(f._uid) + '"';
-        return '<tr><td class="num">' + dbr(f.Data) + '</td><td><span class="strong">' + esc(f['Serviço']) + '</span></td><td>' + (c ? '<span class="chip in">Pagamento conferido em ' + dbr(c) + '</span>' : '<span class="chip warn">Automático, a conferir</span>') + '</td><td class="r num strong out">− <span class="pv">' + brl(CA.num(f['Despesa/Custo'])) + '</span></td><td class="act">' + V.lbtn(ic(c ? 'undo' : 'check') + (c ? 'Tirar conferência' : 'Conferir pagamento'), 'recConferir', u) + V.lbtn(ic('undo') + 'Desfazer', 'undoDesp', u, 'danger') + '</td></tr>';
+        return '<tr><td class="num">' + dbr(f.Data) + '</td><td><span class="strong">' + esc(f['Serviço']) + '</span></td><td>' + (c ? '<span class="chip in">Pagamento conferido em ' + dbr(c) + '</span>' : '<span class="chip warn">Automático, a conferir</span>') + '</td><td class="r num strong out">− <span class="pv">' + brl(CA.num(f['Despesa/Custo'])) + '</span></td><td class="act tx">' + V.lbtn(ic(c ? 'undo' : 'check') + (c ? 'Tirar conferência' : 'Conferir pagamento'), 'recConferir', u) + V.lbtn(ic('undo') + 'Desfazer', 'undoDesp', u, 'danger') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : V.empty('Nenhum lançamento automático ainda', px ? 'O primeiro será em ' + dbr(px.a.prox) + '.' : '')) + '</details></div>';
     return out;
   };
@@ -141,5 +141,5 @@
     }
     return act0.apply(this, arguments);
   };
-  CA._rec = { agenda: agenda, situacao: situacao };
+  CA._rec = { agenda: agenda, situacao: situacao, desde: desde };
 })(window.CA);
